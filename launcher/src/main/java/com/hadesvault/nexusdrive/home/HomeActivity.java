@@ -101,6 +101,7 @@ public final class HomeActivity extends NexusActivity {
         apps.cancel();
         lights.cancel();
         connections.stop();
+        core().registry().homeHidden(this);
         super.onStop();
     }
 
@@ -234,6 +235,7 @@ public final class HomeActivity extends NexusActivity {
         repo.start();
         connections.start();
         appsChanged();
+        if (!core().safeMode()) core().registry().homeShown(this);
     }
 
     private void offerFirstRun() {

@@ -3,6 +3,7 @@ package com.hadesvault.nexusdrive.obd;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /** What the link knows now. Written by the link's thread, read by the screens. Kept in memory only. */
 final class LinkBoard {
@@ -22,6 +23,7 @@ final class LinkBoard {
     private boolean readinessAsked;
     private String vehicleId;
     private boolean vehicleIdAsked;
+    private Map<String, Object> facts;
 
     // For diagnostics.
     private long answers;
@@ -139,6 +141,15 @@ final class LinkBoard {
     synchronized void forgetVehicleId() {
         vehicleId = null;
         vehicleIdAsked = false;
+    }
+
+    synchronized void facts(Map<String, Object> f) {
+        facts = Collections.unmodifiableMap(f);
+    }
+
+    /** What the car has told about itself, or null. */
+    synchronized Map<String, Object> facts() {
+        return facts;
     }
 
     synchronized void dropped() {

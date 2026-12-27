@@ -31,6 +31,7 @@ final class ElmSession {
     private final byte[] buffer = new byte[256];
     private Protocol protocol = Protocol.UNKNOWN;
     private boolean headers;
+    private String hello = "";
 
     ElmSession(ObdGate gate, InputStream in, Watch watch) {
         this.gate = gate;
@@ -42,9 +43,14 @@ final class ElmSession {
         return protocol;
     }
 
+    /** The greeting of the adapter with its version. */
+    String hello() {
+        return hello;
+    }
+
     /** Restarts the adapter and sets it up. Throws when the other side does not behave like an ELM327. */
     void start() throws IOException, InterruptedException {
-        String hello = exchange("ATZ", RESET_MS);
+        hello = exchange("ATZ", RESET_MS);
         // A prompt left over from before came first: the real greeting is still on its way.
         if (hello.trim().isEmpty()) resync(1000);
         boolean answers = false;

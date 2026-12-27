@@ -98,7 +98,11 @@ Collection<WidgetSpec> widgets();     WidgetSpec widget(String id);
 List<SettingsSection> sections();     SettingsSection section(String id);
 WidgetRunner runner(WidgetSpec spec); Map<String, WidgetState> states();
 Core core();                          // not inside register()
+// For parts that follow others:
+void home(HomeListener listener);     // home is shown, home is hidden
+void facts(String name, FactSource source);   FactSource facts(String name);   // read-only facts, now "obd"
 ```
+`Extras` also loads the modules named in the array `core_extras`. It is empty in this app (tested); a variant built from these sources can name its own.
 `FeatureModule.register` gets no context. Create what needs one later, from `WidgetHost.core()` or `RowHost.core()`.
 See "Context for a lazy service" below.
 
@@ -336,6 +340,8 @@ final class ObdGate {
 ```
 - No other class in the package may mention `OutputStream` or call `getOutputStream()` except the one line that builds the gate; add a unit
   test that reads the sources and proves it. Test every service byte 00 to FF.
+- `ObdFacts` offers the state of the link and, on request, what adapter and car tell about themselves (`CarFacts`). Of the vehicle number it gives only the
+  part with maker and model.
 - `ObdLink` counts its viewers (`Cancel watch(Rate rate, Runnable changed)`) and closes the link when none is left.
 - `ObdKeys.choices` leaves a hybrid-only value out of the settings until the connected car has offered it. The live page shows only what the car offers.
 - Wi-Fi address: numeric private IPv4 only (10/8, 172.16/12, 192.168/16); no name lookup. The socket is always bound to a Wi-Fi or cable

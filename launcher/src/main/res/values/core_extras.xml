@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Class names of further feature modules. Always empty here; only another variant of the app may name some. -->
+    <string-array name="core_extras" />
+</resources>

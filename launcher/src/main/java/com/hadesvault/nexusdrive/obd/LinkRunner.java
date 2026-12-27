@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -28,7 +29,7 @@ final class LinkRunner implements Runnable, ElmSession.Watch {
     }
 
     /** Things that are read once, when a screen asks for them. */
-    enum Task { FAULTS, READINESS, VEHICLE_ID }
+    enum Task { FAULTS, READINESS, VEHICLE_ID, CAR_FACTS }
 
     private static final long CONNECT_MS = 20_000;
     /** After this many failures in a row the car is asked the basic question again. */
@@ -299,6 +300,10 @@ final class LinkRunner implements Runnable, ElmSession.Watch {
                 case VEHICLE_ID:
                     String id = VehicleId.of(session.ask("0902"));
                     store = () -> board.vehicleId(id);
+                    break;
+                case CAR_FACTS:
+                    Map<String, Object> facts = CarFacts.read(session, clock::now);
+                    store = () -> board.facts(facts);
                     break;
             }
         } finally {

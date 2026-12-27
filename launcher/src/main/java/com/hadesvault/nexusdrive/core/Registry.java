@@ -1,5 +1,7 @@
 package com.hadesvault.nexusdrive.core;
 
+import android.app.Activity;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -20,6 +22,8 @@ public final class Registry {
     private final Map<String, WidgetRunner> running = new LinkedHashMap<>();
     private final Map<String, WidgetState> lastStates = new LinkedHashMap<>();
     private final List<IntConsumer> caches = new ArrayList<>();
+    private final List<HomeListener> homeListeners = new ArrayList<>();
+    private final Map<String, FactSource> facts = new LinkedHashMap<>();
     private PositionSource position = PositionSource.NONE;
     private Supplier<byte[]> localAdapter = () -> null;
 
@@ -82,6 +86,43 @@ public final class Registry {
     /** For a cache that outlives a widget. Called with the level of ComponentCallbacks2.onTrimMemory. */
     public void cache(IntConsumer trim) {
         caches.add(trim);
+    }
+
+    /** For a part that follows the home screen. A fault in it is reported and disturbs nothing else. */
+    public void home(HomeListener listener) {
+        homeListeners.add(listener);
+    }
+
+    List<HomeListener> homeListeners() {
+        return homeListeners;
+    }
+
+    /** Called by home. */
+    public void homeShown(Activity home) {
+        for (HomeListener l : homeListeners) tell(() -> l.shown(home));
+    }
+
+    /** Called by home. */
+    public void homeHidden(Activity home) {
+        for (HomeListener l : homeListeners) tell(() -> l.hidden(home));
+    }
+
+    private void tell(Runnable call) {
+        try {
+            call.run();
+        } catch (RuntimeException e) {
+            report.accept("home_listener", e);
+        }
+    }
+
+    /** Offers read-only facts under a short name. */
+    public void facts(String name, FactSource source) {
+        facts.put(name, source);
+    }
+
+    /** The facts with this name, or null. */
+    public FactSource facts(String name) {
+        return facts.get(name);
     }
 
     /** All widgets, in the order of registration. */

@@ -25,14 +25,15 @@ final class StripView extends View {
     private static final int OBD = 1;
     private static final int NET = 2;
     private static final int BLUETOOTH = 3;
-    private static final int ICONS = 4;
+    private static final int EXTRA = 4;
+    private static final int ICONS = 5;
 
     private final TextPaint clockPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float[] marks = new float[MinuteScale.MARKS * 4];
-    /** Icons that are on now, else null. Order: GPS, OBD, network, Bluetooth. */
+    /** Icons that are on now, else null. Order: GPS, OBD, network, Bluetooth, extra. */
     private final Drawable[] icons = new Drawable[ICONS];
     private final StatusBoard.Level[] levels = new StatusBoard.Level[ICONS];
     private final String[] spoken = new String[ICONS];
@@ -97,6 +98,8 @@ final class StripView extends View {
                         ? R.string.home_status_net_bluetooth : R.string.home_status_mobile));
         icon(BLUETOOTH, R.drawable.home_bluetooth, on(connections.bluetooth()),
                 c.getString(R.string.home_status_bluetooth));
+        StatusBoard.Extra extra = board.extra();
+        icon(EXTRA, extra.iconRes, extra.level, extra.words);
         arrange();
     }
 

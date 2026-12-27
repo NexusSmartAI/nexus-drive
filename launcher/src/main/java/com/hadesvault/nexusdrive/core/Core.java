@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 
+import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.home.HomeModule;
 import com.hadesvault.nexusdrive.info.InfoModule;
 import com.hadesvault.nexusdrive.map.MapModule;
@@ -50,6 +51,7 @@ public final class Core {
         registry.add("map", new MapModule());
         registry.add("info", new InfoModule());
         registry.add("obd", new ObdModule());
+        Extras.add(registry, app.getResources().getStringArray(R.array.core_extras));
     }
 
     public static Core get(Context context) {

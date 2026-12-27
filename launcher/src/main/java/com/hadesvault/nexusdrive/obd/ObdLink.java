@@ -9,8 +9,10 @@ import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.StatusBoard;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -81,6 +83,18 @@ final class ObdLink {
         out.number("answers", l.board.answers());
         out.number("misses", l.board.misses());
         out.number("drops", l.board.drops());
+    }
+
+    /** The state of the link and the two values that tell whether the engine runs. Does not create the link. */
+    static Map<String, Object> present() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        LinkBoard b = instance == null ? new LinkBoard() : instance.board;
+        long now = Core.elapsed();
+        out.put("phase", b.phase().code());
+        out.put("protocol", b.protocol().code);
+        out.put(Metric.ENGINE_SPEED.id, b.value(Metric.ENGINE_SPEED, now));
+        out.put(Metric.LOAD.id, b.value(Metric.LOAD, now));
+        return out;
     }
 
     /**
