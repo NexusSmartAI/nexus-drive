@@ -70,9 +70,9 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 ### NexusRadar card (optional)
 1. Without the app NexusRadar the card says that it is not installed yet and offers **Get NexusRadar**. Nothing else disturbs. You can switch the card off
    under Settings, Home screen.
-2. Install Radar and go home: the card finds it by itself. Tap **Allow** in the card and approve NexusDrive in Radar's question. With Radar stopped the card says so; a tap opens Radar.
+2. Install Radar and go home: the card finds it by itself. Tap **Allow** in the card and approve NexusDrive in Radar's question. With Radar stopped the card says so. **Start Radar** starts it if "Start with the car" is on in Radar, else it opens Radar.
 3. Start Radar there and go back: the card shows its picture. Tap it: Radar opens. Open **All apps** and close it: the picture comes back.
-4. Stop Radar: the picture must go away. An old picture must never stay.
+4. Stop Radar: the picture must go away, and Radar must stay stopped until you tap. An old picture must never stay.
 5. A camera serves only one app. Do not use the same camera for the direct preview of the Camera card.
 6. Repeat the reversing test above with Radar running. The panel is only an aid; never rely on it.
 

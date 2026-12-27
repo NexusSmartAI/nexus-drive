@@ -108,10 +108,11 @@
     <string name="info_radar_get">Get NexusRadar</string>
     <string name="info_radar_disabled">NexusRadar is switched off in the settings of Android.</string>
     <string name="info_radar_approve">NexusRadar asks you before it shows its cameras here.</string>
-    <string name="info_radar_stopped">NexusRadar is stopped. Start it in its own app.</string>
+    <string name="info_radar_stopped">NexusRadar is stopped.</string>
     <string name="info_radar_connecting">Connecting to NexusRadar</string>
     <string name="info_radar_closed">NexusRadar cannot show its picture here now. Trying again.</string>
     <string name="info_radar_unavailable">This NexusRadar does not offer its picture.</string>
     <string name="info_radar_no_picture">No live picture from NexusRadar</string>
+    <string name="info_radar_start">Start Radar</string>
     <string name="info_radar_open">Open Radar</string>
 </resources>

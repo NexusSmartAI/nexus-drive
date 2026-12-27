@@ -21,6 +21,9 @@ import com.hadesvault.radar.client.RadarPanel;
 final class RadarWidget extends Panel {
     private static final String PAGE = "https://github.com/NexusSmartAI/nexus-radar/releases";
 
+    /** One for the whole run of the launcher, so that a Radar stopped by the user is never started without a tap. */
+    private static final RadarStart FIRST = new RadarStart();
+
     /** Null while a message stands in the card. */
     private RadarView view;
     private Retry again;
@@ -104,6 +107,7 @@ final class RadarWidget extends Panel {
         if (sign == RadarSign.LIVE) again.reset();
         state(sign.status, sign.code);
         view.show(sign);
+        if (FIRST.now(sign)) startRadar(false);
     }
 
     /** Lets Radar go and leaves only a message. After a pause the card looks again, behind the same message. */
@@ -131,10 +135,22 @@ final class RadarWidget extends Panel {
                 // Home hides and shows this card after the answer, and that asks Radar again.
                 if (!host.startAndReturn(RadarPanel.approveIntent())) start();
                 break;
+            case START:
+                startRadar(true);
+                break;
             default:
                 openRadar();
                 break;
         }
+    }
+
+    /** Radar itself decides; its owner must have switched on "Start with the car" there. */
+    private void startRadar(boolean tapped) {
+        RadarView asked = view;
+        if (asked == null) return;
+        asked.startRadar(started -> host.guard(() -> {
+            if (!started && tapped && visible && view == asked) openRadar();
+        }).run());
     }
 
     private void openRadar() {

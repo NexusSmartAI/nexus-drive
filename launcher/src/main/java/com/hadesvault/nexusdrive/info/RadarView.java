@@ -61,6 +61,11 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
         panel.stop();
     }
 
+    /** @param answer whether Radar starts; false also when its owner has not allowed it */
+    void startRadar(Consumer<Boolean> answer) {
+        panel.startRadar(answer);
+    }
+
     /** For a sign that keeps the connection. */
     void show(RadarSign sign) {
         if (cover != null) removeView(cover);

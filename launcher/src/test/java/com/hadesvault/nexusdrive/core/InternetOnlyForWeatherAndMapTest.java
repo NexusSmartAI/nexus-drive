@@ -85,8 +85,10 @@ public class InternetOnlyForWeatherAndMapTest {
     public void nothingElseCanReachTheInternet() throws IOException {
         assertEquals(Collections.emptyList(), filesWith("\\b(WebView|WebSettings|DownloadManager|DatagramSocket|"
                 + "DatagramPacket|DatagramChannel|SocketChannel|MulticastSocket|ServerSocket|SSLSocket|HttpClient|"
-                + "MediaPlayer|VideoView|bindProcessToNetwork|setProcessDefaultNetwork|requestNetwork|Class\\.forName|"
+                + "MediaPlayer|VideoView|bindProcessToNetwork|setProcessDefaultNetwork|requestNetwork|"
                 + "java\\.lang\\.reflect)\\b"));
+        // It loads the modules named in core_extras, which is empty here: see ExtrasTest.
+        assertEquals(Collections.singletonList("core/Extras.java"), filesWith("\\bClass\\.forName\\b"));
         assertEquals(Collections.emptyList(),
                 filesWith("java\\.nio\\.channels|java\\.net\\.\\*|javax\\.net\\.ssl\\.SSL|"
                 + "getAllByName|getByName\\("));

@@ -67,6 +67,7 @@ public class RadarSignTest {
         for (RadarSign s : RadarSign.values()) {
             RadarSign.Tap wanted = s == RadarSign.MISSING ? RadarSign.Tap.GET
                     : s == RadarSign.DISABLED ? RadarSign.Tap.ENABLE
+                    : s == RadarSign.STOPPED ? RadarSign.Tap.START
                     : s == RadarSign.NOT_APPROVED ? RadarSign.Tap.APPROVE : RadarSign.Tap.OPEN;
             assertEquals(s.name(), wanted, s.tap);
             assertNotEquals(s.name(), 0, s.text);

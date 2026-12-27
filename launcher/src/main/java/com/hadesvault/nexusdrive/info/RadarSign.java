@@ -20,8 +20,8 @@ enum RadarSign {
     UNAVAILABLE(Status.ERROR, "no_panel", Link.END, R.string.info_radar_unavailable, R.string.info_radar_open,
             Tap.OPEN),
     /** The connection stays, because Radar may start by itself a moment after the home screen. */
-    STOPPED(Status.NEEDS_SETUP, "stopped", Link.COVERED, R.string.info_radar_stopped, R.string.info_radar_open,
-            Tap.OPEN),
+    STOPPED(Status.NEEDS_SETUP, "stopped", Link.COVERED, R.string.info_radar_stopped, R.string.info_radar_start,
+            Tap.START),
     CONNECTING(Status.WAITING, "connecting", Link.COVERED, R.string.info_radar_connecting, 0, Tap.OPEN),
     /** Radar has closed the panel; the helper asks again with growing pauses. */
     CLOSED(Status.ERROR, "closed", Link.COVERED, R.string.info_radar_closed, 0, Tap.OPEN),
@@ -40,7 +40,10 @@ enum RadarSign {
     }
 
     enum Tap {
-        OPEN, APPROVE,
+        OPEN,
+        /** Starts Radar if its owner has allowed that there, else opens it. */
+        START,
+        APPROVE,
         /** To the page with the app file. */
         GET,
         /** To Android's page about Radar. */

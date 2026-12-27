@@ -40,7 +40,7 @@ other app has started later. All tries have growing pauses and end while the car
 7. Clock, date, connection icons and a dock of favourite apps.
 8. **NexusRadar**. The live panel of our separate app NexusRadar (`com.hadesvault.radar`): Radar opens the
    cameras and draws pictures and alerts into the card, after the user has approved NexusDrive in Radar. The card says when Radar is not installed, not
-   approved, stopped or not available, with one tap to the next step, looks again by itself, and never leaves an old picture standing. A tap opens Radar. Without Radar, or with the card off or out
+   approved, stopped or not available, with one tap to the next step, looks again by itself, and never leaves an old picture standing. A tap opens Radar, or starts it if its owner has allowed that in Radar. Without Radar, or with the card off or out
    of sight, there is no connection and no surface. The panel is an aid; no text may suggest that the way is clear or that driving gets safe.
 
 The user can choose which widgets are shown and which one gets the large place. A hidden widget does no work at all.
