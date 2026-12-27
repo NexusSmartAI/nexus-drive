@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown by Android until the activity has chosen day or night. -->
+    <style name="NexusOS.Start" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/core_start_background</item>
+        <item name="android:statusBarColor">@color/core_start_background</item>
+        <item name="android:navigationBarColor">@color/core_start_background</item>
+    </style>
+
+    <style name="NexusOS.Day" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/core_day_background</item>
+        <item name="android:statusBarColor">@color/core_day_background</item>
+        <item name="android:navigationBarColor">@color/core_day_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="NexusOS.Night" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/core_night_background</item>
+        <item name="android:statusBarColor">@color/core_night_background</item>
+        <item name="android:navigationBarColor">@color/core_night_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

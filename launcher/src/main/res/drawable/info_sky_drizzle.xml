@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud with a few drops. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M7.5,16 h9.3 a3.7,3.7 0 0 0 0.4,-7.4 a5.3,5.3 0 0 0 -10.1,-0.6 a4,4 0 0 0 0.4,8 Z"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF" />
+    <path android:pathData="M9.5,19 v1 M14.5,19 v1"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF" />
+</vector>

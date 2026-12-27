@@ -1,0 +1,98 @@
+plugins {
+    id "com.android.application" version "8.7.3" apply false
+}
+
+// Optional separate output folder, so that several builds can run side by side:
+//   -PnexusosBuildDir=.tools/tmp/map/build
+def otherBuildDir = providers.gradleProperty("nexusosBuildDir").orNull
+if (otherBuildDir != null) {
+    allprojects {
+        layout.buildDirectory = new File(rootProject.file(otherBuildDir), it.name)
+    }
+}
+
+// Settings of the library module: radar-client, a copy from Nexus Radar.
+subprojects {
+    plugins.withId("com.android.library") {
+        android {
+            compileSdk 35
+            buildToolsVersion "34.0.0"
+            defaultConfig {
+                minSdk 26
+            }
+            compileOptions {
+                sourceCompatibility JavaVersion.VERSION_17
+                targetCompatibility JavaVersion.VERSION_17
+            }
+            testOptions {
+                unitTests.returnDefaultValues = true
+            }
+        }
+        dependencies {
+            testImplementation "junit:junit:4.13.2"
+        }
+    }
+}
+
+// Settings of the app module.
+subprojects {
+    plugins.withId("com.android.application") {
+        android {
+            compileSdk 35
+            buildToolsVersion "34.0.0"
+            defaultConfig {
+                minSdk 26
+                targetSdk 35
+                resourceConfigurations += ["en"]
+            }
+            compileOptions {
+                sourceCompatibility JavaVersion.VERSION_17
+                targetCompatibility JavaVersion.VERSION_17
+            }
+            testOptions {
+                unitTests.returnDefaultValues = true
+            }
+            // Release signing is used only when all four variables are present.
+            def ks = System.getenv("NEXUSOS_KEYSTORE")
+            def ksPass = System.getenv("NEXUSOS_KEYSTORE_PASSWORD")
+            def alias = System.getenv("NEXUSOS_KEY_ALIAS")
+            def aliasPass = System.getenv("NEXUSOS_KEY_PASSWORD")
+            def canSign = ks && ksPass && alias && aliasPass
+            if (canSign) {
+                signingConfigs {
+                    release {
+                        storeFile rootProject.file(ks)
+                        storePassword ksPass
+                        keyAlias alias
+                        keyPassword aliasPass
+                    }
+                }
+            }
+            buildTypes {
+                debug {
+                    minifyEnabled false
+                }
+                release {
+                    minifyEnabled true
+                    shrinkResources true
+                    proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+                    if (canSign) signingConfig signingConfigs.release
+                }
+            }
+            lint {
+                // The lint tool cannot be loaded in an offline build. Run lint in an online build.
+                checkReleaseBuilds = !gradle.startParameter.offline
+            }
+            packaging {
+                resources.excludes += ["META-INF/**"]
+            }
+            dependenciesInfo {
+                includeInApk = false
+                includeInBundle = false
+            }
+        }
+        dependencies {
+            testImplementation "junit:junit:4.13.2"
+        }
+    }
+}

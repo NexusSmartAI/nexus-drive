@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three tiles and a dial. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4.5,4 H9.5 V9.5 H4 V4.5 Z M4,14.5 H9.5 V20 H4 Z M14.5,14.5 H20 V20 H14.5 Z M17.25,4 a2.9,2.9 0 1 1 0,5.8 a2.9,2.9 0 1 1 0,-5.8"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

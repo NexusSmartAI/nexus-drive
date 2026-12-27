@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Roboto, Arial, Helvetica, sans-serif" role="img" aria-label="Drawing of the NexusOS home screen at night, dock on the right: speed, car data, weather, camera, now playing and the map">
+<!-- A drawing, not a screenshot. Places, colours, icons and texts follow the source code; the map and all values are invented. -->
+<defs><clipPath id="m"><rect x="12" y="62" width="586" height="646" rx="16"/></clipPath></defs>
+<rect x="0" y="0" width="1280" height="720" fill="#0E1113"/>
+<text x="12" y="36.4" font-size="40" fill="#EEF1F2" textLength="100.1" lengthAdjust="spacingAndGlyphs" font-weight="500">21:38</text>
+<text x="128.1" y="36.4" font-size="20" fill="#A9B3B8" textLength="95.6" lengthAdjust="spacingAndGlyphs">Sat 12 Jun</text>
+<g transform="translate(1170 9) scale(1.0833)"><path d="M6.8,7.5 L17,16 L12,20.5 V3.5 L17,8 L6.8,16.5" fill="none" stroke="#EEF1F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(1132 9) scale(1.0833)"><path d="M3,9.6 C8,4.8 16,4.8 21,9.6 M6.3,13.2 C9.5,10.2 14.5,10.2 17.7,13.2 M9.4,16.6 C10.9,15.3 13.1,15.3 14.6,16.6" fill="none" stroke="#EEF1F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12,17.8 a1.3,1.3 0 1 1 0,2.6 a1.3,1.3 0 1 1 0,-2.6 Z" fill="#EEF1F2"/></g>
+<g transform="translate(1094 9) scale(1.0833)"><path d="M4,7 H20 L18,17 H6 Z M8,10.4 V10.5 M12,10.4 V10.5 M16,10.4 V10.5 M9.4,13.8 V13.9 M14.6,13.8 V13.9" fill="none" stroke="#EEF1F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(1056 9) scale(1.0833)"><path d="M12,6 a6,6 0 1 1 0,12 a6,6 0 1 1 0,-12 M12,2.5 V6 M12,18 V21.5 M2.5,12 H6 M18,12 H21.5" fill="none" stroke="#EEF1F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12,10 a2,2 0 1 1 0,4 a2,2 0 1 1 0,-4 Z" fill="#EEF1F2"/></g>
+<path d="M794.4,56v-4M814.4,56v-8M834.5,56v-4M854.5,56v-4M874.6,56v-4M894.6,56v-4M914.7,56v-8M934.7,56v-4M954.7,56v-4M974.8,56v-4M994.8,56v-4M1014.9,56v-8M1034.9,56v-4M1055,56v-4M1075,56v-4M1095,56v-4M1115.1,56v-8M1135.1,56v-4M1155.2,56v-4M1175.2,56v-4M1195.3,56v-4" stroke="#2F383D" stroke-width="1.5"/>
+<path d="M12.8,56v-8M32.8,56v-4M52.8,56v-4M72.9,56v-4M92.9,56v-4M113,56v-8M133,56v-4M153,56v-4M173.1,56v-4M193.1,56v-4M213.2,56v-8M233.2,56v-4M253.3,56v-4M273.3,56v-4M293.3,56v-4M313.4,56v-8M333.4,56v-4M353.5,56v-4M373.5,56v-4M393.6,56v-4M413.6,56v-8M433.6,56v-4M453.7,56v-4M473.7,56v-4M493.8,56v-4M513.8,56v-8M533.9,56v-4M553.9,56v-4M573.9,56v-4M594,56v-4M614,56v-8M634.1,56v-4M654.1,56v-4M674.1,56v-4M694.2,56v-4M714.2,56v-8M734.3,56v-4M754.3,56v-4M774.4,56v-4" stroke="#7AB8FF" stroke-width="1.5"/>
+<rect x="1206" y="8" width="64" height="64" rx="16" fill="#7AB8FF"/>
+<g transform="translate(1224 26) scale(1.1667)"><path d="M4.5,4 H9.5 V9.5 H4 V4.5 Z M4,14.5 H9.5 V20 H4 Z M14.5,14.5 H20 V20 H14.5 Z M17.25,4 a2.9,2.9 0 1 1 0,5.8 a2.9,2.9 0 1 1 0,-5.8" fill="none" stroke="#0E1113" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(1224 666) scale(1.1667)"><path d="M3.5,8 H11 M16.5,8 H20.5 M3.5,16 H7.5 M13,16 H20.5 M13.75,5.25 a2.75,2.75 0 1 1 0,5.5 a2.75,2.75 0 1 1 0,-5.5 M10.25,13.25 a2.75,2.75 0 1 1 0,5.5 a2.75,2.75 0 1 1 0,-5.5" fill="none" stroke="#EEF1F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="1214" y="208" width="48" height="48" rx="12" fill="#2E8B57"/>
+<path transform="translate(1214 208)" d="M16,13 q-3,1 -3,5 q2,13 17,17 q4,0 5,-3 l-6,-5 l-4,2 q-5,-3 -6,-7 l3,-3 z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1214" y="272" width="48" height="48" rx="12" fill="#3567C4"/>
+<g transform="translate(1224 282) scale(1.1667)"><path d="M21,3 L3,10.5 L11,13 L13.5,21 Z" fill="#FFFFFF" fill-rule="evenodd"/></g>
+<rect x="1214" y="336" width="48" height="48" rx="12" fill="#C2456B"/>
+<g transform="translate(1224 346) scale(1.1667)"><path d="M9,17 V6 l10,-2 v11" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,14.5 a2.5,2.5 0 1 1 0,5 a2.5,2.5 0 1 1 0,-5 Z" fill="#FFFFFF"/><path d="M16.5,12.5 a2.5,2.5 0 1 1 0,5 a2.5,2.5 0 1 1 0,-5 Z" fill="#FFFFFF"/></g>
+<rect x="1214" y="400" width="48" height="48" rx="12" fill="#B7791F"/>
+<path transform="translate(1214 400)" d="M11,20 h26 v16 h-26 z M15,20 L32,12 M18,28 m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 M26,25 h7 M26,31 h7" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1214" y="464" width="48" height="48" rx="12" fill="#55636B"/>
+<g transform="translate(1224 474) scale(1.1667)"><path d="M9.5,7.5 a2.5,2 0 0 1 5,0 v9 a2.5,2 0 0 1 -5,0 Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,10 h5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5,6 a9,9 0 0 0 0,12" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5,6 a9,9 0 0 1 0,12" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="610" y="62" width="586" height="207" rx="16" fill="#171B1E"/>
+<text x="797.6" y="214.3" font-size="189.6" fill="#EEF1F2" textLength="210.9" lengthAdjust="spacingAndGlyphs" font-weight="500">72</text>
+<text x="880.6" y="242.2" font-size="20.7" fill="#A9B3B8" textLength="44.8" lengthAdjust="spacingAndGlyphs">km/h</text>
+<path d="M722.9,257.9H1083.1" stroke="#2F383D" stroke-width="4" stroke-linecap="round"/>
+<path d="M722.9,257.9H908.1" stroke="#7AB8FF" stroke-width="4" stroke-linecap="round"/>
+<rect x="610" y="281" width="287" height="207" rx="16" fill="#171B1E"/>
+<text x="622" y="323.8" font-size="18" fill="#A9B3B8" textLength="110.1" lengthAdjust="spacingAndGlyphs">Engine speed</text>
+<text x="622" y="361.1" font-size="39.8" fill="#EEF1F2" textLength="88.5" lengthAdjust="spacingAndGlyphs" font-weight="500">2100</text>
+<text x="716.5" y="361.1" font-size="18" fill="#A9B3B8" textLength="31" lengthAdjust="spacingAndGlyphs">rpm</text>
+<text x="753.5" y="316.9" font-size="18" fill="#A9B3B8" textLength="62" lengthAdjust="spacingAndGlyphs">Coolant</text>
+<text x="753.5" y="366.9" font-size="56" fill="#EEF1F2" textLength="62.3" lengthAdjust="spacingAndGlyphs" font-weight="500">89</text>
+<text x="821.8" y="366.9" font-size="18" fill="#A9B3B8" textLength="20.2" lengthAdjust="spacingAndGlyphs">°C</text>
+<text x="622" y="414.7" font-size="18" fill="#A9B3B8" textLength="57" lengthAdjust="spacingAndGlyphs">Battery</text>
+<text x="622" y="464.1" font-size="55.2" fill="#EEF1F2" textLength="107.5" lengthAdjust="spacingAndGlyphs" font-weight="500">14.0</text>
+<text x="735.5" y="464.1" font-size="18" fill="#A9B3B8" textLength="12" lengthAdjust="spacingAndGlyphs">V</text>
+<text x="753.5" y="414.4" font-size="18" fill="#A9B3B8" textLength="95.1" lengthAdjust="spacingAndGlyphs">Engine load</text>
+<text x="753.5" y="464.4" font-size="56" fill="#EEF1F2" textLength="62.3" lengthAdjust="spacingAndGlyphs" font-weight="500">41</text>
+<text x="821.8" y="464.4" font-size="18" fill="#A9B3B8" textLength="16" lengthAdjust="spacingAndGlyphs">%</text>
+<rect x="909" y="281" width="287" height="207" rx="16" fill="#171B1E"/>
+<text x="942.3" y="395" font-size="18" fill="#A9B3B8" textLength="45" lengthAdjust="spacingAndGlyphs">22:00</text>
+<g transform="translate(948.8 399.4) scale(1.3333)"><path d="M19.5,14.5 A8,8 0 1 1 10,4.3 A6.5,6.5 0 0 0 19.5,14.5 Z" fill="none" stroke="#A9B3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="951.2" y="448.1" font-size="18" fill="#EEF1F2" textLength="27.2" lengthAdjust="spacingAndGlyphs">25°</text>
+<text x="1030" y="395" font-size="18" fill="#A9B3B8" textLength="45" lengthAdjust="spacingAndGlyphs">23:00</text>
+<g transform="translate(1036.5 399.4) scale(1.3333)"><path d="M4.4,10.4 A4.6,4.6 0 0 1 7.4,2.8 A4,4 0 0 0 10.6,6.6" fill="none" stroke="#A9B3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5,19 h9.3 a3.7,3.7 0 0 0 0.4,-7.4 a5.3,5.3 0 0 0 -10.1,-0.6 a4,4 0 0 0 0.4,8 Z" fill="none" stroke="#A9B3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1038.9" y="448.1" font-size="18" fill="#EEF1F2" textLength="27.2" lengthAdjust="spacingAndGlyphs">24°</text>
+<text x="1117.6" y="395" font-size="18" fill="#A9B3B8" textLength="45" lengthAdjust="spacingAndGlyphs">00:00</text>
+<g transform="translate(1124.2 399.4) scale(1.3333)"><path d="M7.5,17.5 h9.3 a3.7,3.7 0 0 0 0.4,-7.4 a5.3,5.3 0 0 0 -10.1,-0.6 a4,4 0 0 0 0.4,8 Z" fill="none" stroke="#A9B3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1126.6" y="448.1" font-size="18" fill="#EEF1F2" textLength="27.2" lengthAdjust="spacingAndGlyphs">24°</text>
+<g transform="translate(921 293.2) scale(3.0356)"><path d="M19.5,14.5 A8,8 0 1 1 10,4.3 A6.5,6.5 0 0 0 19.5,14.5 Z" fill="none" stroke="#7AB8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1005.9" y="339.4" font-size="57.9" fill="#EEF1F2" textLength="87.5" lengthAdjust="spacingAndGlyphs" font-weight="500">25°</text>
+<text x="1005.9" y="360.5" font-size="18" fill="#A9B3B8" textLength="43" lengthAdjust="spacingAndGlyphs">Clear</text>
+<text x="921" y="475.2" font-size="18" fill="#A9B3B8" textLength="199.1" lengthAdjust="spacingAndGlyphs">Open-Meteo, 12 min ago</text>
+<rect x="610" y="500" width="287" height="207" rx="16" fill="#171B1E"/>
+<rect x="666.7" y="575.5" width="56" height="56" rx="14" fill="#55636B"/>
+<g transform="translate(678.7 587.5) scale(1.3333)"><path d="M9.5,7.5 a2.5,2 0 0 1 5,0 v9 a2.5,2 0 0 1 -5,0 Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,10 h5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5,6 a9,9 0 0 0 0,12" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5,6 a9,9 0 0 1 0,12" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="734.7" y="600.5" font-size="20" fill="#EEF1F2" textLength="105.6" lengthAdjust="spacingAndGlyphs">360 camera</text>
+<text x="734.7" y="622.5" font-size="18" fill="#A9B3B8" textLength="96.1" lengthAdjust="spacingAndGlyphs">Tap to open</text>
+<rect x="909" y="500" width="287" height="207" rx="16" fill="#171B1E"/>
+<rect x="921" y="517.5" width="114" height="114" rx="8" fill="#232A2E"/>
+<g transform="translate(966 562.5) scale(1.0000)"><path d="M9,17 V6 l10,-2 v11" fill="none" stroke="#A9B3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,14.5 a2.5,2.5 0 1 1 0,5 a2.5,2.5 0 1 1 0,-5 Z" fill="#A9B3B8"/><path d="M16.5,12.5 a2.5,2.5 0 1 1 0,5 a2.5,2.5 0 1 1 0,-5 Z" fill="#A9B3B8"/></g>
+<text x="1047" y="570.5" font-size="20" fill="#EEF1F2" textLength="126.7" lengthAdjust="spacingAndGlyphs">Example song</text>
+<text x="1047" y="592.5" font-size="18" fill="#A9B3B8" textLength="114" lengthAdjust="spacingAndGlyphs">Example artist</text>
+<g transform="translate(944.8 663) scale(1.0000)"><path d="M19,5.5 v13 l-10,-6.5 Z M5,5.5 h2.5 v13 h-2.5 Z" fill="#EEF1F2"/></g>
+<g transform="translate(1040.5 663) scale(1.0000)"><path d="M6.5,4.5 h3.5 v15 h-3.5 Z M14,4.5 h3.5 v15 h-3.5 Z" fill="#7AB8FF"/></g>
+<g transform="translate(1136.2 663) scale(1.0000)"><path d="M5,5.5 v13 l10,-6.5 Z M16.5,5.5 h2.5 v13 h-2.5 Z" fill="#EEF1F2"/></g>
+<g clip-path="url(#m)"><g transform="translate(12 62)">
+<rect x="0" y="0" width="586" height="646" fill="#1A2024"/>
+<path d="M0,0 H300 L330,250 L0,330 Z" fill="#20272C"/>
+<path d="M390,300 L586,250 V646 H410 Z" fill="#20272C"/>
+<path d="M0,430 L230,385 L250,646 H0 Z" fill="#1A2F24"/>
+<path d="M410,0 L586,0 V150 Q520,205 440,140 Z" fill="#10273A"/>
+<path d="M28,40h44v26h-44zM92,34h30v34h-30zM140,42h52v24h-52zM36,118h36v30h-36zM98,110h60v26h-60zM182,102h34v36h-34zM32,212h54v28h-54zM118,196h40v32h-40zM182,186h48v26h-48zM446,356h46v28h-46zM516,338h34v34h-34zM440,424h38v32h-38zM502,418h60v26h-60zM452,520h50v30h-50zM528,508h34v36h-34z" fill="#2A3238"/>
+<path d="M0,88 L300,76 M0,170 L306,160 M70,0 L92,300 M168,0 L176,276 M404,400 L586,384 M408,486 L586,476 M500,300 L512,646 M250,0 L262,76" fill="none" stroke="#12171A" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0,88 L300,76 M0,170 L306,160 M70,0 L92,300 M168,0 L176,276 M404,400 L586,384 M408,486 L586,476 M500,300 L512,646 M250,0 L262,76" fill="none" stroke="#46525A" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0,320 L293,250 L586,225" fill="none" stroke="#14181A" stroke-width="11.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0,320 L293,250 L586,225" fill="none" stroke="#6B7066" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M307,646 Q295,516.8 293,426.4 V250 Q295,120 341,0" fill="none" stroke="#17181A" stroke-width="13.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M307,646 Q295,516.8 293,426.4 V250 Q295,120 341,0" fill="none" stroke="#87795A" stroke-width="10.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="251" y="156.3" font-size="18" fill="#E6EAEC" textLength="92" lengthAdjust="spacingAndGlyphs" stroke="#12171A" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Main Street</text>
+<text x="86.5" y="303.3" font-size="18" fill="#E6EAEC" textLength="87.1" lengthAdjust="spacingAndGlyphs" stroke="#12171A" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Lake Road</text>
+<text x="89" y="171.3" font-size="18" fill="#E6EAEC" textLength="82.1" lengthAdjust="spacingAndGlyphs" stroke="#12171A" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Park Lane</text>
+<text x="403" y="488.3" font-size="18" fill="#E6EAEC" textLength="104.1" lengthAdjust="spacingAndGlyphs" stroke="#12171A" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Station Road</text>
+<path transform="translate(293 426.4)" d="M0,-17 L12,14 L0,7 L-12,14 Z" fill="none" stroke="#171B1E" stroke-width="5" stroke-linejoin="round"/>
+<path transform="translate(293 426.4)" d="M0,-17 L12,14 L0,7 L-12,14 Z" fill="#7AB8FF"/>
+<rect x="0" y="614.6" width="270.3" height="31.4" fill="#12171A" fill-opacity="0.84"/>
+<text x="9" y="633.6" font-size="14" fill="#E6EAEC" textLength="252.3" lengthAdjust="spacingAndGlyphs">Map data © OpenStreetMap contributors</text>
+<rect x="513" y="573" width="64" height="64" rx="16" fill="#171B1E"/>
+<g transform="translate(531 591) scale(1.1667)"><path d="M21,3 L3,10.5 L11,13 L13.5,21 Z" fill="#EEF1F2" fill-rule="evenodd"/></g>
+<rect x="513" y="503" width="64" height="64" rx="16" fill="#171B1E"/>
+<g transform="translate(531 521) scale(1.1667)"><path d="M5,12 H19" fill="none" stroke="#EEF1F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="513" y="433" width="64" height="64" rx="16" fill="#171B1E"/>
+<g transform="translate(531 451) scale(1.1667)"><path d="M12,5 V19 M5,12 H19" fill="none" stroke="#EEF1F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</g></g>
+</svg>

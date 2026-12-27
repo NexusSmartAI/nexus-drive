@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A car from the front. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4,12 L6.2,6.6 A1.6,1.6 0 0 1 7.7,5.6 H16.3 A1.6,1.6 0 0 1 17.8,6.6 L20,12 V18 H4 Z M4,12 H20 M5.6,18 V20 M18.4,18 V20 M7.2,15 H9 M15,15 H16.8"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

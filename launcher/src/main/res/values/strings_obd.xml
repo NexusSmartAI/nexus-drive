@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obd_app_name">Car data</string>
+    <string name="obd_widget_spoken">Car data. %1$s</string>
+    <string name="obd_page_live">Live</string>
+    <string name="obd_page_faults">Fault codes</string>
+    <string name="obd_page_car">Car</string>
+    <string name="obd_try_now">Try now</string>
+    <string name="obd_set_up">Set up</string>
+    <string name="obd_allow">Allow</string>
+    <string name="obd_reading">Reading…</string>
+    <string name="obd_reads_later">Will be read when the car is connected.</string>
+    <string name="obd_read_again">Read again</string>
+
+    <!-- State of the connection -->
+    <string name="obd_phase_off">Off</string>
+    <string name="obd_phase_no_adapter">No OBD adapter chosen.</string>
+    <string name="obd_phase_no_permission">Bluetooth is not allowed for this app.</string>
+    <string name="obd_phase_bluetooth_off">Bluetooth is switched off.</string>
+    <string name="obd_phase_not_paired">The adapter is not paired any more.</string>
+    <string name="obd_phase_no_local_network">Join the adapter\'s Wi-Fi first.</string>
+    <string name="obd_phase_connecting">Connecting…</string>
+    <string name="obd_phase_retry">Adapter not reached. Will try again.</string>
+    <string name="obd_phase_waiting_car">Adapter ready. No answer from the car. Is the ignition on?</string>
+    <string name="obd_phase_connected">Connected</string>
+
+    <!-- Adapter -->
+    <string name="obd_read_only_title">Reading only</string>
+    <string name="obd_read_only_text">This app only reads from the car. It cannot clear codes or change anything.</string>
+    <string name="obd_adapter">Adapter</string>
+    <string name="obd_adapter_hint">An ELM327 plug. Nothing is connected until you choose one.</string>
+    <string name="obd_adapter_none">None</string>
+    <string name="obd_adapter_bluetooth">Bluetooth</string>
+    <string name="obd_adapter_wifi">Wi-Fi</string>
+    <string name="obd_allow_bluetooth">Allow Bluetooth</string>
+    <string name="obd_paired">Paired device</string>
+    <string name="obd_choose_paired">Tap your adapter:</string>
+    <string name="obd_none_paired">No paired device found. Switch Bluetooth on and pair the adapter in Android first. The code is often 1234 or 0000.</string>
+    <string name="obd_pair">Open Bluetooth settings</string>
+    <string name="obd_pair_hint">Pair the adapter there first. The code is often 1234 or 0000.</string>
+    <string name="obd_no_bluetooth_settings">This player has no Bluetooth settings screen.</string>
+    <string name="obd_wifi_address">Address and port</string>
+    <string name="obd_wifi_hint">Connect the player to the adapter\'s Wi-Fi first. The usual address is 192.168.0.10:35000.</string>
+    <string name="obd_wifi_use">Use this address</string>
+    <string name="obd_wifi_wrong_title">Address not usable</string>
+    <string name="obd_wifi_wrong">Use a local address with a port, only in numbers, for example 192.168.0.10:35000.</string>
+    <string name="obd_disconnect_title">Stop using an adapter</string>
+    <string name="obd_disconnect">Use no adapter</string>
+
+    <!-- Values on the widget -->
+    <string name="obd_widget_values">Values on the home screen</string>
+    <string name="obd_widget_values_choose">Choose values</string>
+    <string name="obd_value_place">Value %1$d</string>
+    <string name="obd_value_hint">Shown on the home screen. A dash means that the car does not report it.</string>
+    <string name="obd_nothing">Nothing</string>
+
+    <!-- Live page -->
+    <string name="obd_live_empty">The values appear here when the car is connected.</string>
+    <string name="obd_graph_span">last 2 minutes</string>
+    <string name="obd_graph_empty">No readings yet</string>
+
+    <!-- Fault codes -->
+    <string name="obd_faults_note">Codes are only shown here. A workshop can clear them after the repair.</string>
+    <string name="obd_faults_stored">Stored</string>
+    <string name="obd_faults_pending">Pending, seen once and not confirmed</string>
+    <string name="obd_faults_permanent">Permanent, until the car has checked the repair</string>
+    <string name="obd_faults_none">No codes.</string>
+    <string name="obd_faults_not_offered">This car does not offer this list.</string>
+    <string name="obd_faults_no_answer">No usable answer. There may still be codes.</string>
+    <string name="obd_code_unknown">Standard code without a text in this app.</string>
+    <string name="obd_code_maker">The meaning is set by the car maker.</string>
+
+    <!-- Car page -->
+    <string name="obd_vin">Vehicle number (VIN)</string>
+    <string name="obd_vin_hidden">Hidden. It is read when you tap, and never saved.</string>
+    <string name="obd_vin_show">Show number</string>
+    <string name="obd_vin_hide">Hide number</string>
+    <string name="obd_vin_note">Not saved. It is forgotten when you leave this page.</string>
+    <string name="obd_vin_none">The car did not report a number.</string>
+    <string name="obd_readiness">Warning lamp and self-tests</string>
+    <string name="obd_readiness_note">The car tests its exhaust system while driving. Open tests are normal after a battery change.</string>
+    <string name="obd_readiness_none">The car did not report this.</string>
+    <string name="obd_lamp_on">Engine warning lamp is on</string>
+    <string name="obd_lamp_off">Engine warning lamp is off</string>
+    <plurals name="obd_code_count">
+        <item quantity="one">%1$d confirmed fault code</item>
+        <item quantity="other">%1$d confirmed fault codes</item>
+    </plurals>
+    <string name="obd_test_done">Done</string>
+    <string name="obd_test_open">Not finished yet</string>
+    <string name="obd_r_misfire">Misfire</string>
+    <string name="obd_r_fuel">Fuel system</string>
+    <string name="obd_r_components">Sensors and actuators</string>
+    <string name="obd_r_catalyst">Catalytic converter</string>
+    <string name="obd_r_heated_catalyst">Heated catalytic converter</string>
+    <string name="obd_r_evap">Fuel vapour system</string>
+    <string name="obd_r_secondary_air">Secondary air</string>
+    <string name="obd_r_oxygen">Oxygen sensors</string>
+    <string name="obd_r_oxygen_heater">Oxygen sensor heaters</string>
+    <string name="obd_r_egr">Exhaust gas recirculation or valve timing</string>
+    <string name="obd_r_nmhc">Hydrocarbon converter</string>
+    <string name="obd_r_nox">Nitrogen oxide treatment</string>
+    <string name="obd_r_boost">Boost pressure</string>
+    <string name="obd_r_exhaust_sensor">Exhaust gas sensors</string>
+    <string name="obd_r_particle_filter">Particle filter</string>
+
+    <!-- Names of the values -->
+    <string name="obd_m_speed">Speed</string>
+    <string name="obd_m_engine_speed">Engine speed</string>
+    <string name="obd_m_load">Engine load</string>
+    <string name="obd_m_coolant">Coolant</string>
+    <string name="obd_m_battery">Battery</string>
+    <string name="obd_m_hybrid_battery">Hybrid battery</string>
+    <string name="obd_m_fuel_level">Fuel level</string>
+    <string name="obd_m_fuel_rate">Fuel use</string>
+    <string name="obd_m_throttle">Throttle</string>
+    <string name="obd_m_pedal">Accelerator</string>
+    <string name="obd_m_pedal_relative">Accelerator, relative</string>
+    <string name="obd_m_intake_temperature">Intake air</string>
+    <string name="obd_m_outside_temperature">Outside air</string>
+    <string name="obd_m_oil_temperature">Engine oil</string>
+    <string name="obd_m_catalyst">Catalyst</string>
+    <string name="obd_m_air_flow">Air flow</string>
+    <string name="obd_m_intake_pressure">Intake pressure</string>
+    <string name="obd_m_air_pressure">Air pressure</string>
+    <string name="obd_m_fuel_pressure">Fuel pressure</string>
+    <string name="obd_m_rail_pressure">Fuel rail pressure</string>
+    <string name="obd_m_ignition">Ignition advance</string>
+    <string name="obd_m_trim_short">Fuel trim, short</string>
+    <string name="obd_m_trim_long">Fuel trim, long</string>
+    <string name="obd_m_trim_short_2">Fuel trim 2, short</string>
+    <string name="obd_m_trim_long_2">Fuel trim 2, long</string>
+    <string name="obd_m_lambda">Lambda target</string>
+    <string name="obd_m_load_absolute">Absolute load</string>
+    <string name="obd_m_throttle_relative">Throttle, relative</string>
+    <string name="obd_m_egr">Exhaust return</string>
+    <string name="obd_m_purge">Vapour purge</string>
+    <string name="obd_m_module_voltage">Engine computer</string>
+    <string name="obd_m_torque">Engine torque</string>
+    <string name="obd_m_run_time">Time since start</string>
+    <string name="obd_m_distance_warning">Driven with lamp on</string>
+    <string name="obd_m_distance_cleared">Driven since clearing</string>
+    <string name="obd_m_warm_ups">Warm-ups since clearing</string>
+
+    <string name="obd_unit_rpm">rpm</string>
+    <string name="obd_unit_percent">%</string>
+    <string name="obd_unit_kpa">kPa</string>
+    <string name="obd_unit_grams_second">g/s</string>
+    <string name="obd_unit_volt">V</string>
+    <string name="obd_unit_degrees">°</string>
+    <string name="obd_unit_litres_hour">L/h</string>
+    <string name="obd_unit_minutes">min</string>
+</resources>

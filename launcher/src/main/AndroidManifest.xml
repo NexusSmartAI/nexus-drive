@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Speed, map, weather position, automatic day and night. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Weather, map download, OBD adapter on Wi-Fi. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- OBD adapter that is already paired in Android. No scanning. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Direct camera preview, off by default. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Opens the system's own uninstall question from the app drawer. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
+    <!-- Installed apps for the drawer, other home apps, navigation apps, the file picker, Nexus Radar. -->
+    <queries>
+        <package android:name="com.hadesvault.radar" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <category android:name="android.intent.category.OPENABLE" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".core.NexusApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/core_data_extraction"
+        android:fullBackupContent="false"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/core_app"
+        android:label="@string/core_app_name"
+        android:networkSecurityConfig="@xml/core_network"
+        android:resizeableActivity="true"
+        android:supportsRtl="false"
+        android:theme="@style/NexusOS.Start"
+        android:usesCleartextTraffic="false">
+
+        <!-- The app icon in other home apps and "Open" after the installation. It only leads to the home screen.
+             It stands before Car data, and with DEFAULT, so that Android takes this icon as the main one. -->
+        <activity
+            android:name=".home.HomeIconActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- home. Exported: Android must be able to start the home screen. -->
+        <activity
+            android:name=".home.HomeActivity"
+            android:clearTaskOnLaunch="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resumeWhilePausing="true"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustNothing">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".home.FirstRunActivity"
+            android:exported="false"
+            android:label="@string/home_first_run_title" />
+        <activity
+            android:name=".home.SettingsActivity"
+            android:exported="false"
+            android:label="@string/home_settings_title"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".home.AboutActivity"
+            android:exported="false"
+            android:label="@string/home_about_title" />
+        <activity
+            android:name=".home.DiagnosticsActivity"
+            android:exported="false"
+            android:label="@string/home_diagnostics_title" />
+
+        <!-- map -->
+        <activity
+            android:name=".map.MapActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:label="@string/map_title"
+            android:launchMode="singleTop" />
+
+        <!-- obd. Exported: has its own icon in the app drawer. -->
+        <activity
+            android:name=".obd.ObdActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
+            android:exported="true"
+            android:icon="@mipmap/core_obd_app"
+            android:label="@string/obd_app_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.hadesvault.nexusos.obd">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- info. Needed by Android for access to media sessions. Only the system can bind it. -->
+        <service
+            android:name=".info.MediaAccessService"
+            android:exported="true"
+            android:label="@string/info_media_access_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

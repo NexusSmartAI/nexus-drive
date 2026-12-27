@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A shield with a key hole. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,3.2 L19.5,6 V11.5 C19.5,16 16.3,19.3 12,21 C7.7,19.3 4.5,16 4.5,11.5 V6 Z M12,12.5 V15.5"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFFFF" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,9 a1.7,1.7 0 1 1 0,3.4 a1.7,1.7 0 1 1 0,-3.4 Z" />
+</vector>

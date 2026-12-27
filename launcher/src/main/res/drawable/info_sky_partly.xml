@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sun behind a cloud. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4.6,9.6 A3.6,3.6 0 0 1 10.6,6.4"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF" />
+    <path android:pathData="M8,2.2 v1.2 M2,8.2 h1.2 M3.8,4 l0.9,0.9 M12.2,4 l-0.9,0.9"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF" />
+    <path android:pathData="M7.5,19 h9.3 a3.7,3.7 0 0 0 0.4,-7.4 a5.3,5.3 0 0 0 -10.1,-0.6 a4,4 0 0 0 0.4,8 Z"
+        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF" />
+</vector>

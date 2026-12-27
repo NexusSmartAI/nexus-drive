@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fault codes with a meaning fixed by the standard, in our own short words: code, bar, text.
+         Bank 1 is the row of cylinders with cylinder 1. Sensor 1 is before the catalyst, sensor 2 after it. -->
+    <string-array name="obd_code_texts" translatable="false">
+        <item>P0010|Intake valve timing control, bank 1: electrical fault</item>
+        <item>P0011|Intake valve timing too early, bank 1</item>
+        <item>P0012|Intake valve timing too late, bank 1</item>
+        <item>P0013|Exhaust valve timing control, bank 1: electrical fault</item>
+        <item>P0014|Exhaust valve timing too early, bank 1</item>
+        <item>P0015|Exhaust valve timing too late, bank 1</item>
+        <item>P0016|Crankshaft and intake camshaft do not match, bank 1</item>
+        <item>P0017|Crankshaft and exhaust camshaft do not match, bank 1</item>
+        <item>P0030|Oxygen sensor 1 heater, bank 1: electrical fault</item>
+        <item>P0031|Oxygen sensor 1 heater, bank 1: signal too low</item>
+        <item>P0032|Oxygen sensor 1 heater, bank 1: signal too high</item>
+        <item>P0036|Oxygen sensor 2 heater, bank 1: electrical fault</item>
+        <item>P0037|Oxygen sensor 2 heater, bank 1: signal too low</item>
+        <item>P0038|Oxygen sensor 2 heater, bank 1: signal too high</item>
+        <item>P0068|Air flow or intake pressure does not match the throttle</item>
+        <item>P0087|Fuel rail pressure too low</item>
+        <item>P0088|Fuel rail pressure too high</item>
+        <item>P0100|Air flow sensor: electrical fault</item>
+        <item>P0101|Air flow sensor: implausible reading</item>
+        <item>P0102|Air flow sensor: signal too low</item>
+        <item>P0103|Air flow sensor: signal too high</item>
+        <item>P0106|Intake pressure sensor: implausible reading</item>
+        <item>P0107|Intake pressure sensor: signal too low</item>
+        <item>P0108|Intake pressure sensor: signal too high</item>
+        <item>P0110|Intake air temperature sensor: electrical fault</item>
+        <item>P0111|Intake air temperature sensor: implausible reading</item>
+        <item>P0112|Intake air temperature sensor: signal too low</item>
+        <item>P0113|Intake air temperature sensor: signal too high</item>
+        <item>P0115|Coolant temperature sensor: electrical fault</item>
+        <item>P0116|Coolant temperature sensor: implausible reading</item>
+        <item>P0117|Coolant temperature sensor: signal too low</item>
+        <item>P0118|Coolant temperature sensor: signal too high</item>
+        <item>P0121|Throttle position sensor A: implausible reading</item>
+        <item>P0122|Throttle position sensor A: signal too low</item>
+        <item>P0123|Throttle position sensor A: signal too high</item>
+        <item>P0125|Coolant takes too long to warm up for normal fuel control</item>
+        <item>P0128|Coolant stays too cool; the thermostat may be stuck open</item>
+        <item>P0130|Oxygen sensor 1, bank 1: electrical fault</item>
+        <item>P0131|Oxygen sensor 1, bank 1: voltage too low</item>
+        <item>P0132|Oxygen sensor 1, bank 1: voltage too high</item>
+        <item>P0133|Oxygen sensor 1, bank 1: reacts too slowly</item>
+        <item>P0134|Oxygen sensor 1, bank 1: no activity</item>
+        <item>P0135|Oxygen sensor 1, bank 1: heater fault</item>
+        <item>P0136|Oxygen sensor 2, bank 1: electrical fault</item>
+        <item>P0137|Oxygen sensor 2, bank 1: voltage too low</item>
+        <item>P0138|Oxygen sensor 2, bank 1: voltage too high</item>
+        <item>P0139|Oxygen sensor 2, bank 1: reacts too slowly</item>
+        <item>P0140|Oxygen sensor 2, bank 1: no activity</item>
+        <item>P0141|Oxygen sensor 2, bank 1: heater fault</item>
+        <item>P0171|Mixture too lean, bank 1</item>
+        <item>P0172|Mixture too rich, bank 1</item>
+        <item>P0174|Mixture too lean, bank 2</item>
+        <item>P0175|Mixture too rich, bank 2</item>
+        <item>P0181|Fuel temperature sensor A: implausible reading</item>
+        <item>P0191|Fuel rail pressure sensor: implausible reading</item>
+        <item>P0192|Fuel rail pressure sensor: signal too low</item>
+        <item>P0193|Fuel rail pressure sensor: signal too high</item>
+        <item>P0201|Injector of cylinder 1: electrical fault</item>
+        <item>P0202|Injector of cylinder 2: electrical fault</item>
+        <item>P0203|Injector of cylinder 3: electrical fault</item>
+        <item>P0204|Injector of cylinder 4: electrical fault</item>
+        <item>P0205|Injector of cylinder 5: electrical fault</item>
+        <item>P0206|Injector of cylinder 6: electrical fault</item>
+        <item>P0217|Engine too hot</item>
+        <item>P0219|Engine speed was too high</item>
+        <item>P0221|Throttle position sensor B: implausible reading</item>
+        <item>P0222|Throttle position sensor B: signal too low</item>
+        <item>P0223|Throttle position sensor B: signal too high</item>
+        <item>P0230|Fuel pump control: electrical fault</item>
+        <item>P0234|Boost pressure too high</item>
+        <item>P0299|Boost pressure too low</item>
+        <item>P0300|Misfires on several or changing cylinders</item>
+        <item>P0301|Misfires on cylinder 1</item>
+        <item>P0302|Misfires on cylinder 2</item>
+        <item>P0303|Misfires on cylinder 3</item>
+        <item>P0304|Misfires on cylinder 4</item>
+        <item>P0305|Misfires on cylinder 5</item>
+        <item>P0306|Misfires on cylinder 6</item>
+        <item>P0307|Misfires on cylinder 7</item>
+        <item>P0308|Misfires on cylinder 8</item>
+        <item>P0325|Knock sensor 1: electrical fault</item>
+        <item>P0326|Knock sensor 1: implausible signal</item>
+        <item>P0327|Knock sensor 1: signal too low</item>
+        <item>P0328|Knock sensor 1: signal too high</item>
+        <item>P0335|Crankshaft sensor A: electrical fault</item>
+        <item>P0336|Crankshaft sensor A: implausible signal</item>
+        <item>P0339|Crankshaft sensor A: signal drops out at times</item>
+        <item>P0340|Camshaft sensor A, bank 1: electrical fault</item>
+        <item>P0341|Camshaft sensor A, bank 1: implausible signal</item>
+        <item>P0344|Camshaft sensor A, bank 1: signal drops out at times</item>
+        <item>P0351|Ignition coil A: electrical fault</item>
+        <item>P0352|Ignition coil B: electrical fault</item>
+        <item>P0353|Ignition coil C: electrical fault</item>
+        <item>P0354|Ignition coil D: electrical fault</item>
+        <item>P0365|Camshaft sensor B, bank 1: electrical fault</item>
+        <item>P0400|Exhaust gas recirculation: wrong flow</item>
+        <item>P0401|Exhaust gas recirculation: too little flow</item>
+        <item>P0402|Exhaust gas recirculation: too much flow</item>
+        <item>P0403|Exhaust gas recirculation control: electrical fault</item>
+        <item>P0404|Exhaust gas recirculation control: does not reach its position</item>
+        <item>P0405|Exhaust gas recirculation sensor A: signal too low</item>
+        <item>P0406|Exhaust gas recirculation sensor A: signal too high</item>
+        <item>P0410|Secondary air system fault</item>
+        <item>P0411|Secondary air system: wrong flow</item>
+        <item>P0420|Catalyst works too weakly, bank 1</item>
+        <item>P0430|Catalyst works too weakly, bank 2</item>
+        <item>P0440|Fuel vapour system fault</item>
+        <item>P0441|Fuel vapour system: wrong purge flow</item>
+        <item>P0442|Fuel vapour system: small leak</item>
+        <item>P0443|Fuel vapour purge valve: electrical fault</item>
+        <item>P0446|Fuel vapour vent control: electrical fault</item>
+        <item>P0451|Fuel vapour pressure sensor: implausible reading</item>
+        <item>P0452|Fuel vapour pressure sensor: signal too low</item>
+        <item>P0453|Fuel vapour pressure sensor: signal too high</item>
+        <item>P0455|Fuel vapour system: large leak; check the filler cap</item>
+        <item>P0456|Fuel vapour system: very small leak</item>
+        <item>P0457|Fuel vapour system: leak, filler cap loose or missing</item>
+        <item>P0461|Fuel level sensor A: implausible reading</item>
+        <item>P0462|Fuel level sensor A: signal too low</item>
+        <item>P0463|Fuel level sensor A: signal too high</item>
+        <item>P0480|Cooling fan 1 control: electrical fault</item>
+        <item>P0481|Cooling fan 2 control: electrical fault</item>
+        <item>P0500|Vehicle speed sensor A: fault</item>
+        <item>P0501|Vehicle speed sensor A: implausible reading</item>
+        <item>P0505|Idle speed control fault</item>
+        <item>P0506|Idle speed lower than expected</item>
+        <item>P0507|Idle speed higher than expected</item>
+        <item>P0521|Oil pressure sensor or switch: implausible reading</item>
+        <item>P0522|Oil pressure sensor or switch: signal too low</item>
+        <item>P0523|Oil pressure sensor or switch: signal too high</item>
+        <item>P0560|System voltage fault</item>
+        <item>P0562|System voltage too low</item>
+        <item>P0563|System voltage too high</item>
+        <item>P0571|Brake switch A: electrical fault</item>
+        <item>P0600|Data connection between control units: fault</item>
+        <item>P0601|Engine computer: memory check failed</item>
+        <item>P0602|Engine computer: not programmed</item>
+        <item>P0603|Engine computer: permanent memory fault</item>
+        <item>P0604|Engine computer: working memory fault</item>
+        <item>P0605|Engine computer: program memory fault</item>
+        <item>P0606|Engine computer: processor fault</item>
+        <item>P0607|Engine computer: performance fault</item>
+        <item>P0627|Fuel pump A control: open circuit</item>
+        <item>P0641|Sensor supply voltage A: open circuit</item>
+        <item>P0651|Sensor supply voltage B: open circuit</item>
+        <item>P0685|Main relay control: open circuit</item>
+        <item>P0700|Transmission has reported a fault; read its own codes</item>
+        <item>P0705|Gear selector sensor: electrical fault</item>
+        <item>P0706|Gear selector sensor: implausible reading</item>
+        <item>P0711|Transmission oil temperature sensor A: implausible reading</item>
+        <item>P0715|Transmission input speed sensor A: electrical fault</item>
+        <item>P0717|Transmission input speed sensor A: no signal</item>
+        <item>P0720|Transmission output speed sensor: electrical fault</item>
+        <item>P0730|Wrong gear ratio</item>
+        <item>P0740|Torque converter clutch: electrical fault or open circuit</item>
+        <item>P0741|Torque converter clutch: slips or stays open</item>
+        <item>P0750|Shift solenoid A fault</item>
+        <item>P0755|Shift solenoid B fault</item>
+        <item>P0780|Gear shift fault</item>
+        <item>P0A0F|Engine could not be started by the hybrid system</item>
+        <item>P0A7F|Hybrid battery pack is worn</item>
+        <item>P0A80|Hybrid battery pack needs replacement</item>
+        <item>P2096|Mixture after the catalyst too lean, bank 1</item>
+        <item>P2097|Mixture after the catalyst too rich, bank 1</item>
+        <item>P2101|Throttle motor: does not work as commanded</item>
+        <item>P2106|Throttle control: reduced power by the engine computer</item>
+        <item>P2122|Accelerator sensor D: signal too low</item>
+        <item>P2123|Accelerator sensor D: signal too high</item>
+        <item>P2127|Accelerator sensor E: signal too low</item>
+        <item>P2128|Accelerator sensor E: signal too high</item>
+        <item>P2135|Throttle position sensors A and B do not agree</item>
+        <item>P2138|Accelerator sensors D and E do not agree</item>
+        <item>P2177|Mixture too lean away from idle, bank 1</item>
+        <item>P2178|Mixture too rich away from idle, bank 1</item>
+        <item>P2187|Mixture too lean at idle, bank 1</item>
+        <item>P2188|Mixture too rich at idle, bank 1</item>
+        <item>P2195|Oxygen sensor 1, bank 1: stays at lean</item>
+        <item>P2196|Oxygen sensor 1, bank 1: stays at rich</item>
+        <item>P2270|Oxygen sensor 2, bank 1: stays at lean</item>
+        <item>P2271|Oxygen sensor 2, bank 1: stays at rich</item>
+        <item>U0001|High-speed data bus: fault</item>
+        <item>U0073|Data bus of the control units is off</item>
+        <item>U0100|No contact with the engine computer</item>
+        <item>U0101|No contact with the transmission computer</item>
+        <item>U0121|No contact with the anti-lock brake computer</item>
+        <item>U0131|No contact with the power steering computer</item>
+        <item>U0140|No contact with the body computer</item>
+        <item>U0151|No contact with the airbag computer</item>
+        <item>U0155|No contact with the instrument panel</item>
+    </string-array>
+</resources>

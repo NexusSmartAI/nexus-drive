@@ -1,0 +1,17 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.hadesvault.nexusos"
+    defaultConfig {
+        applicationId "com.hadesvault.nexusos"
+        versionCode 1
+        versionName "0.1.0"
+    }
+}
+
+// Our own helper for the card of Nexus Radar. No libraries of others on purpose. Do not add any.
+dependencies {
+    implementation project(":radar-client")
+}

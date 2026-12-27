@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common words -->
+    <string name="home_back">Back</string>
+    <string name="home_close">Close</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_save">Save</string>
+    <string name="home_done">Done</string>
+    <string name="home_delete">Delete</string>
+    <string name="home_try_again">Try again</string>
+    <string name="home_not_available">This player does not offer that screen.</string>
+    <string name="home_value_empty">Not set</string>
+    <string name="home_list_empty">Nothing here yet.</string>
+
+    <!-- Home screen -->
+    <string name="home_all_apps">All apps</string>
+    <string name="home_widget_failed">%1$s has stopped working. The rest of the home screen is not affected.</string>
+    <string name="home_no_widgets">No widgets are chosen.</string>
+    <string name="home_choose_widgets">Choose widgets</string>
+    <string name="home_status_gps">GPS %1$s</string>
+    <string name="home_status_obd">Car data %1$s</string>
+    <string name="home_status_wifi">Wi-Fi connected</string>
+    <string name="home_status_mobile">Mobile data connected</string>
+    <string name="home_status_bluetooth">Bluetooth on</string>
+    <string name="home_level_on">connected</string>
+    <string name="home_level_waiting">searching</string>
+    <string name="home_level_error">has a problem</string>
+    <string name="home_level_off">off</string>
+
+    <!-- Safe mode -->
+    <string name="home_safe_title">Safe mode</string>
+    <string name="home_safe_text">The app stopped several times in a short while, so the widgets are off for now. Apps and settings work as usual.</string>
+    <string name="home_safe_restart">Start normally</string>
+
+    <!-- App drawer and dock -->
+    <string name="home_search_hint">Search apps</string>
+    <string name="home_apps_loading">Reading the installed apps…</string>
+    <string name="home_apps_none">No app found.</string>
+    <string name="home_apps_failed">The list of apps could not be read.</string>
+    <string name="home_open">Open</string>
+    <string name="home_open_failed">This app could not be opened.</string>
+    <string name="home_dock_add">Add to dock</string>
+    <string name="home_dock_remove">Remove from dock</string>
+    <string name="home_dock_full">The dock is full. Remove an app first.</string>
+    <string name="home_move_earlier">Move earlier</string>
+    <string name="home_move_later">Move later</string>
+    <string name="home_move_up_name">Move %1$s up</string>
+    <string name="home_move_down_name">Move %1$s down</string>
+    <string name="home_remove_name">Remove %1$s</string>
+    <string name="home_hide_app">Hide</string>
+    <string name="home_hidden_hint">Hidden. You can show it again in Settings, Home screen.</string>
+    <string name="home_app_info">App info</string>
+    <string name="home_uninstall">Uninstall</string>
+    <string name="home_app_none">No app</string>
+    <string name="home_app_missing">The chosen app is not installed</string>
+    <string name="home_android_settings">Android settings</string>
+    <string name="home_factory_home">Other home app</string>
+    <string name="home_factory_home_text">Opens the home screen that came with the player.</string>
+    <string name="home_no_other_home">There is no other home app on this player.</string>
+
+    <!-- Permissions -->
+    <string name="home_blocked_title">Android no longer asks</string>
+    <string name="home_blocked_text">You can still allow this on Android\'s page for NexusOS, under Permissions.</string>
+    <string name="home_app_permissions">App permissions</string>
+    <string name="home_app_permissions_text">Opens Android\'s page for this app. Every permission is optional.</string>
+
+    <!-- First run -->
+    <string name="home_first_run_title">Welcome</string>
+    <string name="home_first_run_heading">Welcome to NexusOS</string>
+    <string name="home_first_run_text">NexusOS is a home screen app (launcher). It does not replace the Android system of your player. Set up what you like now, or go straight to the home screen.</string>
+    <string name="home_first_run_position">Position</string>
+    <string name="home_first_run_position_text">Used for speed, the map, the weather and automatic night colours.</string>
+    <string name="home_first_run_position_button">Allow position</string>
+    <string name="home_first_run_position_ok">Position is allowed</string>
+    <string name="home_first_run_home">Home screen</string>
+    <string name="home_first_run_home_text">Choose NexusOS in Android, so that it opens with the home key and at the start.</string>
+    <string name="home_first_run_home_button">Choose home app</string>
+    <string name="home_first_run_home_ok">NexusOS is your home screen</string>
+    <string name="home_first_run_later">The offline map, the cameras and the OBD adapter are set up in Settings when you need them.</string>
+    <string name="home_first_run_done">Go to the home screen</string>
+
+    <!-- Settings -->
+    <string name="home_settings_title">Settings</string>
+    <string name="home_section_failed">This page could not be shown completely.</string>
+    <string name="home_section_general">General</string>
+    <string name="home_car_name">Car name</string>
+    <string name="home_car_name_hint">Optional</string>
+    <string name="home_speed_unit">Speed</string>
+    <string name="home_temperature_unit">Temperature</string>
+    <string name="home_driver_side">Driver\'s side</string>
+    <string name="home_driver_side_text">In landscape the dock stands on this side, within easy reach.</string>
+    <string name="home_side_right">Right</string>
+    <string name="home_side_left">Left</string>
+    <string name="home_default_home">Choose home app</string>
+    <string name="home_default_home_yes">NexusOS opens with the home key.</string>
+    <string name="home_default_home_no">Another app opens with the home key.</string>
+
+    <string name="home_section_look">Look</string>
+    <string name="home_theme">Colours</string>
+    <string name="home_theme_text">Automatic follows sunrise and sunset at your position.</string>
+    <string name="home_theme_auto">Automatic</string>
+    <string name="home_theme_day">Day</string>
+    <string name="home_theme_night">Night</string>
+    <string name="home_accent">Accent colour</string>
+    <string name="home_accent_blue">Blue</string>
+    <string name="home_accent_teal">Teal</string>
+    <string name="home_accent_green">Green</string>
+    <string name="home_accent_amber">Amber</string>
+    <string name="home_accent_violet">Violet</string>
+
+    <string name="home_section_widgets">Home screen</string>
+    <string name="home_large">Large widget</string>
+    <string name="home_large_text">Has to be switched on below.</string>
+    <string name="home_large_none">None, all the same size</string>
+    <string name="home_radar_note">Shows the picture of our separate app Nexus Radar. It is only an aid and can miss people, animals and vehicles.</string>
+    <string name="home_order">Order of widgets</string>
+    <string name="home_order_text">The first small widget may get more room.</string>
+    <string name="home_dock">Dock</string>
+    <string name="home_dock_text">Add, remove and sort your favourite apps.</string>
+    <string name="home_add_app">Add app</string>
+    <string name="home_hidden_apps">Hidden apps</string>
+    <string name="home_hidden_none">No app is hidden.</string>
+    <string name="home_hidden_text">Tap an app to show it again.</string>
+    <plurals name="home_hidden_count">
+        <item quantity="one">%1$d app is hidden.</item>
+        <item quantity="other">%1$d apps are hidden.</item>
+    </plurals>
+
+    <!-- Privacy -->
+    <string name="home_section_privacy">Privacy</string>
+    <string name="home_privacy_summary">In short</string>
+    <string name="home_privacy_summary_text">No account, no advertising, no usage statistics. Nothing is sent to the makers of this app.</string>
+    <string name="home_privacy_position">Position</string>
+    <string name="home_privacy_position_text">Used on this player for speed, map and night colours, only while something on the screen needs it. The weather service gets it rounded to about one kilometre. The map remembers the last place it showed.</string>
+    <string name="home_privacy_internet">Internet</string>
+    <string name="home_privacy_internet_text">Used for the weather from Open-Meteo, and for the list of maps and a map file from download.mapsforge.org when you ask for them.</string>
+    <string name="home_privacy_car">Car data</string>
+    <string name="home_privacy_car_text">Only read, never written. The connection goes to the adapter that you choose, by Bluetooth or inside the local network, never over mobile data. The vehicle number is shown only when you tap it and is not stored.</string>
+    <string name="home_privacy_camera">Camera</string>
+    <string name="home_privacy_camera_text">Used only if you switch on the direct preview. No picture is stored or sent.</string>
+    <string name="home_privacy_radar">Nexus Radar</string>
+    <string name="home_privacy_radar_text">Used only if you switch on its card, have the separate app Nexus Radar and allow it there. Radar then draws its camera pictures into the card. NexusOS does not store or send them.</string>
+    <string name="home_privacy_media">Now playing</string>
+    <string name="home_privacy_media_text">Android calls this notification access. The app uses it only to show and control the music, and does not read your notifications.</string>
+    <string name="home_privacy_diagnostics">Diagnostics</string>
+    <string name="home_privacy_diagnostics_text">Stay on the player until you save the file and pass it on yourself. They hold no position, vehicle number or song names.</string>
+
+    <!-- About -->
+    <string name="home_about_title">About</string>
+    <string name="home_about_app">About NexusOS</string>
+    <string name="home_version">Version %1$s</string>
+    <string name="home_maker">Developed and maintained by Hades Vault - Sri Lanka</string>
+    <string name="home_what">What it is</string>
+    <string name="home_what_text">A home screen app (launcher) for Android car players. It does not replace the operating system. You can change back to the other home app at any time.</string>
+    <string name="home_notice_safety">While driving</string>
+    <string name="home_notice_safety_text">Your eyes belong on the road. Speed comes from GPS and may be late or wrong; the instruments of the car are what counts. The Nexus Radar card is only an aid: no alert does not mean that the way is clear.</string>
+    <string name="home_notice_map">Map</string>
+    <string name="home_notice_map_text">Map data © OpenStreetMap contributors, available under the Open Database License. See openstreetmap.org/copyright. Map files use the open format of the mapsforge project.</string>
+    <string name="home_notice_weather">Weather</string>
+    <string name="home_notice_weather_text">Weather data by Open-Meteo.com, available under the licence CC BY 4.0. Values are rounded for display.</string>
+    <string name="home_notice_software">Software</string>
+    <string name="home_notice_software_text">This app contains no software libraries of others. It uses the functions of Android.</string>
+    <string name="home_notice_names">Names</string>
+    <string name="home_notice_names_text">Names of cars, services and products belong to their owners. This app is not made or approved by them.</string>
+
+    <!-- Diagnostics -->
+    <string name="home_diagnostics_title">Diagnostics</string>
+    <string name="home_diagnostics_short">Save a file that helps to find faults.</string>
+    <string name="home_diagnostics_text">The file holds the app version, the type of player, crash traces and the state of the widgets. It holds no position, vehicle number or song names.</string>
+    <string name="home_diagnostics_save">Save as file</string>
+    <string name="home_diagnostics_saving">Saving…</string>
+    <string name="home_diagnostics_saved">Saved.</string>
+    <string name="home_diagnostics_saved_at">This player has no file picker. Saved here: %1$s</string>
+    <string name="home_diagnostics_failed">That did not work. Check the free storage and try again.</string>
+    <string name="home_diagnostics_clear">Delete crash traces</string>
+    <string name="home_diagnostics_clear_text">The stored crash traces are deleted. Save the file first if somebody is to look at them.</string>
+    <string name="home_diagnostics_preview">What the file holds</string>
+    <string name="home_diagnostics_loading">Collecting…</string>
+</resources>

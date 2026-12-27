@@ -1,0 +1,13 @@
+NexusOS
+Copyright 2026 Hades Vault - Sri Lanka
+https://hadesvault.com
+
+Licensed under the Apache License, Version 2.0.
+
+The app contains no code libraries from others. The module radar-client is our own, copied from Nexus Radar
+(https://github.com/NexusSmartAI/nexus-radar), Apache License 2.0. JUnit 4 (Eclipse Public License 1.0) is used only for
+the tests and is not part of the app.
+
+The app shows data that is not part of this repository: map data by OpenStreetMap contributors (Open Database License 1.0)
+and weather data by Open-Meteo.com (CC BY 4.0). The free weather
+service is for non-commercial use only. See docs/NOTICES.md.

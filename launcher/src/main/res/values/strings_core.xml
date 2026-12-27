@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_app_name">NexusOS</string>
+    <string name="core_permission_blocked">Android no longer asks. You can allow it here, under Permissions.</string>
+    <string name="core_unit_kmh">km/h</string>
+    <string name="core_unit_mph">mph</string>
+    <string name="core_unit_celsius">°C</string>
+    <string name="core_unit_fahrenheit">°F</string>
+    <string name="core_unit_m">m</string>
+    <string name="core_unit_km">km</string>
+    <string name="core_unit_ft">ft</string>
+    <string name="core_unit_mi">mi</string>
+</resources>

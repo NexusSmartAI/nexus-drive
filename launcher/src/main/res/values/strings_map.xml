@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_title">Map</string>
+    <string name="map_picture">Map</string>
+    <string name="map_credit">Map data © OpenStreetMap contributors</string>
+    <string name="map_credit_about">Maps come from openstreetmap.org under the Open Database License. The map files are made and offered by mapsforge.org.</string>
+
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
+    <string name="map_centre">Back to the car</string>
+    <string name="map_navigate">Open the navigation app</string>
+    <string name="map_back">Back</string>
+    <string name="map_heading_up">Driving direction up</string>
+    <string name="map_north_up">North up</string>
+    <string name="map_set_up">Set up</string>
+
+    <string name="map_none">No map yet. Choose or download a map file.</string>
+    <string name="map_loading">Getting the map</string>
+    <string name="map_loading_percent">Getting the map: %1$d %%</string>
+    <string name="map_no_permission">Location is not allowed. Tap to allow.</string>
+    <string name="map_location_off">Location is switched off. Tap to change.</string>
+    <string name="map_no_gps">This player offers no GPS to apps.</string>
+    <string name="map_searching">Searching for position</string>
+
+    <string name="map_current">Map in use</string>
+    <string name="map_current_none">None</string>
+    <string name="map_current_downloaded">%1$s, downloaded, %2$s MB</string>
+    <string name="map_current_copied">Your file, copied into the app, %1$s MB</string>
+    <string name="map_current_picked">Your file, %1$s MB</string>
+    <string name="map_opening">Opening</string>
+    <string name="map_pick">Choose a map file</string>
+    <string name="map_pick_about">A file that ends in .map, made for mapsforge, version 3 to 5</string>
+    <string name="map_no_picker">This player has no file picker. Use the download instead.</string>
+    <string name="map_download">Download a map</string>
+    <string name="map_download_about">Choose a country or region from download.mapsforge.org. The size is shown before it starts.</string>
+    <string name="map_list_loading">Reading the list of maps</string>
+    <string name="map_list_about">Choose a region, then a map.</string>
+    <string name="map_list_folder">Shows more maps</string>
+    <string name="map_list_empty">No maps were found there.</string>
+    <string name="map_download_question">The map has %1$s MB. It is loaded once and then works without internet. Use Wi-Fi if mobile data is limited. If it is interrupted, it starts again from the beginning.</string>
+    <string name="map_download_yes">Download</string>
+    <string name="map_asking">Asking for the size</string>
+    <string name="map_no_connection">The map server cannot be reached. Check the internet connection.</string>
+    <string name="map_stop">Stop</string>
+    <string name="map_progress">%1$s MB done</string>
+    <string name="map_progress_percent">%1$d %%, %2$s MB done</string>
+    <string name="map_copy">Copy the map</string>
+    <string name="map_copy_about">This file cannot be used where it is. Copy it into the app?</string>
+    <string name="map_copy_about_size">This file cannot be used where it is. Copy it into the app? It needs %1$s MB.</string>
+    <string name="map_copy_yes">Copy</string>
+    <string name="map_delete">Delete the map</string>
+    <string name="map_delete_about">Removes the map file from the app and frees the space.</string>
+    <string name="map_delete_yes">Delete</string>
+    <string name="map_forget">Stop using this file</string>
+    <string name="map_forget_about">The file itself is not deleted.</string>
+    <string name="map_forget_yes">Stop using it</string>
+    <string name="map_orientation">Direction of the map</string>
+    <string name="map_navigation_app">Navigation app</string>
+    <string name="map_navigation_about">Opened by the arrow button on the map</string>
+
+    <string name="map_fault_missing">The map file cannot be read. Is the memory card or USB stick connected?</string>
+    <string name="map_fault_access">Android no longer allows access to the map file. Choose it again.</string>
+    <string name="map_fault_not_map">This is not a mapsforge map file.</string>
+    <string name="map_fault_version">This kind of map file is not supported.</string>
+    <string name="map_fault_incomplete">The map file is not complete.</string>
+    <string name="map_fault_damaged">The map file is damaged.</string>
+    <string name="map_fault_space">There is not enough free space.</string>
+    <string name="map_fault_no_size">The server does not tell the size of the map. Try again later.</string>
+    <string name="map_fault_large">The map is too large.</string>
+    <string name="map_fault_busy">The last one is still being stopped. Try again in a moment.</string>
+    <string name="map_fault_transfer">That did not work. Nothing was changed. Try again.</string>
+</resources>
