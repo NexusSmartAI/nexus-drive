@@ -19,6 +19,7 @@ Every permission that Android asks about is optional. Without it only the part t
 ### NexusRadar card
 If you have our separate app NexusRadar and approve NexusDrive there, Radar draws its live camera pictures into the card.
 NexusDrive needs no permission for it, and does not store or send these pictures. They are black in screenshots. You can take the approval back in Radar.
+If "Start with the car" is on in Radar, the card also starts Radar, and so the cameras, by itself: once after each start of the player. It is off until you switch it on.
 Without NexusRadar the card does nothing but look on this player whether it has been installed. You can switch the card off.
 
 ### Installed apps
@@ -35,7 +36,7 @@ The app also sees the list of installed apps, because it has to show them. The l
 - **Google Maps button:** only when you tap it, Google Maps opens and gets the place on the map: the position of the car. What it does then is up to
   Google Maps. If you have chosen another navigation app, that one opens and gets no position.
 - **"Get NexusRadar":** only when you tap it, the browser opens the page on GitHub.
-- As with every connection, these services see the internet address of the player.
+- As with every connection, these services see the internet address of the player. They also see the name and version of this app.
 - **OBD adapter:** read requests go to the adapter that you have chosen. Wi-Fi adapters are reached only at private addresses,
   and only through a Wi-Fi or cable network that has this address. Mobile data and VPNs are never used for it: without such a network the
   app does not connect. The connection is not encrypted, because such adapters cannot do it.

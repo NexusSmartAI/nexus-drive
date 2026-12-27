@@ -8,6 +8,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.Toast;
 
+import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.radar.client.RadarContract;
@@ -20,9 +21,6 @@ import com.hadesvault.radar.client.RadarPanel;
  */
 final class RadarWidget extends Panel {
     private static final String PAGE = "https://github.com/NexusSmartAI/nexus-radar/releases";
-
-    /** One for the whole run of the launcher, so that a Radar stopped by the user is never started without a tap. */
-    private static final RadarStart FIRST = new RadarStart();
 
     /** Null while a message stands in the card. */
     private RadarView view;
@@ -107,7 +105,17 @@ final class RadarWidget extends Panel {
         if (sign == RadarSign.LIVE) again.reset();
         state(sign.status, sign.code);
         view.show(sign);
-        if (FIRST.now(sign)) startRadar(false);
+        startOnce(sign);
+    }
+
+    /** Saved before the start, so that a new process of the launcher does not start Radar again. */
+    private void startOnce(RadarSign sign) {
+        if (!RadarStart.counts(sign)) return;
+        long boot = FreeWindow.bootCount(core().app());
+        long last = core().settings().get(InfoKeys.RADAR_BOOT);
+        if (boot == last) return;
+        core().settings().set(InfoKeys.RADAR_BOOT, boot);
+        if (RadarStart.now(sign, boot, last)) startRadar(false);
     }
 
     /** Lets Radar go and leaves only a message. After a pause the card looks again, behind the same message. */

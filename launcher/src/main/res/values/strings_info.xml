@@ -70,6 +70,7 @@
     <string name="info_camera_tap">Tap to open</string>
     <string name="info_camera_tap_window_off">Tap to open. Window off: see Settings, Camera.</string>
     <string name="info_camera_tap_window">Tap to open here</string>
+    <string name="info_camera_tap_window_busy">A camera is in use. Tap to open here.</string>
     <string name="info_camera_open">Open the camera app</string>
     <string name="info_camera_starting">Starting camera</string>
     <string name="info_camera_busy">Another app uses the camera.</string>
@@ -86,7 +87,7 @@
     <string name="info_camera_no_windows">Floating windows are not available</string>
     <string name="info_camera_no_windows_note">Some players offer them in Developer options as \"Enable freeform windows\". Restart the player after switching it on.</string>
     <string name="info_camera_auto">Open the window by itself</string>
-    <string name="info_camera_auto_note">Once when home opens, and only while no camera is in use. Android does not tell NexusDrive when you drive backwards.</string>
+    <string name="info_camera_auto_note">Once when home opens, and only while no camera is in use. So it does not open by itself while NexusRadar runs with its cameras. Android does not tell NexusDrive when you drive backwards.</string>
     <string name="info_camera_covers">Try the window again</string>
     <string name="info_camera_covers_note">Twice the home screen disappeared soon after the window had opened. Probably the camera app covers the whole screen. So it does not open by itself any more; a tap on the card opens it.</string>
     <string name="info_camera_warning">Check your reversing camera</string>

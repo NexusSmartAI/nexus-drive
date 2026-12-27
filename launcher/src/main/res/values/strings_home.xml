@@ -160,7 +160,7 @@
     <string name="home_privacy_camera">Camera</string>
     <string name="home_privacy_camera_text">Used only if you switch on the direct preview. No picture is stored or sent.</string>
     <string name="home_privacy_radar">NexusRadar</string>
-    <string name="home_privacy_radar_text">Used only if its card is on, you have the separate app NexusRadar and allow it there. Radar then draws its camera pictures into the card. NexusDrive does not store or send them.</string>
+    <string name="home_privacy_radar_text">Used only if its card is on, you have the separate app NexusRadar and allow it there. Radar then draws its camera pictures into the card. If \"Start with the car\" is on in NexusRadar, the card also starts Radar by itself, once after each start of the player. NexusDrive does not store or send them.</string>
     <string name="home_privacy_media">Now playing</string>
     <string name="home_privacy_media_text">Off until you switch on the card. Android calls this notification access. The app uses it only to show and control the music, and does not read your notifications.</string>
     <string name="home_privacy_diagnostics">Diagnostics</string>

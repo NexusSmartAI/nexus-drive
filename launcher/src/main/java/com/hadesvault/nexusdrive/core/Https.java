@@ -249,9 +249,10 @@ public final class Https {
         return a;
     }
 
-    /** Servers want to know which app asks and where its makers can be found. */
+    /** Servers want to know which app asks and where its makers can be found. Only the numbers of the version go out. */
     static String agent(String version) {
-        return (version == null || version.isEmpty() ? "NexusDrive" : "NexusDrive/" + version)
+        String number = version == null ? "" : version.split("-", 2)[0];
+        return (number.isEmpty() ? "NexusDrive" : "NexusDrive/" + number)
                 + " (+https://nexus.hadesvault.com)";
     }
 

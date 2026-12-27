@@ -328,7 +328,11 @@ final class CameraWidget extends Panel {
             int now = watch.inUse() || !frame().hasWindowFocus() ? 0 : quiet + 1;
             if (now >= QUIET_LOOKS) openItself();
             else if (looks < MOST_LOOKS) lookLater(looks + 1, now);
-            else endAuto();
+            else {
+                boolean busy = watch.inUse();
+                endAuto();
+                if (busy && card != null) card.hint.setText(R.string.info_camera_tap_window_busy);
+            }
         }));
     }
 
@@ -347,6 +351,7 @@ final class CameraWidget extends Panel {
     private void openApp() {
         if (!visible) return;
         endAuto();
+        if (card != null) card.showHint();
         boolean ok;
         Rect bounds = mode == CameraMode.WINDOW ? FreeWindow.over(frame()) : null;
         ComponentName name = ComponentName.unflattenFromString(app);
@@ -402,6 +407,7 @@ final class CameraWidget extends Panel {
     private final class Card extends LinearLayout {
         final ImageView icon;
         final TextView name;
+        final TextView hint;
         private final int low;
 
         @Override
@@ -409,6 +415,11 @@ final class CameraWidget extends Panel {
             int lines = MeasureSpec.getSize(heightSpec) < low ? 1 : 2;
             if (name.getMaxLines() != lines) name.setMaxLines(lines);
             super.onMeasure(widthSpec, heightSpec);
+        }
+
+        void showHint() {
+            hint.setText(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window
+                    : windowOff ? R.string.info_camera_tap_window_off : R.string.info_camera_tap);
         }
 
         Card(Context c) {
@@ -433,9 +444,8 @@ final class CameraWidget extends Panel {
             name.setMaxLines(2);
             name.setEllipsize(TextUtils.TruncateAt.END);
             texts.addView(name);
-            TextView hint = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-            hint.setText(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window
-                    : windowOff ? R.string.info_camera_tap_window_off : R.string.info_camera_tap);
+            hint = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
+            showHint();
             hint.setMaxLines(2);
             hint.setEllipsize(TextUtils.TruncateAt.END);
             texts.addView(hint);

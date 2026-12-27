@@ -43,6 +43,7 @@ public class HttpsTest {
         refused("https://a.tile.openstreetmap.org/16/1/1.png", true);
         refused("http://tile.openstreetmap.org/16/1/1.png", true);
         assertEquals("NexusDrive/0.2.0 (+https://nexus.hadesvault.com)", Https.agent("0.2.0"));
+        assertEquals("only the numbers", Https.agent("0.2.0"), Https.agent("0.2.0-test1"));
         assertEquals("NexusDrive (+https://nexus.hadesvault.com)", Https.agent(null));
     }
 

@@ -317,7 +317,7 @@ called on first use and not inside `register()`.
 - Radar card: `RadarSign` holds text, state code and tap for each state of Radar, and whether the connection stays. `RadarWidget` makes the surface and
   the helper `RadarPanel` only when Radar is installed, and ends them in `hide()` and when Radar is missing, disabled, not approved or has no panel; then
   it looks again after 5 s up to 60 s, behind the same message. "Stopped" stays connected, because Radar may start after home.
-  `RadarStart` lets the card ask Radar to start once for each run of the launcher, and after a tap. Radar does it only if its owner has switched on
+  `RadarStart` lets the card ask Radar to start once for each start of the player (the boot count is saved), and after a tap. Radar does it only if its owner has switched on
   "Start with the car" there. Nothing lies over a picture that Radar draws.
   `hide()` waits up to 0.5 s for Radar to let go of the surface. The card does not check that the installed package is the real Radar; it hands over
   only a surface. NexusDrive must be approved in Radar again when its signing key changes.

@@ -28,6 +28,8 @@ final class InfoKeys {
     static final Key<Long> CAMERA_AUTO_AT = Key.number("info.camera_auto_at", -1, -1, Long.MAX_VALUE);
     /** Boot count of the last automatic opening. */
     static final Key<Long> CAMERA_AUTO_BOOT = Key.number("info.camera_auto_boot", -1, -1, Integer.MAX_VALUE);
+    /** Boot count in which the card has seen Radar running or has started it without a tap. */
+    static final Key<Long> RADAR_BOOT = Key.number("info.radar_boot", -1, -1, Integer.MAX_VALUE);
     static final Key<Boolean> WEATHER_ON = Key.bool("info.weather_on", true);
 
     private InfoKeys() {

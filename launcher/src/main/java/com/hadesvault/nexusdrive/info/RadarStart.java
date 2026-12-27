@@ -1,13 +1,23 @@
 package com.hadesvault.nexusdrive.info;
 
-/** Allows one start of Radar without a tap: when Radar is stopped at the first look after the start of the launcher. */
+/**
+ * Allows one start of Radar without a tap in each start of the player. The number of that start is saved, because Android
+ * may end the launcher and start it again: a Radar that the user has stopped must stay stopped then too.
+ */
 final class RadarStart {
-    private boolean used;
+    private RadarStart() {
+    }
 
-    /** @return true once at most, and never after Radar has been seen running */
-    boolean now(RadarSign sign) {
-        if (used) return false;
-        used = sign == RadarSign.STOPPED || sign == RadarSign.LIVE || sign == RadarSign.NO_PICTURE;
-        return sign == RadarSign.STOPPED;
+    /** Whether this answer uses up the one start: Radar is stopped, or it runs already. */
+    static boolean counts(RadarSign sign) {
+        return sign == RadarSign.STOPPED || sign == RadarSign.LIVE || sign == RadarSign.NO_PICTURE;
+    }
+
+    /**
+     * @param boot     number of starts of the player, -1 when Android does not say; then only a tap starts Radar
+     * @param lastBoot the one in which an answer has counted
+     */
+    static boolean now(RadarSign sign, long boot, long lastBoot) {
+        return sign == RadarSign.STOPPED && boot >= 0 && boot != lastBoot;
     }
 }

@@ -5,7 +5,7 @@ panel of an installed Radar in a home screen card. It holds no camera code, asks
 
 - **Source:** the folder `radar-client` of the NexusRadar project, Apache License 2.0, by Hades Vault. The interface is described there in
   `docs/LAUNCHER_API.md`.
-- **Copied:** version 2 of the interface (`RadarContract.VERSION`), December 2026, before the first public release of Radar.
+- **Copied:** version 3 of the interface (`RadarContract.VERSION`), December 2026, from NexusRadar 0.2.0.
 - **Do not edit it here.** Change it in NexusRadar, then copy it again.
 
 ## Update

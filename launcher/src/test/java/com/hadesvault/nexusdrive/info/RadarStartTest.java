@@ -1,27 +1,45 @@
 package com.hadesvault.nexusdrive.info;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class RadarStartTest {
+    private long saved = -1;
+
+    /** As the card does it. */
+    private boolean answer(RadarSign sign, long boot) {
+        boolean start = RadarStart.now(sign, boot, saved);
+        if (RadarStart.counts(sign)) saved = boot;
+        return start;
+    }
+
     @Test
-    public void startsOnlyOnceAndWaitsForAnAnswerOfRadar() {
-        RadarStart s = new RadarStart();
-        assertFalse(s.now(RadarSign.CONNECTING));
-        assertFalse(s.now(RadarSign.NOT_APPROVED));
-        assertFalse(s.now(RadarSign.MISSING));
-        assertTrue(s.now(RadarSign.STOPPED));
-        assertFalse(s.now(RadarSign.STOPPED));
+    public void startsOnceAndWaitsForAnAnswerOfRadar() {
+        for (RadarSign s : new RadarSign[]{RadarSign.CONNECTING, RadarSign.NOT_APPROVED, RadarSign.MISSING}) {
+            assertFalse(answer(s, 7));
+            assertEquals(-1, saved);
+        }
+        assertTrue(answer(RadarSign.STOPPED, 7));
+        assertFalse("also in a new process of the launcher", answer(RadarSign.STOPPED, 7));
+        assertTrue("the player was started again", answer(RadarSign.STOPPED, 8));
     }
 
     @Test
     public void aRadarThatTheUserStopsStaysStopped() {
         for (RadarSign running : new RadarSign[]{RadarSign.LIVE, RadarSign.NO_PICTURE}) {
-            RadarStart s = new RadarStart();
-            assertFalse(s.now(running));
-            assertFalse(s.now(RadarSign.STOPPED));
+            saved = 6;
+            assertFalse(answer(running, 7));
+            assertFalse(answer(RadarSign.STOPPED, 7));
         }
+    }
+
+    @Test
+    public void withoutTheNumberOfTheStartOnlyATapStartsRadar() {
+        assertFalse(answer(RadarSign.STOPPED, -1));
+        saved = 5;
+        assertFalse(answer(RadarSign.STOPPED, -1));
     }
 }
