@@ -1,0 +1,151 @@
+package com.hadesvault.nexusdrive.info;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.hardware.camera2.CameraCharacteristics;
+
+import com.hadesvault.nexusdrive.R;
+import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.Row;
+import com.hadesvault.nexusdrive.core.RowHost;
+import com.hadesvault.nexusdrive.core.SettingsSection;
+import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Settings of the camera card. */
+final class CameraSection implements SettingsSection {
+    private static final int ASK_CAMERA = 1;
+
+    /** Null until they have been read. Read again each time the page is opened: a USB camera may come and go. */
+    private List<CameraList.Entry> cameras;
+    private Cancel loading = Cancel.NONE;
+
+    @Override
+    public String id() {
+        return InfoModule.CAMERA_SECTION;
+    }
+
+    @Override
+    public int titleRes() {
+        return R.string.info_camera_title;
+    }
+
+    @Override
+    public int iconRes() {
+        return R.drawable.info_camera;
+    }
+
+    @Override
+    public int order() {
+        return 200;
+    }
+
+    @Override
+    public List<Row> rows(RowHost host) {
+        Context c = host.activity();
+        CameraMode mode = host.core().settings().get(InfoKeys.CAMERA_MODE);
+        boolean windows = FreeWindow.supported(c);
+        List<Row> rows = new ArrayList<>();
+        rows.add(Row.app(c.getString(R.string.info_camera_app), c.getString(R.string.info_camera_app_note),
+                InfoKeys.CAMERA_APP, CameraRules::score));
+
+        List<CameraMode> values = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        values.add(CameraMode.SHORTCUT);
+        labels.add(c.getString(R.string.info_camera_mode_shortcut));
+        if (windows || mode == CameraMode.WINDOW) {
+            values.add(CameraMode.WINDOW);
+            labels.add(c.getString(R.string.info_camera_mode_window));
+        }
+        values.add(CameraMode.DIRECT);
+        labels.add(c.getString(R.string.info_camera_mode_direct));
+        rows.add(Row.choice(c.getString(R.string.info_camera_mode), c.getString(R.string.info_camera_mode_note),
+                InfoKeys.CAMERA_MODE, values, labels).onChanged(() -> modeChanged(host)));
+        if (!windows) {
+            rows.add(Row.info(c.getString(R.string.info_camera_no_windows),
+                    c.getString(R.string.info_camera_no_windows_note)));
+        }
+        if (mode == CameraMode.WINDOW && windows) {
+            rows.add(Row.toggle(c.getString(R.string.info_camera_auto), c.getString(R.string.info_camera_auto_note),
+                    InfoKeys.CAMERA_AUTO));
+        }
+        if (mode == CameraMode.DIRECT) directRows(host, rows);
+        return rows;
+    }
+
+    private void directRows(RowHost host, List<Row> rows) {
+        Context c = host.activity();
+        rows.add(Row.info(c.getString(R.string.info_camera_warning), c.getString(R.string.info_camera_warning_note)));
+        if (!allowed(c)) {
+            rows.add(Row.action(c.getString(R.string.info_camera_allow), c.getString(R.string.info_camera_permission),
+                    () -> host.requestPermissions(ASK_CAMERA, Manifest.permission.CAMERA)));
+        }
+        if (cameras == null) {
+            rows.add(Row.info(c.getString(R.string.info_camera_id), c.getString(R.string.info_camera_looking)));
+            loading.cancel();
+            Context app = host.core().app();
+            loading = host.core().exec().load(() -> CameraList.read(app), found -> {
+                cameras = found;
+                host.refresh();
+            }, e -> {
+                cameras = new ArrayList<>();
+                host.refresh();
+            });
+            return;
+        }
+        if (cameras.isEmpty()) {
+            rows.add(Row.info(c.getString(R.string.info_camera_id), c.getString(R.string.info_camera_none)));
+            return;
+        }
+        List<String> values = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        values.add("");
+        labels.add(c.getString(R.string.info_camera_id_none));
+        for (CameraList.Entry e : cameras) {
+            values.add(e.id);
+            labels.add(c.getString(name(e.facing), e.id));
+        }
+        rows.add(Row.choice(c.getString(R.string.info_camera_id), c.getString(R.string.info_camera_id_note),
+                InfoKeys.CAMERA_ID, values, labels));
+    }
+
+    private static int name(int facing) {
+        switch (facing) {
+            case CameraCharacteristics.LENS_FACING_FRONT:
+                return R.string.info_camera_front;
+            case CameraCharacteristics.LENS_FACING_BACK:
+                return R.string.info_camera_back;
+            case CameraCharacteristics.LENS_FACING_EXTERNAL:
+                return R.string.info_camera_external;
+            default:
+                return R.string.info_camera_other;
+        }
+    }
+
+    private void modeChanged(RowHost host) {
+        if (host.core().settings().get(InfoKeys.CAMERA_MODE) == CameraMode.DIRECT && !allowed(host.activity())) {
+            host.requestPermissions(ASK_CAMERA, Manifest.permission.CAMERA);
+        }
+        host.refresh();
+    }
+
+    private static boolean allowed(Context c) {
+        return c.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onPermissions(RowHost host, int code, boolean allGranted) {
+        if (code != ASK_CAMERA) return;
+        if (!allGranted) host.message(host.activity().getString(R.string.info_camera_refused));
+        host.refresh();
+    }
+
+    @Override
+    public void onLeave() {
+        loading.cancel();
+        cameras = null;
+    }
+}

@@ -17,15 +17,15 @@ body:
   - type: input
     id: device
     attributes:
-      label: Player, Android version and NexusOS version
-      placeholder: Brand and model, Android 10, NexusOS 0.1.0
+      label: Player, Android version and NexusDrive version
+      placeholder: Brand and model, Android 10, NexusDrive 0.1.1
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: In NexusOS under Settings, About, Diagnostics, Save as file. Read it before you paste it.
+      description: In NexusDrive under Settings, About, Diagnostics, Save as file. Read it before you paste it.
   - type: checkboxes
     id: private
     attributes:

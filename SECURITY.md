@@ -13,7 +13,7 @@ The project is in early development. Only the newest state of `main` gets repair
 ## What matters most here
 - Anything other than a read request reaches the car, or something gets around `ObdGate`.
 - A map file, a reply of a server or a reply of an adapter crashes the app or does more than it should.
-- Another app gets data or does something through NexusOS that it may not do by itself.
+- Another app gets data or does something through NexusDrive that it may not do by itself.
 - A position, vehicle number or song name is stored or sent in a way that [docs/PRIVACY.md](docs/PRIVACY.md) does not describe.
 - The direct camera preview keeps a camera after its card is hidden.
 

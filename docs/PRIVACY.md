@@ -1,6 +1,6 @@
 # Privacy
 
-NexusOS is a home screen app (launcher). It has no account, no advertising and no usage statistics, and it holds no recorder, screen capture
+NexusDrive is a home screen app (launcher). It has no account, no advertising and no usage statistics, and it holds no recorder, screen capture
 or data collection. Nothing is sent to Hades Vault.
 Every permission that Android asks about is optional. Without it only the part that needs it stays empty and says why.
 
@@ -17,8 +17,8 @@ Every permission that Android asks about is optional. Without it only the part t
 | Notification access (given in Android's settings) | Title, artist, cover and buttons of "Now playing" | Android allows access to the music only in this way. The app does not read notifications. |
 
 ### Nexus Radar card
-Off by default. If you switch it on, have our separate app Nexus Radar and approve NexusOS there, Radar draws its live camera pictures into the card.
-NexusOS needs no permission for it, and does not store or send these pictures. They are black in screenshots. You can take the approval back in Radar.
+Off by default. If you switch it on, have our separate app Nexus Radar and approve NexusDrive there, Radar draws its live camera pictures into the card.
+NexusDrive needs no permission for it, and does not store or send these pictures. They are black in screenshots. You can take the approval back in Radar.
 
 ### Installed apps
 The app also sees the list of installed apps, because it has to show them. The list stays on the player.

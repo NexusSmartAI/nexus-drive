@@ -1,9 +1,9 @@
-# NexusOS: architecture
+# NexusDrive: architecture
 
 Requirement: [SPEC.md](SPEC.md). This file says who owns what and which contracts connect the parts.
 The Java sources in `launcher/.../core` are the exact contract; the signatures below are copied from them.
 
-NexusOS is a home screen app (launcher) for Android car players. It is the Gradle module `launcher`, without libraries of others.
+NexusDrive is a home screen app (launcher) for Android car players. It is the Gradle module `launcher`, without libraries of others.
 The second module, `radar-client`, is an unchanged copy of the small helper library of our project Nexus Radar; see its [README](../radar-client/README.md).
 
 ## 1. Build
@@ -17,10 +17,10 @@ Needs JDK 17 or newer, the Android SDK (platform 35, build-tools 34.0.0) and Gra
 | `gradle :launcher:assembleRelease` | shrunk release APK |
 
 - To build side by side with another build, use your own output folder. Add
-  `-PnexusosBuildDir=<folder> --project-cache-dir <other folder>`.
+  `-PnexusdriveBuildDir=<folder> --project-cache-dir <other folder>`.
 - Release builds remove unused code but keep all names, so that a crash trace from the car can be read without a mapping file.
-- Release signing is used only when `NEXUSOS_KEYSTORE`, `NEXUSOS_KEYSTORE_PASSWORD`, `NEXUSOS_KEY_ALIAS` and
-  `NEXUSOS_KEY_PASSWORD` are all set. Otherwise the release APK is unsigned.
+- Release signing is used only when `NEXUSDRIVE_KEYSTORE`, `NEXUSDRIVE_KEYSTORE_PASSWORD`, `NEXUSDRIVE_KEY_ALIAS` and
+  `NEXUSDRIVE_KEY_PASSWORD` are all set. Otherwise the release APK is unsigned.
 - Android lint is skipped in an offline build. Then nothing warns when you call a method newer than API 26.
   Check the "Added in API level" note of every Android and Java library call; guard newer ones with `Build.VERSION.SDK_INT`.
   Not on API 26 to 28, for example: `Stream.toList`, `String.isBlank/strip/repeat/lines`, `InputStream.readAllBytes`,
@@ -30,7 +30,7 @@ Needs JDK 17 or newer, the Android SDK (platform 35, build-tools 34.0.0) and Gra
 
 ## 2. Packages
 
-Base folder: `launcher/src/main/`. Java package: `com.hadesvault.nexusos.<name>`. Tests: the same package below `launcher/src/test/`.
+Base folder: `launcher/src/main/`. Java package: `com.hadesvault.nexusdrive.<name>`. Tests: the same package below `launcher/src/test/`.
 
 | Package | Java | Strings | Other resources start with | Classes already named in the manifest |
 |---|---|---|---|---|
@@ -284,7 +284,7 @@ called on first use and not inside `register()`.
   the helper `RadarPanel` only when Radar is installed, and ends them in `hide()` and when Radar is missing, not approved or has no panel; then only
   `show()` or a tap tries again. "Stopped" stays connected, because Radar may start after home. Nothing lies over a picture that Radar draws.
   `hide()` waits up to 0.5 s for Radar to let go of the surface. The card does not check that the installed package is the real Radar; it hands over
-  only a surface. NexusOS must be approved in Radar again when its signing key changes.
+  only a surface. NexusDrive must be approved in Radar again when its signing key changes.
 - Direct camera preview: close in `hide()`, in `onDisconnected` and `onError`; no automatic second try.
 
 ### obd

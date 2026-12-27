@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="core_app_name">NexusOS</string>
+    <string name="core_app_name">NexusDrive</string>
     <string name="core_permission_blocked">Android no longer asks. You can allow it here, under Permissions.</string>
     <string name="core_unit_kmh">km/h</string>
     <string name="core_unit_mph">mph</string>

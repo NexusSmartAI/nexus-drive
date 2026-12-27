@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace "com.hadesvault.nexusos"
+    namespace "com.hadesvault.nexusdrive"
     defaultConfig {
-        applicationId "com.hadesvault.nexusos"
-        versionCode 1
-        versionName "0.1.0"
+        applicationId "com.hadesvault.nexusdrive"
+        versionCode 2
+        versionName "0.1.1"
     }
 }
 

@@ -1,14 +1,14 @@
-# NexusOS: functional specification
+# NexusDrive: functional specification
 
-By Hades Vault - Sri Lanka. NexusOS is a home screen app (launcher) for Android car players. It does not replace the operating system.
-This document says what the app does. Version 0.1.0 is its first public version.
+By Hades Vault - Sri Lanka. NexusDrive is a home screen app (launcher) for Android car players. It does not replace the operating system.
+This document says what the app does. It describes version 0.1.1.
 
 ## Target
 - Any car, any Android car player. Left-hand and right-hand drive, km/h or mph, Celsius or Fahrenheit. The car name is optional.
 - Players with Android 8.0 or newer, landscape or portrait, from 800x480 to 1920x1080, with a weak CPU and little RAM, touch only, without Google services.
   Many players offer no ADB, so faults must be exportable as a file.
 - minSdk 26, targetSdk 35, compileSdk 35. Java 17 source without Kotlin. No third-party runtime dependency.
-- Application ID: `com.hadesvault.nexusos` (module `launcher`).
+- Application ID: `com.hadesvault.nexusdrive` (module `launcher`).
 - All visible text is in Android string resources, in plain English.
 
 ## Launcher
@@ -27,7 +27,7 @@ One screen made of live widgets. The driver must understand it in one glance.
 6. **Now playing.** Title, artist, cover, previous, play/pause, next, from the active media session (needs notification access; the card explains how to give it).
 7. Clock, date, connection icons and a dock of favourite apps.
 8. **Nexus Radar**, off until the user switches it on. The live panel of our separate app Nexus Radar (`com.hadesvault.radar`): Radar opens the
-   cameras and draws pictures and alerts into the card, after the user has approved NexusOS in Radar. The card says when Radar is not installed, not
+   cameras and draws pictures and alerts into the card, after the user has approved NexusDrive in Radar. The card says when Radar is not installed, not
    approved, stopped or not available, and never leaves an old picture standing. A tap opens Radar. Without Radar, or with the card off or out
    of sight, there is no connection and no surface. The panel is an aid; no text may suggest that the way is clear or that driving gets safe.
 

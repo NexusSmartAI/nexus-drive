@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="info_media_access_name">NexusOS now playing</string>
+    <string name="info_media_access_name">NexusDrive now playing</string>
 
     <string name="info_allow">Allow</string>
     <string name="info_set_up">Set up</string>
@@ -56,9 +56,9 @@
     <string name="info_media_next">Next</string>
     <string name="info_media_on">Access is given</string>
     <string name="info_media_off">Access is not given</string>
-    <string name="info_media_why">Android shows songs only to apps with notification access. NexusOS uses it for title, artist, cover and the play buttons. It does not read notifications.</string>
+    <string name="info_media_why">Android shows songs only to apps with notification access. NexusDrive uses it for title, artist, cover and the play buttons. It does not read notifications.</string>
     <string name="info_media_open">Notification access</string>
-    <string name="info_media_open_note">Opens the Android list. Switch on \"NexusOS now playing\".</string>
+    <string name="info_media_open_note">Opens the Android list. Switch on \"NexusDrive now playing\".</string>
     <string name="info_media_no_screen">This player has no screen for notification access.</string>
 
     <string name="info_camera_title">Camera</string>

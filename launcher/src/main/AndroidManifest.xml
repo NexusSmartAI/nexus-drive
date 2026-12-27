@@ -57,7 +57,7 @@
         android:networkSecurityConfig="@xml/core_network"
         android:resizeableActivity="true"
         android:supportsRtl="false"
-        android:theme="@style/NexusOS.Start"
+        android:theme="@style/NexusDrive.Start"
         android:usesCleartextTraffic="false">
 
         <!-- The app icon in other home apps and "Open" after the installation. It only leads to the home screen.
@@ -128,7 +128,7 @@
             android:icon="@mipmap/core_obd_app"
             android:label="@string/obd_app_name"
             android:launchMode="singleTask"
-            android:taskAffinity="com.hadesvault.nexusos.obd">
+            android:taskAffinity="com.hadesvault.nexusdrive.obd">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

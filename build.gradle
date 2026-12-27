@@ -3,8 +3,8 @@ plugins {
 }
 
 // Optional separate output folder, so that several builds can run side by side:
-//   -PnexusosBuildDir=.tools/tmp/map/build
-def otherBuildDir = providers.gradleProperty("nexusosBuildDir").orNull
+//   -PnexusdriveBuildDir=.tools/tmp/map/build
+def otherBuildDir = providers.gradleProperty("nexusdriveBuildDir").orNull
 if (otherBuildDir != null) {
     allprojects {
         layout.buildDirectory = new File(rootProject.file(otherBuildDir), it.name)
@@ -53,10 +53,10 @@ subprojects {
                 unitTests.returnDefaultValues = true
             }
             // Release signing is used only when all four variables are present.
-            def ks = System.getenv("NEXUSOS_KEYSTORE")
-            def ksPass = System.getenv("NEXUSOS_KEYSTORE_PASSWORD")
-            def alias = System.getenv("NEXUSOS_KEY_ALIAS")
-            def aliasPass = System.getenv("NEXUSOS_KEY_PASSWORD")
+            def ks = System.getenv("NEXUSDRIVE_KEYSTORE")
+            def ksPass = System.getenv("NEXUSDRIVE_KEYSTORE_PASSWORD")
+            def alias = System.getenv("NEXUSDRIVE_KEY_ALIAS")
+            def aliasPass = System.getenv("NEXUSDRIVE_KEY_PASSWORD")
             def canSign = ks && ksPass && alias && aliasPass
             if (canSign) {
                 signingConfigs {

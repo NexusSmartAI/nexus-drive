@@ -1,7 +1,7 @@
-# NexusOS
+# NexusDrive
 
 <p align="center">
-  <img src="docs/pictures/logo.svg" alt="NexusOS" width="180" />
+  <img src="docs/pictures/logo.svg" alt="NexusDrive" width="180" />
 </p>
 
 <div align="center">
@@ -9,17 +9,17 @@
 <b>A calm home screen for the Android player in your car</b>
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-6A2FD6)](#what-you-need)
-[![Car data](https://img.shields.io/badge/car%20data-read%20only-6A2FD6)](#why-nexusos)
+[![Car data](https://img.shields.io/badge/car%20data-read%20only-6A2FD6)](#why-nexusdrive)
 [![License](https://img.shields.io/badge/license-Apache%202.0-B07CFF)](LICENSE)
 [![Status](https://img.shields.io/badge/status-early%20development-orange)](#good-to-know)
 
-[Quick start](#quick-start) / [What you get](#what-you-get) / [Why NexusOS](#why-nexusos) / [Guides](#documentation) / [Download](https://github.com/NexusSmartAI/nexus-os/releases)
+[Quick start](#quick-start) / [What you get](#what-you-get) / [Why NexusDrive](#why-nexusdrive) / [Guides](#documentation) / [Download](https://github.com/NexusSmartAI/nexus-drive/releases)
 
 </div>
 
 ## Description
 
-NexusOS is a free, open source home screen app (launcher) for Android car players. Speed, map, weather, camera, car data
+NexusDrive is a free, open source home screen app (launcher) for Android car players. Speed, map, weather, camera, car data
 and music stand on one screen, in large figures that you can read in one glance.
 
 Despite its name it does not replace the operating system. It is one app. Your factory home screen stays on the player,
@@ -32,12 +32,12 @@ car player yet.
 
 Only while parked.
 
-1. Download the signed APK from the [releases page](https://github.com/NexusSmartAI/nexus-os/releases) and copy it to a
+1. Download the signed APK from the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) and copy it to a
    USB stick. If there is no release yet, build the app yourself as shown below.
 2. Open it with the file manager of the player, and allow that app to install others if Android asks.
 3. Play Protect may ask or warn, because the app does not come from the Play Store and Google does not know it. We cannot
    switch that off. Go on only if the file is from the page above and you trust it, or build the app yourself.
-4. Open **NexusOS**. On the welcome page tap **Choose home app** and choose NexusOS. Keep the factory home app installed.
+4. Open **NexusDrive**. On the welcome page tap **Choose home app** and choose NexusDrive. Keep the factory home app installed.
 5. Allow the position, if you want speed, map and weather. Then tap **Go to the home screen**.
 
 Everything else is optional, and waits for you in **Settings**:
@@ -89,7 +89,7 @@ The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](d
   It is off until you switch it on. Radar is in early development too, and only an aid.
 - **All your apps.** A list with search, a dock for your favourites, and apps you can hide.
 
-## Why NexusOS
+## Why NexusDrive
 
 - **It only reads your car.** Every request to the adapter passes one gate with a fixed list. The app has no way to clear
   fault codes or change a setting of the car.
@@ -114,7 +114,7 @@ The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](d
 
 ## Documentation
 
-#### Using NexusOS
+#### Using NexusDrive
 
 - [Test in the car: install, set up and check, step by step](docs/TEST_ON_CAR.md)
 - [Privacy: every permission, and what leaves the player](docs/PRIVACY.md)
@@ -128,7 +128,7 @@ The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](d
 
 ## Good to know
 
-- Nobody knows yet how fast or how reliable NexusOS is on a real player. The goals for speed and memory in the
+- Nobody knows yet how fast or how reliable NexusDrive is on a real player. The goals for speed and memory in the
   specification have not been measured.
 - The list of maps fits the pages of the real map server, but no map has been downloaded with the app on a player yet. If it
   fails, choose a map file yourself.

@@ -1,6 +1,6 @@
 # Notices
 
-NexusOS is developed and maintained by Hades Vault - Sri Lanka.
+NexusDrive is developed and maintained by Hades Vault - Sri Lanka.
 
 ## Data and services
 - **Map data:** © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0.

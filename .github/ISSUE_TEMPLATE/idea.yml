@@ -1,16 +1,16 @@
 name: Idea
-description: Something NexusOS could do, or do better
+description: Something NexusDrive could do, or do better
 title: "Idea: "
 body:
   - type: markdown
     attributes:
       value: |
         **Everyone can read this.** Do not post your location, and no pictures with licence plates.
-        NexusOS only reads from the car. Ideas that write to the car cannot be taken.
+        NexusDrive only reads from the car. Ideas that write to the car cannot be taken.
   - type: textarea
     id: idea
     attributes:
-      label: What should NexusOS do, and when would it help you?
+      label: What should NexusDrive do, and when would it help you?
     validations:
       required: true
   - type: checkboxes

@@ -1,14 +1,14 @@
 # Test in the car
 
-These steps are for anybody who wants to try NexusOS in a car. Version 0.1.0 has not been tried in a car yet, so please report what you find.
+These steps are for anybody who wants to try NexusDrive in a car. Version 0.1.1 has not been tried in a car yet, so please report what you find.
 
 Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails; step 9 saves a file that helps to find the cause.
 
 ## 1. Install
 1. Copy the signed APK file to a USB stick and open it with the player's file manager.
 2. Keep the factory home app. Do not remove or disable it.
-3. Tap **Open** after the installation, or the **NexusOS** icon among the factory apps. The home screen opens, not Car data.
-4. Press the home key, or open Android settings, Apps, Default apps, Home app. Choose **NexusOS**.
+3. Tap **Open** after the installation, or the **NexusDrive** icon among the factory apps. The home screen opens, not Car data.
+4. Press the home key, or open Android settings, Apps, Default apps, Home app. Choose **NexusDrive**.
 5. The welcome page opens once. A car name is optional. Allow the position, then go to the home screen.
 
 *Way back:* All apps, house icon (other home app), or choose the factory home app again in Android settings.
@@ -24,7 +24,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 6. If the player can turn its screen, turn it: the layout changes and the widgets stay.
 
 ## 3. Refusals
-1. In Android settings, take the position permission away from NexusOS. Speed says what is missing. The map says it once a map file is loaded; weather says it when it has no earlier report to show.
+1. In Android settings, take the position permission away from NexusDrive. Speed says what is missing. The map says it once a map file is loaded; weather says it when it has no earlier report to show.
 2. Tap **Allow** and allow it again. The widgets come back.
 
 ## 4. Speed
@@ -51,7 +51,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 
 ### Nexus Radar card (optional)
 1. Settings, Home screen: switch on **Nexus Radar**. Without the app Nexus Radar the card says that it is not installed.
-2. With Radar installed, tap **Allow** in the card and approve NexusOS in Radar's question. With Radar stopped the card says so; a tap opens Radar.
+2. With Radar installed, tap **Allow** in the card and approve NexusDrive in Radar's question. With Radar stopped the card says so; a tap opens Radar.
 3. Start Radar there and go back: the card shows its picture. Tap it: Radar opens. Open **All apps** and close it: the picture comes back.
 4. Stop Radar: the picture must go away. An old picture must never stay.
 5. A camera serves only one app. Do not use the same camera for the direct preview of the Camera card.
@@ -70,7 +70,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 6. Unplug the adapter when you leave the car; it may drain the 12 V battery.
 
 ## 8. Restart and driving
-1. Switch the ignition off and on. NexusOS opens by itself.
+1. Switch the ignition off and on. NexusDrive opens by itself.
 2. On a quiet road a **passenger** compares the speed with the speedometer. The car usually shows a little more than GPS.
 3. After about 30 minutes: is the player still quick, and does the map follow smoothly?
 
