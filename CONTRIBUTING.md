@@ -20,7 +20,7 @@ Thank you for helping. All changes come in as **pull requests** from your own fo
 - No work while nothing is visible.
 - Java 17, no Kotlin, no new libraries. Files below about 600 lines. The app starts at Android 8.0 (API 26).
 - Texts for users go into the string resources, in plain English. Icons are drawn for this project.
-- `radar-client` is a copy. Change it in [Nexus Radar](https://github.com/NexusSmartAI/nexus-radar), not here.
+- `radar-client` is a copy. Change it in [NexusRadar](https://github.com/NexusSmartAI/nexus-radar), not here.
 - No location, licence plates, vehicle numbers, names, keys or local paths in the repository.
 
 ## Licence

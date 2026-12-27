@@ -24,7 +24,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- Installed apps for the drawer, other home apps, navigation apps, the file picker, Nexus Radar. -->
+    <!-- Installed apps for the drawer, other home apps, navigation apps, the file picker, NexusRadar. -->
     <queries>
         <package android:name="com.hadesvault.radar" />
         <intent>

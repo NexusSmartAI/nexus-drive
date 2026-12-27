@@ -112,7 +112,7 @@
     <string name="home_large">Large widget</string>
     <string name="home_large_text">Has to be switched on below.</string>
     <string name="home_large_none">None, all the same size</string>
-    <string name="home_radar_note">Shows the picture of our separate app Nexus Radar. It is only an aid and can miss people, animals and vehicles.</string>
+    <string name="home_radar_note">Shows the picture of our separate app NexusRadar. It is only an aid and can miss people, animals and vehicles.</string>
     <string name="home_order">Order of widgets</string>
     <string name="home_order_text">The first small widget may get more room.</string>
     <string name="home_dock">Dock</string>
@@ -138,8 +138,8 @@
     <string name="home_privacy_car_text">Only read, never written. The connection goes to the adapter that you choose, by Bluetooth or inside the local network, never over mobile data. The vehicle number is shown only when you tap it and is not stored.</string>
     <string name="home_privacy_camera">Camera</string>
     <string name="home_privacy_camera_text">Used only if you switch on the direct preview. No picture is stored or sent.</string>
-    <string name="home_privacy_radar">Nexus Radar</string>
-    <string name="home_privacy_radar_text">Used only if you switch on its card, have the separate app Nexus Radar and allow it there. Radar then draws its camera pictures into the card. NexusDrive does not store or send them.</string>
+    <string name="home_privacy_radar">NexusRadar</string>
+    <string name="home_privacy_radar_text">Used only if you switch on its card, have the separate app NexusRadar and allow it there. Radar then draws its camera pictures into the card. NexusDrive does not store or send them.</string>
     <string name="home_privacy_media">Now playing</string>
     <string name="home_privacy_media_text">Android calls this notification access. The app uses it only to show and control the music, and does not read your notifications.</string>
     <string name="home_privacy_diagnostics">Diagnostics</string>
@@ -153,7 +153,7 @@
     <string name="home_what">What it is</string>
     <string name="home_what_text">A home screen app (launcher) for Android car players. It does not replace the operating system. You can change back to the other home app at any time.</string>
     <string name="home_notice_safety">While driving</string>
-    <string name="home_notice_safety_text">Your eyes belong on the road. Speed comes from GPS and may be late or wrong; the instruments of the car are what counts. The Nexus Radar card is only an aid: no alert does not mean that the way is clear.</string>
+    <string name="home_notice_safety_text">Your eyes belong on the road. Speed comes from GPS and may be late or wrong; the instruments of the car are what counts. The NexusRadar card is only an aid: no alert does not mean that the way is clear.</string>
     <string name="home_notice_map">Map</string>
     <string name="home_notice_map_text">Map data © OpenStreetMap contributors, available under the Open Database License. See openstreetmap.org/copyright. Map files use the open format of the mapsforge project.</string>
     <string name="home_notice_weather">Weather</string>

@@ -6,12 +6,12 @@ android {
     namespace "com.hadesvault.nexusdrive"
     defaultConfig {
         applicationId "com.hadesvault.nexusdrive"
-        versionCode 2
-        versionName "0.1.1"
+        versionCode 3
+        versionName "0.1.2"
     }
 }
 
-// Our own helper for the card of Nexus Radar. No libraries of others on purpose. Do not add any.
+// Our own helper for the card of NexusRadar. No libraries of others on purpose. Do not add any.
 dependencies {
     implementation project(":radar-client")
 }

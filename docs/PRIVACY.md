@@ -16,8 +16,8 @@ Every permission that Android asks about is optional. Without it only the part t
 | `REQUEST_DELETE_PACKAGES` | "Uninstall" in the app drawer | Opens Android's own question. The app cannot remove anything by itself. |
 | Notification access (given in Android's settings) | Title, artist, cover and buttons of "Now playing" | Android allows access to the music only in this way. The app does not read notifications. |
 
-### Nexus Radar card
-Off by default. If you switch it on, have our separate app Nexus Radar and approve NexusDrive there, Radar draws its live camera pictures into the card.
+### NexusRadar card
+Off by default. If you switch it on, have our separate app NexusRadar and approve NexusDrive there, Radar draws its live camera pictures into the card.
 NexusDrive needs no permission for it, and does not store or send these pictures. They are black in screenshots. You can take the approval back in Radar.
 
 ### Installed apps

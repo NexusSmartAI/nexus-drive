@@ -1,6 +1,6 @@
 # Test in the car
 
-These steps are for anybody who wants to try NexusDrive in a car. Version 0.1.1 has not been tried in a car yet, so please report what you find.
+These steps are for anybody who wants to try NexusDrive in a car. Version 0.1.2 has not been tried in a car yet, so please report what you find.
 
 Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails; step 9 saves a file that helps to find the cause.
 
@@ -49,8 +49,8 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
    **Then shift to reverse with your foot on the brake, several times.** The factory reversing picture must come at once, every time.
    If not, go back to "Open the camera app full screen".
 
-### Nexus Radar card (optional)
-1. Settings, Home screen: switch on **Nexus Radar**. Without the app Nexus Radar the card says that it is not installed.
+### NexusRadar card (optional)
+1. Settings, Home screen: switch on **NexusRadar**. Without the app NexusRadar the card says that it is not installed.
 2. With Radar installed, tap **Allow** in the card and approve NexusDrive in Radar's question. With Radar stopped the card says so; a tap opens Radar.
 3. Start Radar there and go back: the card shows its picture. Tap it: Radar opens. Open **All apps** and close it: the picture comes back.
 4. Stop Radar: the picture must go away. An old picture must never stay.

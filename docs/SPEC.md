@@ -1,7 +1,7 @@
 # NexusDrive: functional specification
 
 By Hades Vault - Sri Lanka. NexusDrive is a home screen app (launcher) for Android car players. It does not replace the operating system.
-This document says what the app does. It describes version 0.1.1.
+This document says what the app does. It describes version 0.1.2.
 
 ## Target
 - Any car, any Android car player. Left-hand and right-hand drive, km/h or mph, Celsius or Fahrenheit. The car name is optional.
@@ -26,7 +26,7 @@ One screen made of live widgets. The driver must understand it in one glance.
 5. **OBD.** Live values chosen by the user (default: engine speed, coolant temperature, battery voltage, engine load). Shows connected, connecting, off. Tap opens the OBD app screen.
 6. **Now playing.** Title, artist, cover, previous, play/pause, next, from the active media session (needs notification access; the card explains how to give it).
 7. Clock, date, connection icons and a dock of favourite apps.
-8. **Nexus Radar**, off until the user switches it on. The live panel of our separate app Nexus Radar (`com.hadesvault.radar`): Radar opens the
+8. **NexusRadar**, off until the user switches it on. The live panel of our separate app NexusRadar (`com.hadesvault.radar`): Radar opens the
    cameras and draws pictures and alerts into the card, after the user has approved NexusDrive in Radar. The card says when Radar is not installed, not
    approved, stopped or not available, and never leaves an old picture standing. A tap opens Radar. Without Radar, or with the card off or out
    of sight, there is no connection and no surface. The panel is an aid; no text may suggest that the way is clear or that driving gets safe.
@@ -69,4 +69,4 @@ Its own icon in the app drawer, same APK, own activity.
 Original design. Calm instrument-panel feeling: deep neutral background at night, soft light one by day, one accent (blue by default), large tabular numerals for speed, few borders, touch targets of at least 64 dp, text at least 18 sp in the driving view, contrast at least 4.5:1. No blur or heavy shadows. Icons are drawn for this project as vector drawables.
 
 ## Not included
-Camera alerts of its own (they come from the separate project Nexus Radar, whose panel a card can show). Own turn-by-turn navigation, video player, themes store, phone mirroring, voice, languages other than English.
+Camera alerts of its own (they come from the separate project NexusRadar, whose panel a card can show). Own turn-by-turn navigation, video player, themes store, phone mirroring, voice, languages other than English.

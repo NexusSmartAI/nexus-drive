@@ -19,5 +19,5 @@ The project is in early development. Only the newest state of `main` gets repair
 
 ## Known limits
 - The connection to an OBD adapter is not encrypted, because such adapters cannot do it.
-- The Nexus Radar card does not check that the installed app is the real Radar. It hands over only an area to draw on.
+- The NexusRadar card does not check that the installed app is the real Radar. It hands over only an area to draw on.
 - On a player with root or with changed system software, other programs can see everything.

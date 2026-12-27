@@ -5,7 +5,7 @@ import com.hadesvault.nexusdrive.core.WidgetState.Status;
 import com.hadesvault.radar.client.RadarContract;
 import com.hadesvault.radar.client.RadarPanel;
 
-/** What the Radar card says and does in each state of Nexus Radar. No sentence here may sound as if the way were clear. */
+/** What the Radar card says and does in each state of NexusRadar. No sentence here may sound as if the way were clear. */
 enum RadarSign {
     MISSING(Status.NEEDS_SETUP, "not_installed", Link.END, R.string.info_radar_missing, R.string.info_try_again,
             Tap.TRY_AGAIN),

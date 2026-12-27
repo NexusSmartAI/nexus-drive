@@ -16,7 +16,7 @@ import com.hadesvault.radar.client.RadarPanel;
 import java.util.function.IntConsumer;
 
 /**
- * The place where Nexus Radar draws. From back to front: a sentence for the time when the helper hides the picture, the
+ * The place where NexusRadar draws. From back to front: a sentence for the time when the helper hides the picture, the
  * picture, and a cover with the sentence of the present state. Nothing lies over a picture that Radar draws.
  */
 @SuppressLint("ViewConstructor")

@@ -4,7 +4,7 @@ https://hadesvault.com
 
 Licensed under the Apache License, Version 2.0.
 
-The app contains no code libraries from others. The module radar-client is our own, copied from Nexus Radar
+The app contains no code libraries from others. The module radar-client is our own, copied from NexusRadar
 (https://github.com/NexusSmartAI/nexus-radar), Apache License 2.0. JUnit 4 (Eclipse Public License 1.0) is used only for
 the tests and is not part of the app.
 

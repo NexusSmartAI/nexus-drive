@@ -11,7 +11,7 @@ if (otherBuildDir != null) {
     }
 }
 
-// Settings of the library module: radar-client, a copy from Nexus Radar.
+// Settings of the library module: radar-client, a copy from NexusRadar.
 subprojects {
     plugins.withId("com.android.library") {
         android {

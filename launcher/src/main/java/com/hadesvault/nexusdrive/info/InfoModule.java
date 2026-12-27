@@ -5,7 +5,7 @@ import com.hadesvault.nexusdrive.core.FeatureModule;
 import com.hadesvault.nexusdrive.core.Registry;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 
-/** Registers position, speed, weather, camera, now playing and the card of Nexus Radar. */
+/** Registers position, speed, weather, camera, now playing and the card of NexusRadar. */
 public final class InfoModule implements FeatureModule {
     static final String CAMERA_SECTION = "camera";
     static final String WEATHER_SECTION = "weather";

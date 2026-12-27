@@ -4,7 +4,7 @@ Requirement: [SPEC.md](SPEC.md). This file says who owns what and which contract
 The Java sources in `launcher/.../core` are the exact contract; the signatures below are copied from them.
 
 NexusDrive is a home screen app (launcher) for Android car players. It is the Gradle module `launcher`, without libraries of others.
-The second module, `radar-client`, is an unchanged copy of the small helper library of our project Nexus Radar; see its [README](../radar-client/README.md).
+The second module, `radar-client`, is an unchanged copy of the small helper library of our project NexusRadar; see its [README](../radar-client/README.md).
 
 ## 1. Build
 
@@ -141,7 +141,7 @@ WidgetState.ok()   WidgetState.of(Status status, String code)   // OK, WAITING, 
 | camera | info | yes | the chosen camera app |
 | obd | obd | yes | `ObdActivity` |
 | media | info | no | the playing app |
-| radar | info | yes | Nexus Radar |
+| radar | info | yes | NexusRadar |
 
 ### Widget runner, for home
 ```java

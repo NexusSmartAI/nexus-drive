@@ -85,7 +85,7 @@ The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](d
 - **Now playing.** Title, artist, cover and buttons for the app that plays your music.
 - **Car data.** Values such as engine speed, coolant and battery, through an ELM327 adapter. A second app icon opens the
   full page, with a graph, fault codes, self-tests of the car and the vehicle number.
-- **Nexus Radar.** A card for the live panel of our separate camera app [Nexus Radar](https://github.com/NexusSmartAI/nexus-radar).
+- **NexusRadar.** A card for the live panel of our separate camera app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar).
   It is off until you switch it on. Radar is in early development too, and only an aid.
 - **All your apps.** A list with search, a dock for your favourites, and apps you can hide.
 
@@ -123,7 +123,7 @@ The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](d
 
 - [Architecture](docs/ARCHITECTURE.md) and [specification](docs/SPEC.md)
 - [Data, services and notices](docs/NOTICES.md)
-- [The link to Nexus Radar](radar-client/README.md)
+- [The link to NexusRadar](radar-client/README.md)
 - [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
 
 ## Good to know

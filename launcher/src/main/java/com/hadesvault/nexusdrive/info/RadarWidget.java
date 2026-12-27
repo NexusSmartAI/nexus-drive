@@ -10,7 +10,7 @@ import com.hadesvault.radar.client.RadarContract;
 import com.hadesvault.radar.client.RadarPanel;
 
 /**
- * The live panel of the separate app Nexus Radar. Radar opens the cameras and draws; this card only lends it a surface
+ * The live panel of the separate app NexusRadar. Radar opens the cameras and draws; this card only lends it a surface
  * while it can be seen. Without Radar there is neither a surface nor a connection, and nothing is tried again by itself.
  */
 final class RadarWidget extends Panel {
