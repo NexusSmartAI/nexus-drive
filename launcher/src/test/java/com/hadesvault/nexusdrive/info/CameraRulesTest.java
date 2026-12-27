@@ -3,8 +3,9 @@ package com.hadesvault.nexusdrive.info;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
 
 import org.junit.Test;
 
@@ -22,30 +23,67 @@ public class CameraRulesTest {
         assertEquals(0, CameraRules.score(null, null));
     }
 
+    private static final long GAP = CameraRules.AUTO_GAP_MS;
+
     @Test
-    public void freeWindows() {
-        assertTrue(CameraRules.freeWindows(true, false, true));
-        assertTrue(CameraRules.freeWindows(false, true, false));
-        assertFalse(CameraRules.freeWindows(false, true, true));
-        assertFalse(CameraRules.freeWindows(false, false, false));
+    public void opensByItselfOnlyWhenWantedAndNeverAgainAfterItCoveredHome() {
+        assertTrue(CameraRules.autoOpen(true, WindowTrial.UNKNOWN, false, 7, 6, 50_000, 900_000));
+        assertFalse("switched off", CameraRules.autoOpen(false, WindowTrial.WORKS, false, 7, 6, 50_000, -1));
+        assertFalse(CameraRules.autoOpen(true, WindowTrial.FULL_SCREEN, false, 7, 6, 50_000, -1));
     }
 
     @Test
-    public void windowStaysOnTheScreen() {
-        assertArrayEquals(new int[]{100, 50, 500, 350}, CameraRules.window(100, 50, 400, 300, 1024, 600, 220));
-        assertArrayEquals("grown around the centre", new int[]{90, 40, 310, 260},
-                CameraRules.window(100, 50, 200, 200, 1024, 600, 220));
-        assertArrayEquals(new int[]{804, 380, 1024, 600}, CameraRules.window(900, 500, 124, 100, 1024, 600, 220));
-        assertArrayEquals(new int[]{0, 0, 200, 100}, CameraRules.window(-5, -5, 900, 900, 200, 100, 220));
-        assertNull(CameraRules.window(0, 0, 0, 100, 1024, 600, 220));
+    public void opensByItselfOnceForEachStartOfHome() {
+        assertFalse("same home", CameraRules.autoOpen(true, WindowTrial.WORKS, true, 7, 7, 9 * GAP, 0));
+        assertTrue("new home, long after", CameraRules.autoOpen(true, WindowTrial.WORKS, false, 7, 7, 9 * GAP, 0));
+        assertFalse("home is pushed out of the memory again and again",
+                CameraRules.autoOpen(true, WindowTrial.WORKS, false, 7, 7, GAP - 1, 0));
     }
 
     @Test
-    public void opensByItselfOncePerStart() {
-        assertTrue(CameraRules.autoOpen(true, 7, 6));
-        assertFalse(CameraRules.autoOpen(true, 7, 7));
-        assertFalse(CameraRules.autoOpen(false, 7, 6));
-        assertFalse("unknown start", CameraRules.autoOpen(true, -1, 6));
+    public void aStartIsKnownWithoutTheBootCountToo() {
+        assertTrue("first time", CameraRules.autoOpen(true, WindowTrial.UNKNOWN, false, -1, -1, 50_000, -1));
+        assertTrue("the clock began again",
+                CameraRules.autoOpen(true, WindowTrial.WORKS, false, -1, -1, 50_000, 60_000));
+        assertFalse(CameraRules.autoOpen(true, WindowTrial.WORKS, false, -1, -1, 50_000, 40_000));
+    }
+
+    @Test
+    public void onlyTwoBadEndsInARowMeanThatTheAppCoversHome() {
+        assertEquals("may be CarPlay", WindowTrial.DOUBT, CameraRules.homeWent(WindowTrial.UNKNOWN, 3000));
+        assertEquals(WindowTrial.DOUBT, CameraRules.homeWent(WindowTrial.WORKS, 3000));
+        assertEquals(WindowTrial.FULL_SCREEN, CameraRules.homeWent(WindowTrial.DOUBT, 3000));
+        assertTrue("one chance more", CameraRules.autoOpen(true, WindowTrial.DOUBT, false, 7, 6, 50_000, -1));
+    }
+
+    /** Android tells home late that it is hidden: only when the new app is quiet, or after 10 s. */
+    @Test
+    public void aSlowFullScreenStartIsNoticedToo() {
+        for (long since : new long[]{9000, 12000, 19999}) {
+            assertEquals(WindowTrial.DOUBT, CameraRules.homeWent(WindowTrial.UNKNOWN, since));
+            assertEquals(WindowTrial.FULL_SCREEN, CameraRules.homeWent(WindowTrial.DOUBT, since));
+        }
+        long late = CameraRules.PROOF_MS + 1000;
+        assertEquals("taken back", WindowTrial.DOUBT, CameraRules.homeWent(WindowTrial.WORKS, late));
+        assertEquals("too late for a verdict", WindowTrial.DOUBT, CameraRules.homeWent(WindowTrial.DOUBT, late));
+        assertEquals(WindowTrial.UNKNOWN, CameraRules.homeWent(WindowTrial.UNKNOWN, late));
+        assertEquals("another app, much later", WindowTrial.WORKS,
+                CameraRules.homeWent(WindowTrial.WORKS, CameraRules.LATE_MS));
+    }
+
+    @Test
+    public void theDirectPreviewTriesAgainWithGrowingPausesAndNeverGivesUp() {
+        for (String code : new String[]{"taken", "no_camera", "error", "frozen", "something new"}) {
+            long last = 0;
+            for (int tries = 1; tries < 100; tries++) {
+                assertTrue(code, CameraRules.retryPause(code, tries) >= Math.max(5000, last));
+                last = CameraRules.retryPause(code, tries);
+            }
+            assertEquals(code, code.equals("taken") ? 60000 : 15 * 60000, last);
+        }
+        assertEquals(-1, CameraRules.retryPause("refused", 1));
+        assertEquals("only waits for a free camera", 60000, CameraRules.retryPause("busy", 1000));
+        assertEquals(5000, CameraRules.retryPause("busy", 1));
     }
 
     @Test

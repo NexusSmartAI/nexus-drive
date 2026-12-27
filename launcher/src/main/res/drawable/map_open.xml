@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A folded map with an arrow that leads out of it. Our own drawing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp" android:height="26dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M11,5 L9,4 L3,6.5 V20 L9,17.5 L15,20 L21,17.5 V13 M9,4 V17.5 M15,13 V20" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M14,10 L21,3 M15.5,3 H21 V8.5" />
+</vector>

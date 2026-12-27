@@ -11,14 +11,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * The shared executors for disk work and for network work, plus posting to the main thread. Two threads each, so that
- * a slow server never holds up the disk work. Bounded queues, and the threads end when there is nothing to do.
+ * The shared executors for disk work and for network work, plus posting to the main thread. Two and three threads, so
+ * that a slow server never holds up the disk work. Bounded queues, and the threads end when there is nothing to do.
  */
 public final class Exec {
     static final int THREADS = 2;
     static final int QUEUE = 64;
-    /** One for a long map transfer, one for everything short, such as the weather. */
-    static final int NET_THREADS = 2;
+    /** One for a long map transfer, the others for everything short: weather, and at most two pieces of the map. */
+    static final int NET_THREADS = 3;
     static final int NET_QUEUE = 8;
     private static final long IDLE_SECONDS = 15;
 

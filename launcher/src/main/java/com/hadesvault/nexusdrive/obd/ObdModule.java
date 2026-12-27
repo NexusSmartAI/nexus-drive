@@ -13,5 +13,9 @@ public final class ObdModule implements FeatureModule {
                 ObdWidget::new));
         registry.settings(new ObdSection());
         registry.diagnostics("obd", ObdLink::diagnose);
+        registry.localAdapter(() -> {
+            AdapterAddress a = ObdKeys.address(registry.core().settings());
+            return a == null || a.kind != AdapterAddress.Kind.WIFI ? null : a.ip();
+        });
     }
 }

@@ -1,12 +1,11 @@
 package com.hadesvault.nexusdrive.info;
 
-import android.content.Context;
-import android.net.ConnectivityManager;
 
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.DiagnosticsSource;
 import com.hadesvault.nexusdrive.core.Https;
+import com.hadesvault.nexusdrive.core.Internet;
 import com.hadesvault.nexusdrive.core.PositionSource;
 
 import java.io.File;
@@ -56,8 +55,7 @@ final class WeatherService implements WeatherFeed.Env {
 
     @Override
     public boolean online() {
-        ConnectivityManager m = (ConnectivityManager) core.app().getSystemService(Context.CONNECTIVITY_SERVICE);
-        return m != null && m.getActiveNetwork() != null;
+        return core.internet().state() != Internet.State.NONE;
     }
 
     @Override

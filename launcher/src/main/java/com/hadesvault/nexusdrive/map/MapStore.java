@@ -14,6 +14,7 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.DiagnosticsSource;
 import com.hadesvault.nexusdrive.core.Exec;
 import com.hadesvault.nexusdrive.core.Listeners;
+import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.nexusdrive.core.Ui;
 
 import java.io.File;
@@ -22,8 +23,8 @@ import java.util.ArrayDeque;
 import java.util.Locale;
 
 /**
- * The open map file and the finished tiles, shared by the widget and the full screen map. The file is open only
- * while a map is visible: Android ends apps that hold a file on a memory card or USB stick that is removed.
+ * The open map file, the online map and the finished tiles, shared by the widget and the full screen map. The file is
+ * open only while a map is visible: Android ends apps that hold a file on a memory card or USB stick that is removed.
  * Main thread only, except where noted.
  */
 final class MapStore {
@@ -38,7 +39,13 @@ final class MapStore {
     private static MapStore instance;
 
     final MapTransfer transfer;
+    final OnlineMap online;
     final int tilePixels;
+    /**
+     * The names in the pictures of the online map are small. So the picture of the next coarser level is used, twice as
+     * large, except on fine screens, where everything is enlarged already.
+     */
+    final int onlineLift;
     /** More tiles than this do not fit into the cache at once. */
     final int maxTiles;
 
@@ -50,12 +57,16 @@ final class MapStore {
     private final ArrayDeque<Bitmap> spare = new ArrayDeque<>();
     private final long[] wanted = new long[TilePlan.MAX_TILES];
     private int wantedCount;
+    private final long[] wantedOnline = new long[TilePlan.MAX_TILES];
     private Object owner;
     private Runnable ready;
     private int users;
     private State state = State.NONE;
     private String fault = "";
     private MapHeader header;
+    private Cover cover;
+    /** A file on a memory card or USB stick may come back by itself. */
+    private final Retry reopen;
     private String openName = "";
     private int generation;
     private boolean drawing;
@@ -81,6 +92,7 @@ final class MapStore {
         Context app = core.app();
         float density = app.getResources().getDisplayMetrics().density;
         tilePixels = density < 1.25f ? 256 : density < 1.9f ? 384 : 512;
+        onlineLift = tilePixels < 512 ? 1 : 0;
         tileBytes = tilePixels * tilePixels * 2;
         ActivityManager am = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
         long budget = (am == null ? 64 : am.getMemoryClass()) * (long) TransferRules.MB / 8;
@@ -88,6 +100,19 @@ final class MapStore {
         long limit = Math.max(tileBytes * 6L, budget - (SPARE_BITMAPS + 1L) * tileBytes);
         maxTiles = (int) Math.min(TilePlan.MAX_TILES, limit / tileBytes);
         cache = new TileCache<>(limit, this::dropped);
+        reopen = new Retry(core.exec()::later, 5000, 15000, 60000, 5 * 60000);
+        online = new OnlineMap(core, lane, transfer, new OnlineMap.Memory() {
+            @Override
+            public boolean has(long key) {
+                return cache.get(key) != null;
+            }
+
+            @Override
+            public void put(long key, Tile tile) {
+                cache.put(key, tile, tile.bitmap.getByteCount());
+                if (ready != null) ready.run();
+            }
+        });
     }
 
     /** For Registry.cache: does not create the store only to empty it. */
@@ -114,6 +139,17 @@ final class MapStore {
         return state == State.READY ? header : null;
     }
 
+    /** Whether the online map may help now. While the file is being opened it is not known yet where it is needed. */
+    boolean onlineAllowed() {
+        return state != State.OPENING;
+    }
+
+    /** How much of the tile the open file covers; see Cover. */
+    int cover(long key) {
+        return cover == null || state != State.READY ? Cover.NONE
+                : cover.of(TileKey.zoom(key), TileKey.x(key), TileKey.y(key));
+    }
+
     Cancel listen(Runnable r) {
         return changed.add(r);
     }
@@ -124,7 +160,8 @@ final class MapStore {
         owner = user;
         ready = tileReady;
         wantedCount = 0;
-        if (state != State.READY && state != State.OPENING) open();
+        online.tiles.stop();
+        if (state != State.READY && state != State.OPENING) open(false);
     }
 
     void release(Object user) {
@@ -133,6 +170,7 @@ final class MapStore {
             owner = null;
             ready = null;
             wantedCount = 0;
+            online.tiles.stop();
         }
         if (users == 0) closeFile(State.NONE, "");
     }
@@ -153,7 +191,7 @@ final class MapStore {
                 if (s != source) MapTransfer.file(folder, s).delete();
             }
         });
-        if (users > 0) open();
+        if (users > 0) open(false);
         changed.fire();
     }
 
@@ -166,7 +204,8 @@ final class MapStore {
         }
     }
 
-    private void open() {
+    /** @param quiet keeps the present message until the result is known */
+    private void open(boolean quiet) {
         MapKeys.Source source = core.settings().get(MapKeys.SOURCE);
         String uri = core.settings().get(MapKeys.PICKED_URI);
         int mine = ++generation;
@@ -175,7 +214,7 @@ final class MapStore {
             lane.run(transfer::cleanUp);
             return;
         }
-        set(State.OPENING, "");
+        if (!quiet) set(State.OPENING, "");
         // A listener that failed may have ended its use of the map; then nobody would close the file.
         if (mine != generation) return;
         Cancel started = lane.run(() -> {
@@ -211,6 +250,7 @@ final class MapStore {
         if (!name.equals(openName)) cache.clear();
         openName = name;
         header = h;
+        cover = new Cover(h);
         set(State.READY, "");
         pump();
     }
@@ -218,6 +258,7 @@ final class MapStore {
     private void closeFile(State next, String code) {
         generation++;
         header = null;
+        cover = null;
         lane.run(this::closeInLane);
         set(next, code);
     }
@@ -226,6 +267,9 @@ final class MapStore {
         boolean same = state == next && fault.equals(code);
         state = next;
         fault = code;
+        if (next == State.FAILED && users > 0) reopen.soon(() -> open(true));
+        else if (next != State.OPENING) reopen.reset();
+        else reopen.cancel();
         if (!same) changed.fire();
     }
 
@@ -271,12 +315,31 @@ final class MapStore {
         return cache.get(key);
     }
 
-    /** Tells which tiles the visible map needs, most important first. Replaces the last wish. */
+    /**
+     * Tells which tiles the visible map needs, most important first. Tiles of the online map may also be old ones that
+     * are shown already. Replaces the last wish.
+     */
     void want(Object user, long[] keys, int count) {
         if (user != owner) return;
-        wantedCount = Math.min(count, wanted.length);
-        System.arraycopy(keys, 0, wanted, 0, wantedCount);
+        wantedCount = 0;
+        int pictures = 0;
+        for (int i = 0; i < count; i++) {
+            if (!TileKey.isOnline(keys[i])) {
+                if (wantedCount < wanted.length) wanted[wantedCount++] = keys[i];
+            } else if (pictures < wantedOnline.length) {
+                // Several places on the screen can lie in the same picture.
+                if (!holds(wantedOnline, pictures, keys[i])) wantedOnline[pictures++] = keys[i];
+            }
+        }
         pump();
+        online.tiles.want(wantedOnline, pictures);
+    }
+
+    private static boolean holds(long[] keys, int count, long key) {
+        for (int i = 0; i < count; i++) {
+            if (keys[i] == key) return true;
+        }
+        return false;
     }
 
     /** Draws one tile at a time, so that there is never a queue of tiles that nobody needs any more. */
@@ -361,7 +424,7 @@ final class MapStore {
         Scene scene = laneScene;
         scene.begin(zoom, TileKey.x(key), TileKey.y(key), tilePixels);
         if (!laneFile.read(zoom, TileKey.x(key), TileKey.y(key), scene)) {
-            return new Tile(null, colors.outside, Tile.NO_LABELS);
+            return Tile.hole(colors.outside);
         }
         scene.end();
         if (scene.onlySea()) return new Tile(null, colors.sea, Tile.NO_LABELS);
@@ -386,7 +449,7 @@ final class MapStore {
     }
 
     private void dropped(Tile tile) {
-        if (tile.bitmap != null) keep(tile.bitmap);
+        if (tile.bitmap != null && !tile.online) keep(tile.bitmap);
     }
 
     private void keep(Bitmap bitmap) {
@@ -406,6 +469,13 @@ final class MapStore {
         spare.clear();
     }
 
+    /** Deletes the saved pieces of the online map. */
+    void clearOnline() {
+        cache.clear();
+        lane.run(online.disk::clear);
+        online.tiles.again();
+    }
+
     /** Bytes of the open map, or 0. */
     long fileSize() {
         return header == null ? 0 : header.fileSize;
@@ -417,6 +487,8 @@ final class MapStore {
         out.code("state", state.name().toLowerCase(Locale.ROOT));
         out.code("fault", fault);
         out.number("format", header == null ? 0 : header.version);
+        out.flag("online", online.on());
+        out.number("online_failures", online.tiles.failures());
         out.number("file_mb", fileSize() / TransferRules.MB);
         out.number("tile_pixels", tilePixels);
         out.number("tiles_in_memory", cache.count());

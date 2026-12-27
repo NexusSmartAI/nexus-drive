@@ -105,7 +105,14 @@ public class WeatherReportTest {
         assertTrue(Float.isNaN(later.feelsLike));
         assertEquals(6, later.nextHour);
 
-        assertNull("too old", WeatherMoment.of(s, 1024 * H, 0));
+        assertFalse(later.old);
+
+        WeatherMoment old = WeatherMoment.of(s, 1072 * H, 0);
+        assertTrue("shown, but marked", old.old);
+        assertEquals(29.4f, old.temperature, 0);
+        assertTrue(Float.isNaN(old.feelsLike));
+        assertEquals(72 * 60, old.ageMinutes);
+        assertEquals("no hours of the past", s.report.hourTime.length, old.nextHour);
         assertNull("clock set back", WeatherMoment.of(s, 900 * H, 0));
         assertEquals(0, WeatherMoment.of(s, 1000 * H - 60000, 0).ageMinutes);
         assertNull(WeatherMoment.of(null, 0, 0));

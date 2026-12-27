@@ -13,6 +13,7 @@ public final class HomeModule implements FeatureModule {
         registry.settings(new GeneralSection());
         registry.settings(new LookSection());
         registry.settings(new WidgetsSection());
+        registry.settings(new InternetSection());
         registry.settings(new PrivacySection());
         registry.settings(new AboutSection());
         registry.cache(AppIcons::trim);
@@ -25,6 +26,8 @@ public final class HomeModule implements FeatureModule {
         out.code("large", choice.large == null ? "none" : choice.large.id);
         out.number("small_widgets", choice.small.size());
         out.number("apps", AppRepo.get(core).apps().size());
+        out.code("internet", core.internet().state().name().toLowerCase(java.util.Locale.ROOT));
+        out.code("internet_way", core.internet().way().name().toLowerCase(java.util.Locale.ROOT));
         out.number("hidden_apps", s.get(HomeKeys.HIDDEN).size());
         out.flag("dock_edited", s.get(HomeKeys.DOCK_EDITED));
         out.flag("first_run_done", s.get(HomeKeys.FIRST_RUN_DONE));

@@ -60,8 +60,8 @@ Rules:
 
 Threads: everything in the contracts is **main thread only** unless its comment says otherwise. Background work:
 - `Exec.io` / `Exec.load`: two shared threads for short disk work. Never use them for the network.
-- `Exec.fetch`: the same contract with two threads of its own, for `Https` and for copying a map file. A long transfer holds one, the
-  weather uses the other.
+- `Exec.fetch`: the same contract with three threads of its own, for `Https` and for copying a map file. A long transfer holds one; the
+  weather and at most two pieces of the online map (one during a transfer) use the others.
 - Lack of memory in background work is reported and arrives as `failed`; `Core.report` then empties the caches, at most every 30 s.
 - `Exec.lane(name, queue)`: one own thread for long work. Allowed: one in map (drawing), one in obd (link), one in info (camera,
   if Camera2 needs it, or a `HandlerThread` that lives only during the preview). Do not make other threads or timers. `radar-client` has its own
@@ -75,7 +75,7 @@ Threads: everything in the contracts is **main thread only** unless its comment 
 ```java
 Core core = Core.get(context);
 Context app();            boolean safeMode();        Exec exec();         Settings settings();
-ThemeControl theme();     StatusBoard status();      Registry registry(); PositionSource position();
+ThemeControl theme();     StatusBoard status();      Registry registry(); PositionSource position(); Internet internet();
 void report(String tag, Throwable t);   // handled fault, any thread, tag a-z and _
 String diagnosticsState();              // main thread
 String diagnostics(String state);       // background; whole file text
@@ -92,6 +92,7 @@ void settings(SettingsSection section);
 void diagnostics(String name, DiagnosticsSource source);
 void position(PositionSource source);       // info only
 void cache(IntConsumer trim);               // caches that outlive a widget
+void localAdapter(Supplier<byte[]> address); // obd only: a network with this address in it is not the internet
 // Registry, for home:
 Collection<WidgetSpec> widgets();     WidgetSpec widget(String id);
 List<SettingsSection> sections();     SettingsSection section(String id);
@@ -117,7 +118,9 @@ public interface WidgetHost extends Guard {
     Context context();  Core core();  Palette palette();  boolean large();
     void openSettings(String sectionId);  void requestPermissions(String... permissions);  boolean start(Intent intent);
     boolean startAndReturn(Intent intent);   // for a consent screen of another app; then hide() and show()
-    void keepBars(boolean on);   // while the widget opens windows of other apps over its card
+    void keepBars(boolean on);   // while the widget opens windows of other apps over its card; counted for each card
+    boolean homeVisible();       // in hide(): false when home itself is hidden, true when only the drawer covers the widgets
+    boolean untouchedSince(long elapsed);   // home was left alone: when it then disappears, something else has covered it
 }
 WidgetState.ok()   WidgetState.of(Status status, String code)   // OK, WAITING, NEEDS_SETUP, ERROR; code a-z and _
 ```
@@ -126,10 +129,12 @@ WidgetState.ok()   WidgetState.of(Status status, String code)   // OK, WAITING, 
 - Everything that calls a widget past `WidgetRunner` (listeners, timers, answers of `Exec`) goes through `host.guard(...)`. A fault then
   ends this widget only. `guard` may call `hide()` at once, also inside `show()`: check afterwards before you keep a new `Cancel`.
 - Home draws the card (colour `surface`, radius `Ui.RADIUS`, clipped) and passes its view. The widget draws its content only and
-  handles its own taps. Sizes from 200x120 dp up, on tight screens compact ones from 192x92 dp, any shape; check the real size in `onSizeChanged`.
+  handles its own taps. Sizes from 200x120 dp up, on tight screens compact ones from 160x84 dp, any shape; check the real size in `onSizeChanged`.
 - Missing permission, file or adapter: show `Ui.message(...)` with one button, state `NEEDS_SETUP`. In a low card the whole message
   becomes the button by itself.
 - Check permissions again in each `show()`.
+- No dead ends: what may come back is tried again by itself while visible, with `Retry` (growing pauses, one waiting try). `hide()` cancels it.
+  Refused things (a permission, a consent) are only looked at, never asked for again without a tap.
 - Format text when a value changes, not in `onDraw`.
 - Do not handle `onTrimMemory` yourself; `NexusApp` passes it to `trim` and to `Registry.cache`.
 
@@ -184,6 +189,7 @@ public interface SettingsSection {
     default void onResult(RowHost host, int code, int resultCode, Intent data);
     default void onPermissions(RowHost host, int code, boolean allGranted);
     default void onLeave();
+    default List<Row> firstRun(RowHost host);   // the few rows for the welcome page; the same answers and codes
 }
 Row.info(title, summary)            Row.toggle(title, summary, Key<Boolean>)
 Row.choice(title, summary, key, values, labels)   Row.text(title, summary, Key<String>)
@@ -206,7 +212,8 @@ public interface RowHost {
 | general | home | 0 | car name, units, driver's side, home app, Android settings, other home app |
 | look | home | 10 | theme, accent |
 | widgets | home | 20 | shown widgets, large place, dock, hidden apps |
-| map | map | 100 | file, download, orientation, navigation app |
+| internet | home | 90 | state of the internet, how the phone shares it |
+| map | map | 100 | file, download, online map and its saved pieces, orientation, navigation app |
 | camera | info | 200 | camera app, floating window, direct preview and camera ID |
 | weather | info | 300 | on/off of network use, credit, licence |
 | media | info | 310 | notification access |
@@ -223,14 +230,27 @@ Exec.Lane Exec.lane(String name, int queue);  Cancel Lane.run(Runnable);  void L
 
 byte[] Https.get(String url, int maxBytes)   long Https.size(String url)
 void Https.download(String url, File target, long maxBytes, LongConsumer progress)
+Https.Page Https.page(String url, int maxBytes, String etag, String modified)   // body null: the old copy is still right; Https.Refused: HTTP code
+
+Internet.State state()   Internet.Way way()   Cancel listen(Listener)   // changed(came): true when a network with internet has appeared
+new Retry(exec::later, long... pauses)   soon(Runnable)   cancel()   reset()
+boolean FreeWindow.supported(Context)   Rect FreeWindow.over(View)   boolean FreeWindow.open(Context, Intent, Rect)
 
 boolean Launch.start(Context, Intent)   boolean Launch.app(Context, String component, Rect boundsOrNull)
 boolean Launch.settings(Context, String sectionId)   boolean Launch.ownAppInfo(Context)
 
 PermissionQuestion q;  q.ask(activity, code, permissions...);  q.blocked(activity, permissions, results)   // Android no longer asks
 ```
-`Https` is the only HTTP client. First hosts: `api.open-meteo.com` and `download.mapsforge.org`. A redirect may go to a mirror, but only by HTTPS.
+`Https` is the only HTTP client. First hosts: `api.open-meteo.com`, `download.mapsforge.org` and `tile.openstreetmap.org`. A redirect may go to a mirror, but only by HTTPS.
 A small reply has 30 s in all; a download needs at least 64 KB in each minute.
+Only `info/WeatherService` and the map may call it. `InternetOnlyForWeatherAndMapTest` reads the sources and proves that nothing else opens a
+connection, except the local socket of `obd/AdapterSocket`. It also proves that `radar-client` has no network code at all.
+
+`Internet` chooses the network for each connection: Android must expect internet there; confirmed (`VALIDATED`) ones come first, then the standard
+network, then the others, those with a login page last. Some players block Android's check, so an unconfirmed network is used too. A network in which
+the chosen OBD adapter lives is left out as long as it is not confirmed. If one cannot be reached, `Https` tries the next, and that one goes to the end for
+5 minutes. `Internet` always gives out the same `Network` object for a network, because Android keeps the open lines in that object: so `Https.page` uses its
+line again, and there are at most two to the map server in one network. The callback of Android is registered only while somebody listens, that is while a card, the full map or the page in the settings is visible.
 
 ### Look
 - `Palette`: `night, background, surface, raised, text, textDim, line, accent, onAccent, good, warning, danger`. All text colours have
@@ -273,6 +293,16 @@ called on first use and not inside `register()`.
   simple name in the same folder count, and every address is built from a checked path. A fixed list of countries is not needed.
 - Download target: `getFilesDir()/maps/`. Check the free space first. Size is shown before the user confirms.
 - The credit line is drawn in the widget (14 sp) and in `MapActivity` (18 sp), at any size, beside the buttons.
+- Which layer: `Cover` says how much of a tile the file covers. Fully covered: only the file. Partly, not at all, or a hole in the file: the online map
+  first, and until it is there the file or a coarser tile, so that nothing flickers. While the file is being opened nothing is asked for.
+- `OnlineTiles` (tested, without Android) decides what is read and loaded: only what the last frame wanted, after a rest of 250 ms, two at a time.
+  Failures pause all for 5 s up to 5 min; a new network ends that. A refusal of the server (403, 429, 5xx) pauses for 10 min and more, and nothing ends that
+  earlier. `TileDisk` keeps the pieces in the cache folder: at least 7 days without asking, longer if the server says so, then with a conditional
+  request; old ones are still shown. At most 100 MB, the oldest go first. No loading in advance, ever: the rules of the tile server forbid it.
+- The pictures of the online map have small names. So except on fine screens the next coarser level is shown twice as large. At night a colour matrix
+  makes them dark (`MapColors.darkPicture`, contrast tested).
+- A file that cannot be read is tried again with growing pauses; the online map helps meanwhile.
+- `Navigation`: Google Maps gets `geo:` with the place, a chosen app only its normal start. Both only after a tap.
 - Missing tiles are asked for after the frame, and their bitmaps are made on the lane: `onDraw` allocates nothing.
 
 ### info
@@ -281,11 +311,18 @@ called on first use and not inside `register()`.
   one thin class, or with `android.util.JsonReader` behind an own type, and test the rest.
 - `MediaAccessService` never reads notifications. Sessions: `MediaSessionManager.getActiveSessions(new ComponentName(context, MediaAccessService.class))`.
 - Radar card: `RadarSign` holds text, state code and tap for each state of Radar, and whether the connection stays. `RadarWidget` makes the surface and
-  the helper `RadarPanel` only when Radar is installed, and ends them in `hide()` and when Radar is missing, not approved or has no panel; then only
-  `show()` or a tap tries again. "Stopped" stays connected, because Radar may start after home. Nothing lies over a picture that Radar draws.
+  the helper `RadarPanel` only when Radar is installed, and ends them in `hide()` and when Radar is missing, disabled, not approved or has no panel; then
+  it looks again after 5 s up to 60 s, behind the same message. "Stopped" stays connected, because Radar may start after home. Nothing lies over a picture that Radar draws.
   `hide()` waits up to 0.5 s for Radar to let go of the surface. The card does not check that the installed package is the real Radar; it hands over
   only a surface. NexusDrive must be approved in Radar again when its signing key changes.
-- Direct camera preview: close in `hide()`, in `onDisconnected` and `onError`; no automatic second try.
+- Direct camera preview: close in `hide()`, in `onDisconnected` and `onError`. `CameraTrouble` and `CameraRules.retryPause` allow tries with growing pauses up to
+  15 min, only on a camera that Android calls free. Hiding home does not shorten a pause; a sleep of the player, a good run or a tap does. When a
+  missing camera appears, the next try comes after 5 s. Only `refused` waits for a tap.
+- Camera window: `CameraRules.autoOpen` allows it once for each `HomeActivity` or after a sleep of the player, not twice in 10 minutes, and once after a new
+  start. `CameraWatch` must see all cameras free, and home must have the focus, in two looks 3 s apart, within 2 minutes. Android may tell
+  home only after 10 s and more that it is hidden. So only after 20 s, with home there, untouched and without the focus, the window counts as `WORKS`; if home
+  stops up to 60 s after the opening, that is taken back. If home stops within 20 s, untouched and with the screen on, `WindowTrial` becomes `DOUBT`, and the
+  next time in a row `FULL_SCREEN`: the card is then only a shortcut. An app that always needs more than 20 s to cover home is not noticed.
 
 ### obd
 `ObdModule`, `ObdWidget`, `ObdActivity`, `ObdSection`, `ObdLink`, and the gate:
@@ -310,11 +347,13 @@ final class ObdGate {
 - `HomeIconActivity` is the launcher icon of the app. It shows nothing and opens `HomeActivity`. Our own drawer leaves it out.
 - `HomeActivity` hides the system bars (immersive, a swipe shows them); its sheets do too. Not in the floating
   camera window mode: Android shows the bars next to such a window anyway, and the cards would move away from under it.
-  When five small cards do not fit at 120 dp, `HomePlan` makes them compact before it lets them scroll.
+  When five small cards do not fit at 120 dp, `HomePlan` makes them compact in two steps before it lets them scroll.
 - `HomeActivity` handles configuration changes itself; it lays the same widgets out again instead of creating them again.
 - Widgets are shown in `onStart` and hidden in `onStop`, and hidden while the drawer covers them. `onNewIntent` closes the drawer.
 - Android settings (`Settings.ACTION_SETTINGS`) and the factory home app are reachable from the drawer and the settings, also in safe mode.
-- Default widgets: map large; speed, OBD, weather, camera, media small. Radar is off until the user switches it on.
+- Default widgets: map large; speed, OBD, weather, camera, radar small. Media is off until the user switches it on.
+- A card whose widget has failed starts again by itself after 10 s, 1, 5 and 15 minutes (`RestartRules`), only while visible; then it waits for a tap.
+- `FirstRunActivity` shows the `firstRun` rows of all sections. It calls `onLeave` in `onPause`, before the settings can open the same section.
 - Diagnostics export: `ACTION_CREATE_DOCUMENT`; if the player has no file picker, write to `getExternalFilesDir(null)` and show the place.
 - `docs/PRIVACY.md` explains each permission of the manifest. Keep the two in step.
 

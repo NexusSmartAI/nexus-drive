@@ -1,16 +1,19 @@
 package com.hadesvault.nexusdrive.map;
 
-/** Packs zoom, column, row and the night flag of a tile into one number, so that lookups need no key objects. */
+/** Packs zoom, column, row, night flag and online flag of a tile into one number: lookups need no key objects. */
 final class TileKey {
     static final int MAX_ZOOM = 22;
     private static final int BITS = 24;
     private static final int MASK = (1 << BITS) - 1;
 
+    private static final long NIGHT = 1L << 60;
+    private static final long ONLINE = 1L << 61;
+
     private TileKey() {
     }
 
     static long of(int zoom, int x, int y, boolean night) {
-        return (night ? 1L << 60 : 0) | (long) zoom << (2 * BITS) | (long) x << BITS | y;
+        return (night ? NIGHT : 0) | (long) zoom << (2 * BITS) | (long) x << BITS | y;
     }
 
     static int zoom(long key) {
@@ -26,11 +29,20 @@ final class TileKey {
     }
 
     static boolean night(long key) {
-        return (key >>> 60 & 1) != 0;
+        return (key & NIGHT) != 0;
     }
 
     /** The tile that covers this one, some levels further out. */
     static long parent(long key, int levels) {
-        return of(zoom(key) - levels, x(key) >> levels, y(key) >> levels, night(key));
+        return of(zoom(key) - levels, x(key) >> levels, y(key) >> levels, false) | key & (NIGHT | ONLINE);
+    }
+
+    /** The same place on the online map. It has one picture for day and night. */
+    static long online(long key) {
+        return key & ~NIGHT | ONLINE;
+    }
+
+    static boolean isOnline(long key) {
+        return (key & ONLINE) != 0;
     }
 }

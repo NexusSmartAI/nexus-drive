@@ -3,18 +3,27 @@
     <string name="map_title">Map</string>
     <string name="map_picture">Map</string>
     <string name="map_credit">Map data © OpenStreetMap contributors</string>
-    <string name="map_credit_about">Maps come from openstreetmap.org under the Open Database License. The map files are made and offered by mapsforge.org.</string>
+    <string name="map_credit_about">Map data and the online map come from openstreetmap.org. The data is under the Open Database License. The map files are made and offered by mapsforge.org. Tap for the page about the rights.</string>
 
     <string name="map_zoom_in">Zoom in</string>
     <string name="map_zoom_out">Zoom out</string>
     <string name="map_centre">Back to the car</string>
     <string name="map_navigate">Open the navigation app</string>
+    <string name="map_google">Google\nMaps</string>
+    <string name="map_google_about">Open Google Maps</string>
     <string name="map_back">Back</string>
     <string name="map_heading_up">Driving direction up</string>
     <string name="map_north_up">North up</string>
     <string name="map_set_up">Set up</string>
 
-    <string name="map_none">No map yet. Choose or download a map file.</string>
+    <string name="map_allow">Allow</string>
+    <string name="map_first_searching">Waiting for the first GPS position. Then the map appears by itself.</string>
+    <string name="map_first_permission">The map needs your location to show where you are.</string>
+    <string name="map_first_location_off">Location is switched off in Android. Switch it on, then the map appears by itself.</string>
+    <string name="map_no_gps_no_map">This player offers no GPS to apps. A downloaded map can still be shown.</string>
+    <string name="map_no_picture">No map for this place yet. It loads by itself when there is internet.</string>
+    <string name="map_no_picture_off">No map for this place. The online map is switched off.</string>
+    <string name="map_saved_age">Saved map, %1$d days old</string>
     <string name="map_loading">Getting the map</string>
     <string name="map_loading_percent">Getting the map: %1$d %%</string>
     <string name="map_no_permission">Location is not allowed. Tap to allow.</string>
@@ -31,8 +40,8 @@
     <string name="map_pick">Choose a map file</string>
     <string name="map_pick_about">A file that ends in .map, made for mapsforge, version 3 to 5</string>
     <string name="map_no_picker">This player has no file picker. Use the download instead.</string>
-    <string name="map_download">Download a map</string>
-    <string name="map_download_about">Choose a country or region from download.mapsforge.org. The size is shown before it starts.</string>
+    <string name="map_download">Download the map of your country</string>
+    <string name="map_download_about">Works without internet. Choose a country or region from download.mapsforge.org. The size is shown before it starts.</string>
     <string name="map_list_loading">Reading the list of maps</string>
     <string name="map_list_about">Choose a region, then a map.</string>
     <string name="map_list_folder">Shows more maps</string>
@@ -54,9 +63,16 @@
     <string name="map_forget">Stop using this file</string>
     <string name="map_forget_about">The file itself is not deleted.</string>
     <string name="map_forget_yes">Stop using it</string>
+    <string name="map_first_download">Download the map of your country (works without internet)</string>
+    <string name="map_first_download_about">Not a must. With internet the map works at once. Use Wi-Fi if you can: a country can have some hundred MB.</string>
+    <string name="map_online">Online map</string>
+    <string name="map_online_about">Loads the parts that you see from openstreetmap.org when there is internet. That server then sees which area is shown.</string>
+    <string name="map_saved">Delete the saved online map</string>
+    <string name="map_saved_about">%1$s MB. Seen parts are kept and work without internet too.</string>
+    <string name="map_saved_question">The parts are loaded again when you see them with internet.</string>
     <string name="map_orientation">Direction of the map</string>
     <string name="map_navigation_app">Navigation app</string>
-    <string name="map_navigation_about">Opened by the arrow button on the map</string>
+    <string name="map_navigation_about">Opened by the button on the map. If you choose none: Google Maps, when it is installed</string>
 
     <string name="map_fault_missing">The map file cannot be read. Is the memory card or USB stick connected?</string>
     <string name="map_fault_access">Android no longer allows access to the map file. Choose it again.</string>

@@ -3,6 +3,7 @@ package com.hadesvault.nexusdrive.info;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Fix;
 import com.hadesvault.nexusdrive.core.PositionSource;
+import com.hadesvault.nexusdrive.core.Retry;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,11 +57,14 @@ final class PositionHub implements PositionSource {
     private Fix last;
     private boolean running;
     private Cancel stale = Cancel.NONE;
+    /** While the receiver cannot run: a permission given in the settings of Android is not told to us. */
+    private final Retry again;
     private long accepted;
     private long rejected;
 
     PositionHub(Receiver receiver, Consumer<State> onState, Consumer<Fix> onFix) {
         this.receiver = receiver;
+        this.again = new Retry(receiver::later, 5000, 10000, 30000, 60000);
         this.onState = onState;
         this.onFix = onFix;
         this.state = idleState();
@@ -149,6 +153,11 @@ final class PositionHub implements PositionSource {
     }
 
     private void startReceiver() {
+        tryStart();
+        if (!running) again.soon(this::startReceiver);
+    }
+
+    private void tryStart() {
         filter.reset();
         if (!receiver.present()) {
             change(State.NO_RECEIVER);
@@ -175,6 +184,7 @@ final class PositionHub implements PositionSource {
     private void end() {
         stale.cancel();
         stale = Cancel.NONE;
+        again.reset();
         if (running) receiver.stop();
         running = false;
     }

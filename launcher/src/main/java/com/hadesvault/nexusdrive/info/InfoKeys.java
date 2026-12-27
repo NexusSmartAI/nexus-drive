@@ -12,8 +12,20 @@ final class InfoKeys {
     static final Key<CameraMode> CAMERA_MODE = Key.choice("info.camera_mode", CameraMode.SHORTCUT);
     /** Camera2 ID for the direct preview, or "" for none. */
     static final Key<String> CAMERA_ID = Key.text("info.camera_id", "", 60);
-    /** Open the floating camera window by itself, once after each start of the player. */
-    static final Key<Boolean> CAMERA_AUTO = Key.bool("info.camera_auto", false);
+    /** What the player has done with the window so far. */
+    enum WindowTrial {
+        UNKNOWN, WORKS,
+        /** The last time home disappeared soon after. The app may have covered it, or something else did. */
+        DOUBT,
+        /** That happened twice in a row: the app covers home instead of staying over the card. */
+        FULL_SCREEN
+    }
+
+    /** Open the floating camera window by itself when home opens. Counts only in the mode WINDOW. */
+    static final Key<Boolean> CAMERA_AUTO = Key.bool("info.camera_auto", true);
+    static final Key<WindowTrial> CAMERA_WINDOW = Key.choice("info.camera_window", WindowTrial.UNKNOWN);
+    /** Time of the last automatic opening, in milliseconds since the start of the player. */
+    static final Key<Long> CAMERA_AUTO_AT = Key.number("info.camera_auto_at", -1, -1, Long.MAX_VALUE);
     /** Boot count of the last automatic opening. */
     static final Key<Long> CAMERA_AUTO_BOOT = Key.number("info.camera_auto_boot", -1, -1, Integer.MAX_VALUE);
     static final Key<Boolean> WEATHER_ON = Key.bool("info.weather_on", true);

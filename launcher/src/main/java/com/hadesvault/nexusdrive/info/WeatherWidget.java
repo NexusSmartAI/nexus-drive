@@ -9,6 +9,7 @@ import android.text.format.DateFormat;
 import android.view.View;
 
 import com.hadesvault.nexusdrive.R;
+import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Units;
 import com.hadesvault.nexusdrive.core.WidgetState;
 
@@ -18,6 +19,7 @@ import java.util.Locale;
 final class WeatherWidget extends Panel {
     private WeatherFeed feed;
     private WeatherView view;
+    private Cancel network = Cancel.NONE;
 
     @Override
     View content(Context c) {
@@ -40,19 +42,27 @@ final class WeatherWidget extends Panel {
         }
         feed = WeatherService.get(core()).feed;
         feed.start(host.guard(this::update));
+        network.cancel();
+        network = core().internet().listen(came -> {
+            if (came && feed != null) feed.networkCame();
+        });
         update();
     }
 
     @Override
     void stop() {
+        network.cancel();
+        network = Cancel.NONE;
         if (feed != null) feed.stop();
         feed = null;
     }
 
     private void update() {
         if (feed == null) return;
-        if (feed.moment() != null) {
-            if (!live(WidgetState.Status.OK, feed.failures() > 0 ? "refresh_failed" : "")) fill();
+        WeatherMoment moment = feed.moment();
+        if (moment != null) {
+            String code = moment.old ? "old_report" : feed.failures() > 0 ? "refresh_failed" : "";
+            if (!live(WidgetState.Status.OK, code)) fill();
             return;
         }
         switch (feed.need()) {
@@ -113,7 +123,7 @@ final class WeatherWidget extends Panel {
         String age = age(c.getResources(), m.ageMinutes);
         view.set(kind.icon(m.day), degrees(units, m.temperature), c.getString(kind.text), details, hours,
                 c.getString(R.string.info_weather_credit), age, c.getString(R.string.info_weather_footer, age),
-                c.getString(R.string.info_weather_footer_short, age));
+                c.getString(R.string.info_weather_footer_short, age), m.old);
     }
 
     private static String degrees(Units units, float celsius) {
@@ -129,7 +139,9 @@ final class WeatherWidget extends Panel {
     private static String age(Resources r, long minutes) {
         if (minutes < 1) return r.getString(R.string.info_age_now);
         if (minutes < 60) return r.getString(R.string.info_age_minutes, minutes);
-        return r.getString(R.string.info_age_hours, minutes / 60);
+        long hours = minutes / 60;
+        return hours < 48 ? r.getString(R.string.info_age_hours, hours)
+                : r.getString(R.string.info_age_days, hours / 24);
     }
 
     @Override

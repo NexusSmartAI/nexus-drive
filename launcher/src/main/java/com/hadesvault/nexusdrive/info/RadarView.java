@@ -13,6 +13,7 @@ import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.radar.client.RadarPanel;
 
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
@@ -23,16 +24,17 @@ import java.util.function.IntConsumer;
 final class RadarView extends FrameLayout implements RadarPanel.Listener {
     private final Palette palette;
     private final IntConsumer onState;
-    private final Runnable onTap;
+    private final Consumer<RadarSign> onTap;
+    private RadarSign shown = RadarSign.CONNECTING;
     private final RadarPanel panel;
     /** Null while the picture is free. */
     private View cover;
 
     /**
      * @param onState gets each new state of Radar, sometimes already during start()
-     * @param onTap   opens Radar
+     * @param onTap   does what the present sign offers
      */
-    RadarView(Context c, Palette palette, IntConsumer onState, Runnable onTap) {
+    RadarView(Context c, Palette palette, IntConsumer onState, Consumer<RadarSign> onTap) {
         super(c);
         this.palette = palette;
         this.onState = onState;
@@ -44,12 +46,13 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
         SurfaceView picture = new SurfaceView(c);
         addView(picture, full());
         panel = new RadarPanel(c, picture, this);
-        setOnClickListener(v -> onTap.run());
+        setOnClickListener(v -> onTap.accept(shown));
         show(RadarSign.CONNECTING);
     }
 
-    void begin() {
-        show(RadarSign.CONNECTING);
+    /** @param cover what stands over the picture until Radar answers */
+    void begin(RadarSign cover) {
+        show(cover);
         panel.start();
     }
 
@@ -62,11 +65,13 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
     void show(RadarSign sign) {
         if (cover != null) removeView(cover);
         cover = null;
+        shown = sign;
         boolean free = sign.link == RadarSign.Link.PICTURE;
         setContentDescription(free ? getContext().getString(R.string.info_radar_open) : null);
         if (free) return;
         Context c = getContext();
-        cover = Ui.message(c, palette, c.getString(sign.text), sign.button == 0 ? null : c.getString(sign.button), onTap);
+        cover = Ui.message(c, palette, c.getString(sign.text), sign.button == 0 ? null : c.getString(sign.button),
+                () -> onTap.accept(sign));
         cover.setBackgroundColor(palette.surface);
         addView(cover, full());
     }

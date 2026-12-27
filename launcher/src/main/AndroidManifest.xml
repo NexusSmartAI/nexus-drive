@@ -4,7 +4,7 @@
     <!-- Speed, map, weather position, automatic day and night. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Weather, map download, OBD adapter on Wi-Fi. -->
+    <!-- Weather and map, and the OBD adapter in the local Wi-Fi. Nothing else opens a connection (tested). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- OBD adapter that is already paired in Android. No scanning. -->
@@ -24,9 +24,10 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- Installed apps for the drawer, other home apps, navigation apps, the file picker, NexusRadar. -->
+    <!-- Installed apps for the drawer, other home apps, navigation apps, Google Maps, the file picker, NexusRadar. -->
     <queries>
         <package android:name="com.hadesvault.radar" />
+        <package android:name="com.google.android.apps.maps" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

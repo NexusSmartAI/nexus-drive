@@ -58,8 +58,8 @@ public class HomePlanTest {
         for (int i = 0; i < count; i++) {
             inside(name, p.small[i], grid);
             // One pixel for rounding.
-            assertTrue(name + " width " + p.small[i].width, p.small[i].width >= (p.compact ? 192 : 200) * d - 1);
-            assertTrue(name + " height " + p.small[i].height, p.small[i].height >= (p.compact ? 92 : 120) * d - 1);
+            assertTrue(name + " width " + p.small[i].width, p.small[i].width >= (p.compact ? 160 : 200) * d - 1);
+            assertTrue(name + " height " + p.small[i].height, p.small[i].height >= (p.compact ? 84 : 120) * d - 1);
             for (int j = 0; j < i; j++) apart(name, p.small[i], p.small[j]);
         }
     }
@@ -72,6 +72,26 @@ public class HomePlanTest {
             assertFalse(s[0] + "x" + s[1], p.scrolls());
             assertFalse(s[0] + "x" + s[1], p.compact);
             assertTrue(s[0] + "x" + s[1], area(p.large) > 1.5 * area(p.small[1]));
+        }
+    }
+
+    /** The six cards of the default home screen, with hidden bars and with the bars of a floating window. */
+    @Test
+    public void sixCardsAreVisibleAtOnceOnUsualPlayers() {
+        for (int[] s : new int[][]{{1024, 600}, {1280, 720}, {1920, 1080}}) {
+            for (int density : new int[]{100, 133, 150, 200}) {
+                for (int bars : new int[]{0, 24, 48, 72}) {
+                    if (s[0] == 1024 && density == 200) continue;
+                    // 320 dpi on 720 lines is large print; the bars leave too little room there.
+                    if (s[0] == 1280 && density == 200 && bars > 0) continue;
+                    float d = density / 100f;
+                    HomePlan p = HomePlan.of(s[0], s[1] - Math.round(bars * d), d, 5, true, true);
+                    String name = s[0] + "x" + s[1] + "@" + d + " bars " + bars;
+                    assertFalse(name, p.scrolls());
+                    for (int i = 0; i < 5; i++) assertTrue(name, p.onScreen(i, 0));
+                    assertTrue(name, area(p.large) > 1.5 * area(p.small[1]));
+                }
+            }
         }
     }
 

@@ -132,6 +132,66 @@ public class WeatherFeedTest {
     }
 
     @Test
+    public void aNewNetworkEndsTheLongPause() {
+        env.last = fix(7.1);
+        start();
+        for (int i = 0; i < 5; i++) {
+            env.failed.run();
+            int asked = env.fetches;
+            while (env.fetches == asked) clock.pass(MINUTE);
+        }
+        env.failed.run();
+        int before = env.fetches;
+        clock.pass(MINUTE);
+        assertEquals("in the long pause", before, env.fetches);
+        feed.networkCame();
+        assertEquals(before + 1, env.fetches);
+        env.failed.run();
+        feed.networkCame();
+        assertEquals("not two in a moment", before + 1, env.fetches);
+        clock.pass(WeatherFeed.GIVEN_UP_PAUSE_MS);
+        assertEquals(before + 2, env.fetches);
+        env.answer();
+        clock.pass(MINUTE);
+        feed.networkCame();
+        assertEquals("a new report is not loaded again", before + 2, env.fetches);
+    }
+
+    /** A hotspot is first there unconfirmed, the request hangs, and then Android confirms the network. */
+    @Test
+    public void aNetworkThatComesDuringARequestIsNotForgotten() {
+        env.last = fix(7.1);
+        start();
+        clock.pass(5000);
+        feed.networkCame();
+        assertEquals("one at a time", 1, env.fetches);
+        clock.pass(4000);
+        env.failed.run();
+        assertEquals("no failure of the new network", 0, feed.failures());
+        assertEquals(WeatherFeed.Need.LOADING, feed.need());
+        clock.pass(WeatherFeed.GIVEN_UP_PAUSE_MS);
+        assertEquals(2, env.fetches);
+        env.failed.run();
+        assertEquals("the next one counts again", 1, feed.failures());
+        clock.pass(MINUTE);
+        assertEquals(2, env.fetches);
+    }
+
+    @Test
+    public void internetThatComesLaterIsUsedAtOnce() {
+        env.last = fix(7.1);
+        env.online = false;
+        start();
+        assertEquals(WeatherFeed.Need.NETWORK, feed.need());
+        env.online = true;
+        feed.networkCame();
+        assertEquals(1, env.fetches);
+        feed.stop();
+        feed.networkCame();
+        assertEquals("not while hidden", 1, env.fetches);
+    }
+
+    @Test
     public void atMostEvery30Minutes() {
         env.last = fix(7.1);
         start();

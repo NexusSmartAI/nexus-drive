@@ -2,7 +2,9 @@ package com.hadesvault.nexusdrive.map;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -28,12 +30,15 @@ final class MapView extends View {
     private static final int PARENT_LEVELS = 4;
     /** On the home screen the card has little room; the full screen uses the normal smallest size. */
     private static final int CREDIT_SMALL_SP = 14;
-    /** The buttons at the right edge with their margins. The credit line stays beside them. */
-    private static final int BUTTONS_DP = 76;
+    /** After this time the age of a saved online map is shown. */
+    private static final long SHOW_AGE_DAYS = 8;
 
     interface Listener {
         /** The user has moved the map or let go of it. */
         void onTouch(boolean down);
+
+        /** Most of the visible area has a picture now, or has none. Called when that changes, not while drawing. */
+        void onPicture(boolean there);
     }
 
     final MapCamera camera = new MapCamera();
@@ -42,15 +47,25 @@ final class MapView extends View {
     private final TilePlan plan = new TilePlan();
     private final LabelPlacer placer = new LabelPlacer();
     private final Tile[] shown = new Tile[TilePlan.MAX_TILES];
-    private final long[] missing = new long[TilePlan.MAX_TILES];
+    /** Missing tiles of the file, and missing or old ones of the online map. */
+    private final long[] missing = new long[2 * TilePlan.MAX_TILES];
     /** One object for all frames: tells the store after the frame which tiles are missing. */
     private final Runnable wish = this::tellMissing;
     private int lacking;
     private boolean wishWaits;
     private boolean wished;
+    private int blank;
+    private boolean hasPicture = true;
+    /** When the oldest visible piece that should be renewed was loaded; 0 when all are new. */
+    private long oldest;
+    private long ageDays;
+    /** Room at the right edge for the buttons. The credit line stays beside them. */
+    private int buttons;
     private final Rect source = new Rect();
     private final RectF target = new RectF();
     private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint online = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final ColorMatrixColorFilter dark = new ColorMatrixColorFilter(MapColors.darkPicture());
     private final Paint flat = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint creditPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -94,6 +109,7 @@ final class MapView extends View {
         palette = p;
         colors = MapColors.of(p.night);
         creditPaint.setColor(colors.label);
+        online.setColorFilter(p.night ? dark : null);
         invalidate();
     }
 
@@ -109,11 +125,25 @@ final class MapView extends View {
         invalidate();
     }
 
+    /** How wide the column of buttons at the right edge is, with its margins. */
+    void setButtons(int width) {
+        if (buttons == width) return;
+        buttons = width;
+        layoutCredit();
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        layoutCredit();
+    }
+
+    private void layoutCredit() {
+        int w = getWidth();
+        if (w <= 0) return;
         String line = getResources().getString(R.string.map_credit);
-        int room = Math.max(1, w - Math.round(3 * gap) - Ui.dp(getContext(), BUTTONS_DP));
-        int width = Math.min(room, (int) Math.ceil(creditPaint.measureText(line)) + 1);
+        if (ageDays > 0) line += "\n" + getResources().getString(R.string.map_saved_age, ageDays);
+        int room = Math.max(1, w - Math.round(3 * gap) - buttons);
+        int width = Math.min(room, (int) Math.ceil(Layout.getDesiredWidth(line, creditPaint)) + 1);
         credit = StaticLayout.Builder.obtain(line, 0, line.length(), creditPaint, width)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
         creditWidth = 0;
@@ -136,11 +166,11 @@ final class MapView extends View {
         int h = getHeight();
         canvas.drawColor(colors.outside);
         MapHeader header = store.header();
-        if (header != null) {
+        if (header != null || store.onlineAllowed() && isPlaceKnown()) {
             double r = Math.toRadians(camera.bearing);
             cos = Math.cos(r);
             sin = Math.sin(r);
-            plan.compute(camera, w, h, anchorX(), anchorY(), store.tilePixels, store.maxTiles, header.minZoom,
+            plan.compute(camera, w, h, anchorX(), anchorY(), store.tilePixels, store.maxTiles, firstZoom(header),
                     colors.night);
             tiles(canvas);
             names(canvas, w, h);
@@ -150,10 +180,28 @@ final class MapView extends View {
         if (busy && active) postInvalidateDelayed(FRAME_MS);
     }
 
+    /** Whether the last frame showed a map in most places. */
+    boolean hasPicture() {
+        return hasPicture;
+    }
+
+    /** False before the first position ever: then there is nothing to show, and no server should be asked. */
+    boolean isPlaceKnown() {
+        return camera.hasCar || camera.x != 0.5 || camera.y != 0.5;
+    }
+
+    /** Far away from the levels of the file the online map takes over. */
+    private int firstZoom(MapHeader header) {
+        return header == null || Math.round(camera.zoom) < header.minZoom - 1 ? 0 : header.minZoom;
+    }
+
     private void tiles(Canvas canvas) {
         double world = camera.world(store.tilePixels);
         double size = world / (1 << plan.zoom);
+        long now = System.currentTimeMillis();
         lacking = 0;
+        blank = 0;
+        oldest = 0;
         canvas.save();
         canvas.translate(anchorX(), anchorY());
         canvas.rotate((float) -camera.bearing);
@@ -163,48 +211,100 @@ final class MapView extends View {
             float top = (float) (TileKey.y(key) * size - camera.y * world);
             // Half a pixel more on each side, so that no gaps shine through on a turned map.
             target.set(left - 0.5f, top - 0.5f, (float) (left + size) + 0.5f, (float) (top + size) + 0.5f);
-            Tile tile = store.tile(key);
-            shown[i] = tile;
-            if (tile == null) {
-                missing[lacking++] = key;
-                coarse(canvas, key);
-            } else if (tile.bitmap == null) {
-                flat.setColor(tile.color);
-                flat.setStyle(Paint.Style.FILL);
-                canvas.drawRect(target, flat);
-            } else {
-                canvas.drawBitmap(tile.bitmap, null, target, picture);
-            }
+            shown[i] = null;
+            tile(canvas, key, i, store.cover(key), now);
         }
         canvas.restore();
         // Starting work allocates memory, so it does not belong into the frame.
-        if (!wishWaits && (lacking > 0 || wished)) wishWaits = post(wish);
+        boolean told = hasPicture == there() && ageDays == age(now);
+        if (!wishWaits && (lacking > 0 || wished || !told)) wishWaits = post(wish);
+    }
+
+    /** The map file comes first. Where it has nothing or only a part, the online map helps. */
+    private void tile(Canvas canvas, long key, int at, int cover, long now) {
+        Tile own = cover == Cover.FULL ? store.tile(key) : null;
+        boolean helped = cover != Cover.FULL || own != null && own.hole;
+        int lift = Math.min(store.onlineLift, TileKey.zoom(key));
+        long place = TileKey.online(TileKey.parent(key, lift));
+        if (helped && TileKey.zoom(place) <= OnlineMap.MAX_ZOOM) {
+            Tile found = store.tile(place);
+            boolean old = found != null && found.old(now);
+            if ((found == null || old) && store.onlineAllowed()) missing[lacking++] = place;
+            if (found != null) {
+                if (old && (oldest == 0 || found.loaded < oldest)) oldest = found.loaded;
+                part(canvas, found.bitmap, key, lift, online);
+                return;
+            }
+        }
+        if (cover == Cover.PART) own = store.tile(key);
+        if (own == null && cover != Cover.NONE) missing[lacking++] = key;
+        if (own != null && !own.hole) {
+            shown[at] = own;
+            draw(canvas, own);
+            return;
+        }
+        if (cover != Cover.NONE && own == null && coarse(canvas, key)) return;
+        if (helped && coarse(canvas, TileKey.online(key))) return;
+        // A place that is only waiting for the file will have a picture in a moment.
+        if (helped) blank++;
+    }
+
+    private void draw(Canvas canvas, Tile tile) {
+        if (tile.bitmap == null) {
+            flat.setColor(tile.color);
+            flat.setStyle(Paint.Style.FILL);
+            canvas.drawRect(target, flat);
+        } else {
+            canvas.drawBitmap(tile.bitmap, null, target, picture);
+        }
+    }
+
+    private boolean there() {
+        return blank * 2 <= plan.count;
+    }
+
+    private long age(long now) {
+        long days = oldest == 0 ? 0 : (now - oldest) / TileDisk.DAY_MS;
+        return days >= SHOW_AGE_DAYS ? days : 0;
     }
 
     private void tellMissing() {
         wishWaits = false;
         wished = lacking > 0;
         store.want(this, missing, lacking);
+        long days = age(System.currentTimeMillis());
+        if (days != ageDays) {
+            ageDays = days;
+            layoutCredit();
+            invalidate();
+        }
+        if (hasPicture == there()) return;
+        hasPicture = there();
+        listener.onPicture(hasPicture);
     }
 
     /** Until the tile is ready, shows the matching part of a coarser one. */
-    private void coarse(Canvas canvas, long key) {
+    private boolean coarse(Canvas canvas, long key) {
         for (int up = 1; up <= PARENT_LEVELS && up <= TileKey.zoom(key); up++) {
             Tile tile = store.tile(TileKey.parent(key, up));
-            if (tile == null) continue;
+            if (tile == null || tile.hole) continue;
             if (tile.bitmap == null) {
-                flat.setColor(tile.color);
-                flat.setStyle(Paint.Style.FILL);
-                canvas.drawRect(target, flat);
-                return;
+                draw(canvas, tile);
+                return true;
             }
-            int part = store.tilePixels >> up;
-            int x = (TileKey.x(key) & (1 << up) - 1) * part;
-            int y = (TileKey.y(key) & (1 << up) - 1) * part;
-            source.set(x, y, x + part, y + part);
-            canvas.drawBitmap(tile.bitmap, source, target, picture);
-            return;
+            part(canvas, tile.bitmap, key, up, tile.online ? online : picture);
+            return true;
         }
+        return false;
+    }
+
+    /** Draws the part of a picture, some levels further out, that belongs to this tile. */
+    private void part(Canvas canvas, Bitmap bitmap, long key, int up, Paint paint) {
+        int part = bitmap.getWidth() >> up;
+        int x = (TileKey.x(key) & (1 << up) - 1) * part;
+        int y = (TileKey.y(key) & (1 << up) - 1) * part;
+        source.set(x, y, x + part, y + part);
+        canvas.drawBitmap(bitmap, source, target, paint);
     }
 
     private void names(Canvas canvas, int w, int h) {

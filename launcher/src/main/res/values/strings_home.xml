@@ -21,6 +21,7 @@
     <string name="home_status_obd">Car data %1$s</string>
     <string name="home_status_wifi">Wi-Fi connected</string>
     <string name="home_status_mobile">Mobile data connected</string>
+    <string name="home_status_net_bluetooth">Internet over Bluetooth</string>
     <string name="home_status_bluetooth">Bluetooth on</string>
     <string name="home_level_on">connected</string>
     <string name="home_level_waiting">searching</string>
@@ -76,7 +77,7 @@
     <string name="home_first_run_home_text">Choose NexusDrive in Android, so that it opens with the home key and at the start.</string>
     <string name="home_first_run_home_button">Choose home app</string>
     <string name="home_first_run_home_ok">NexusDrive is your home screen</string>
-    <string name="home_first_run_later">The offline map, the cameras and the OBD adapter are set up in Settings when you need them.</string>
+    <string name="home_first_run_later">You can change all this later in Settings. The cards for car data and NexusRadar show their own first step.</string>
     <string name="home_first_run_done">Go to the home screen</string>
 
     <!-- Settings -->
@@ -126,22 +127,42 @@
         <item quantity="other">%1$d apps are hidden.</item>
     </plurals>
 
+    <!-- Internet -->
+    <string name="home_section_internet">Internet from your phone</string>
+    <string name="home_internet_now">Now</string>
+    <string name="home_internet_none">No internet. The weather and the map show what was saved. Everything else works as usual.</string>
+    <string name="home_internet_ready">Connected: %1$s</string>
+    <string name="home_internet_unchecked">Connected: %1$s. Android has not confirmed the internet there; NexusDrive tries it in any case.</string>
+    <string name="home_way_wifi">Wi-Fi</string>
+    <string name="home_way_bluetooth">Bluetooth</string>
+    <string name="home_way_mobile">mobile data of the player</string>
+    <string name="home_way_cable">cable</string>
+    <string name="home_way_other">another way</string>
+    <string name="home_internet_wifi">With a Wi-Fi hotspot</string>
+    <string name="home_internet_wifi_text">Switch on the hotspot on the phone. Then tap here and choose the name of the phone.</string>
+    <string name="home_internet_bluetooth">With Bluetooth</string>
+    <string name="home_internet_bluetooth_text">On the phone switch on Bluetooth tethering, or Personal Hotspot on an iPhone. Then tap here, open the settings of the paired phone and allow internet access. Not every player offers this.</string>
+    <string name="home_internet_carplay">iPhone with wireless CarPlay</string>
+    <string name="home_internet_carplay_text">CarPlay may use the Wi-Fi between iPhone and player for itself. Then share the internet by Bluetooth or by cable.</string>
+    <string name="home_internet_use">What uses it</string>
+    <string name="home_internet_use_text">Only the weather and the map. When the internet comes back, both refresh by themselves.</string>
+
     <!-- Privacy -->
     <string name="home_section_privacy">Privacy</string>
     <string name="home_privacy_summary">In short</string>
     <string name="home_privacy_summary_text">No account, no advertising, no usage statistics. Nothing is sent to the makers of this app.</string>
     <string name="home_privacy_position">Position</string>
-    <string name="home_privacy_position_text">Used on this player for speed, map and night colours, only while something on the screen needs it. The weather service gets it rounded to about one kilometre. The map remembers the last place it showed.</string>
+    <string name="home_privacy_position_text">Used on this player for speed, map and night colours, only while something on the screen needs it. The weather service gets it rounded to about one kilometre. The map remembers the last place it showed. Google Maps gets the place on the map only when you tap its button.</string>
     <string name="home_privacy_internet">Internet</string>
-    <string name="home_privacy_internet_text">Used for the weather from Open-Meteo, and for the list of maps and a map file from download.mapsforge.org when you ask for them.</string>
+    <string name="home_privacy_internet_text">Used only for the weather and the map. The weather comes from Open-Meteo. The online map comes from openstreetmap.org: that server sees which area is shown and the internet address of the player. You can switch both off. A map file comes from download.mapsforge.org when you ask for it.</string>
     <string name="home_privacy_car">Car data</string>
     <string name="home_privacy_car_text">Only read, never written. The connection goes to the adapter that you choose, by Bluetooth or inside the local network, never over mobile data. The vehicle number is shown only when you tap it and is not stored.</string>
     <string name="home_privacy_camera">Camera</string>
     <string name="home_privacy_camera_text">Used only if you switch on the direct preview. No picture is stored or sent.</string>
     <string name="home_privacy_radar">NexusRadar</string>
-    <string name="home_privacy_radar_text">Used only if you switch on its card, have the separate app NexusRadar and allow it there. Radar then draws its camera pictures into the card. NexusDrive does not store or send them.</string>
+    <string name="home_privacy_radar_text">Used only if its card is on, you have the separate app NexusRadar and allow it there. Radar then draws its camera pictures into the card. NexusDrive does not store or send them.</string>
     <string name="home_privacy_media">Now playing</string>
-    <string name="home_privacy_media_text">Android calls this notification access. The app uses it only to show and control the music, and does not read your notifications.</string>
+    <string name="home_privacy_media_text">Off until you switch on the card. Android calls this notification access. The app uses it only to show and control the music, and does not read your notifications.</string>
     <string name="home_privacy_diagnostics">Diagnostics</string>
     <string name="home_privacy_diagnostics_text">Stay on the player until you save the file and pass it on yourself. They hold no position, vehicle number or song names.</string>
 
@@ -155,7 +176,7 @@
     <string name="home_notice_safety">While driving</string>
     <string name="home_notice_safety_text">Your eyes belong on the road. Speed comes from GPS and may be late or wrong; the instruments of the car are what counts. The NexusRadar card is only an aid: no alert does not mean that the way is clear.</string>
     <string name="home_notice_map">Map</string>
-    <string name="home_notice_map_text">Map data © OpenStreetMap contributors, available under the Open Database License. See openstreetmap.org/copyright. Map files use the open format of the mapsforge project.</string>
+    <string name="home_notice_map_text">Map data © OpenStreetMap contributors, available under the Open Database License. See openstreetmap.org/copyright. The online map is drawn and offered by OpenStreetMap. Map files use the open format of the mapsforge project.</string>
     <string name="home_notice_weather">Weather</string>
     <string name="home_notice_weather_text">Weather data by Open-Meteo.com, available under the licence CC BY 4.0. Values are rounded for display.</string>
     <string name="home_notice_software">Software</string>

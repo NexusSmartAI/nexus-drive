@@ -29,6 +29,7 @@ public final class Core {
     private final ThemeControl theme;
     private final StatusBoard status = new StatusBoard();
     private final Registry registry = new Registry(this::report);
+    private final Internet internet;
     /** Main thread only. */
     private long freedAt = Long.MIN_VALUE;
 
@@ -39,6 +40,8 @@ public final class Core {
         this.exec = new Exec(new MainThread(), e -> report("background", e));
         this.settings = new Settings(new PrefsStore(app));
         this.theme = new ThemeControl(settings, System::currentTimeMillis, Core::elapsed);
+        this.internet = new Internet(app, exec, registry::localAdapter, this::report);
+        Https.use(internet);
     }
 
     void registerModules() {
@@ -77,6 +80,11 @@ public final class Core {
 
     public StatusBoard status() {
         return status;
+    }
+
+    /** Which network has internet, and when one appears. */
+    public Internet internet() {
+        return internet;
     }
 
     public Registry registry() {

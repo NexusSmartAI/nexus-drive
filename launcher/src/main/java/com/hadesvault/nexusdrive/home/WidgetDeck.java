@@ -14,11 +14,14 @@ import com.hadesvault.nexusdrive.core.WidgetSpec;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Owns the widgets of the home screen. Creates them one at a time, so that touch works in between,
- * shows only those that can be seen, and replaces a broken one by a message.
+ * shows only those that can be seen, and replaces a broken one by a message. A broken one starts again by itself some
+ * times, with growing pauses.
  */
 final class WidgetDeck {
     private final HomeActivity activity;
@@ -29,6 +32,8 @@ final class WidgetDeck {
     private boolean started;
     private boolean covered;
     private Cancel next = Cancel.NONE;
+    /** The cards with a window of another app above them. */
+    private final Set<WidgetCard> keepBars = new HashSet<>();
 
     WidgetDeck(HomeActivity activity, Core core) {
         this.activity = activity;
@@ -91,7 +96,7 @@ final class WidgetDeck {
             if (c.runner != null) {
                 c.runner.theme(p);
             } else if (c.broken) {
-                c.failed(() -> again(c));
+                c.failed(() -> tryAgain(c));
             } else {
                 c.placeholder();
             }
@@ -124,7 +129,10 @@ final class WidgetDeck {
     private void update() {
         boolean active = started && !covered;
         for (WidgetCard c : all()) {
-            if (c.runner == null) continue;
+            if (c.runner == null) {
+                restartLater(c);
+                continue;
+            }
             if (active && c.onScreen) c.runner.show();
             else c.runner.hide();
         }
@@ -155,6 +163,7 @@ final class WidgetDeck {
     }
 
     private void create(WidgetCard c) {
+        c.startedAt = Core.elapsed();
         c.runner = core.registry().runner(c.spec);
         View v = c.runner.create(new Host(c, c.runner));
         if (v != null && v.getParent() == null) c.content(v);
@@ -162,24 +171,49 @@ final class WidgetDeck {
     }
 
     private void broken(WidgetCard c) {
+        c.faults = RestartRules.count(c.faults, Core.elapsed() - c.startedAt);
         release(c);
-        c.failed(() -> again(c));
+        c.failed(() -> tryAgain(c));
+        restartLater(c);
+    }
+
+    /** Waits only while the card can be seen. */
+    private void restartLater(WidgetCard c) {
+        boolean wait = c.broken && started && !covered && c.onScreen;
+        long pause = RestartRules.pause(c.faults);
+        if (!wait || pause < 0) {
+            c.restart.cancel();
+            c.restart = Cancel.NONE;
+        } else if (c.restart == Cancel.NONE) {
+            c.restart = core.exec().later(pause, () -> again(c));
+        }
+    }
+
+    /** By the user: earlier faults do not count any more. */
+    private void tryAgain(WidgetCard c) {
+        c.faults = 0;
+        again(c);
     }
 
     private void again(WidgetCard c) {
+        c.restart.cancel();
+        c.restart = Cancel.NONE;
         c.broken = false;
         c.placeholder();
         update();
     }
 
     private void drop(WidgetCard c) {
+        c.restart.cancel();
+        c.restart = Cancel.NONE;
         release(c);
         c.removeAllViews();
     }
 
-    private static void release(WidgetCard c) {
+    private void release(WidgetCard c) {
         if (c.runner != null) c.runner.destroy();
         c.runner = null;
+        keepBars(c, false);
     }
 
     private WidgetCard card(List<WidgetCard> old, WidgetSpec spec, boolean isLarge, Palette p) {
@@ -193,6 +227,12 @@ final class WidgetDeck {
         if (c.runner == null) return;
         c.runner.fail(e);
         broken(c);
+    }
+
+    private void keepBars(WidgetCard c, boolean on) {
+        if (on) keepBars.add(c);
+        else keepBars.remove(c);
+        activity.keepBars(!keepBars.isEmpty());
     }
 
     private List<WidgetCard> all() {
@@ -239,7 +279,17 @@ final class WidgetDeck {
 
         @Override
         public void keepBars(boolean on) {
-            activity.keepBars(on);
+            WidgetDeck.this.keepBars(card, on && card.runner == runner);
+        }
+
+        @Override
+        public boolean homeVisible() {
+            return started;
+        }
+
+        @Override
+        public boolean untouchedSince(long elapsed) {
+            return activity.untouchedSince(elapsed);
         }
 
         @Override

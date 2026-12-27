@@ -1,6 +1,7 @@
 package com.hadesvault.nexusdrive.map;
 
 import android.Manifest;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -69,6 +70,11 @@ public final class MapActivity extends NexusActivity implements MapPanel.Owner {
 
     @Override
     public void tap() {
+    }
+
+    @Override
+    public boolean openApp(Intent intent) {
+        return Launch.start(this, intent);
     }
 
     @Override

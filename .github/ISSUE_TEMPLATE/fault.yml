@@ -18,7 +18,7 @@ body:
     id: device
     attributes:
       label: Player, Android version and NexusDrive version
-      placeholder: Brand and model, Android 10, NexusDrive 0.1.2
+      placeholder: Brand and model, Android 10, NexusDrive 0.2.0
     validations:
       required: true
   - type: textarea

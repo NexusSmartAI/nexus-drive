@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /** Everything the packages offer to each other. Filled once at start. Main thread only. */
 public final class Registry {
@@ -20,6 +21,7 @@ public final class Registry {
     private final Map<String, WidgetState> lastStates = new LinkedHashMap<>();
     private final List<IntConsumer> caches = new ArrayList<>();
     private PositionSource position = PositionSource.NONE;
+    private Supplier<byte[]> localAdapter = () -> null;
 
     private Core core;
 
@@ -62,6 +64,19 @@ public final class Registry {
 
     public void position(PositionSource source) {
         position = source;
+    }
+
+    /**
+     * For an adapter in the local network: a network that leads to it is not taken for the internet.
+     *
+     * @param address gives the bytes of the address, or null; called on any thread
+     */
+    public void localAdapter(Supplier<byte[]> address) {
+        localAdapter = address;
+    }
+
+    byte[] localAdapter() {
+        return localAdapter.get();
     }
 
     /** For a cache that outlives a widget. Called with the level of ComponentCallbacks2.onTrimMemory. */

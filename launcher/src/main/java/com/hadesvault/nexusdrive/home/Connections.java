@@ -17,7 +17,7 @@ import com.hadesvault.nexusdrive.core.Core;
 
 /** Whether the player is on Wi-Fi or mobile data and whether Bluetooth is on. Listens only between start and stop. */
 final class Connections {
-    enum Net { NONE, WIFI, MOBILE }
+    enum Net { NONE, WIFI, MOBILE, BLUETOOTH }
 
     private final Core core;
     private final Runnable changed;
@@ -76,7 +76,8 @@ final class Connections {
                 boolean wifi = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
                         || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
                 set(this, wifi ? Net.WIFI
-                        : c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? Net.MOBILE : Net.NONE);
+                        : c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? Net.MOBILE
+                        : c.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) ? Net.BLUETOOTH : Net.NONE);
             }
 
             @Override

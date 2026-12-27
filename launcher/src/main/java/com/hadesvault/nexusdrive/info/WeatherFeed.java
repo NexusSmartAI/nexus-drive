@@ -17,7 +17,10 @@ final class WeatherFeed {
     /** How long to wait for a position before the place of the last report is used. */
     static final long PLACE_WAIT_MS = 20000;
     private static final long TAP_PAUSE_MS = 10000;
-    /** After a request that was given up because the widget was hidden. It may still hold its connection for a while. */
+    /**
+     * After a request that was given up because the widget was hidden.
+     * It may still hold its connection for a while.
+     */
     static final long GIVEN_UP_PAUSE_MS = 15000;
 
     /** What is missing, for the message when there is nothing to show. */
@@ -55,6 +58,8 @@ final class WeatherFeed {
     private Cancel placeWait = Cancel.NONE;
     private boolean busy;
     private boolean givenUp;
+    /** A network has come while a request was running, perhaps over the old one. */
+    private boolean cameMeanwhile;
 
     WeatherFeed(Env env) {
         this.env = env;
@@ -92,6 +97,18 @@ final class WeatherFeed {
         if (changed == null || !loaded || busy) return;
         if (attemptAt >= 0 && env.elapsedMs() - attemptAt < TAP_PAUSE_MS) return;
         if (old()) begin();
+    }
+
+    /** There is a new network: no long pause any more. Only a request of a moment ago is not repeated at once. */
+    void networkCame() {
+        if (changed == null || !loaded) return;
+        if (busy) {
+            cameMeanwhile = true;
+            return;
+        }
+        failures = 0;
+        givenUp = attemptAt >= 0;
+        tick();
     }
 
     /** What can be shown now, or null. */
@@ -204,6 +221,7 @@ final class WeatherFeed {
         endPlace();
         busy = true;
         givenUp = false;
+        cameMeanwhile = false;
         need = Need.LOADING;
         attemptAt = env.elapsedMs();
         work = env.fetch(lat, lon, s -> {
@@ -215,6 +233,12 @@ final class WeatherFeed {
             tell();
         }, () -> {
             busy = false;
+            if (cameMeanwhile) {
+                // It says nothing about the new network.
+                need = Need.LOADING;
+                networkCame();
+                return;
+            }
             failures++;
             need = Need.SERVER;
             tell();

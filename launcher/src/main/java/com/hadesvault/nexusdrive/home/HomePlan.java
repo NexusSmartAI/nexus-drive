@@ -13,6 +13,9 @@ final class HomePlan {
     /** Compact cards: three touch targets wide; one touch target and one line of text high. */
     static final int COMPACT_CARD_WIDTH = 192;
     static final int COMPACT_CARD_HEIGHT = 92;
+    /** The least that still holds a value or one short sentence. Used only when the cards would not all be visible. */
+    static final int TIGHT_CARD_WIDTH = 160;
+    static final int TIGHT_CARD_HEIGHT = 84;
     private static final double CARD_SHAPE = 1.5;
 
     static final class Box {
@@ -87,8 +90,15 @@ final class HomePlan {
 
         int along = landscape ? content.width : content.height;
         int[] fit = fit(along, count, hasLarge, dp(MIN_CARD_WIDTH), dp(MIN_CARD_HEIGHT), dp(landscape ? 240 : 170));
-        compact = fit == null && (fit = fit(along, count, hasLarge, dp(COMPACT_CARD_WIDTH), dp(COMPACT_CARD_HEIGHT),
-                dp(landscape ? 200 : 170))) != null;
+        boolean normal = fit != null;
+        int leastLarge = dp(landscape ? 200 : 170);
+        if (fit == null) {
+            fit = fit(along, count, hasLarge, dp(COMPACT_CARD_WIDTH), dp(COMPACT_CARD_HEIGHT), leastLarge);
+        }
+        if (fit == null) {
+            fit = fit(along, count, hasLarge, dp(TIGHT_CARD_WIDTH), dp(TIGHT_CARD_HEIGHT), leastLarge);
+        }
+        compact = !normal && fit != null;
         int bestColumns = fit == null ? 0 : fit[0];
         int bestSide = fit == null ? 0 : fit[1];
 

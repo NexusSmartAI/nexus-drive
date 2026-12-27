@@ -1,5 +1,8 @@
 package com.hadesvault.nexusdrive.core;
 
+import android.content.pm.PackageManager;
+import android.net.Network;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -9,7 +12,9 @@ import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.net.URL;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.LongConsumer;
@@ -18,11 +23,12 @@ import javax.net.ssl.HttpsURLConnection;
 
 /**
  * The only place that makes HTTP requests. HTTPS only, a fixed list of first hosts, limited size and time.
+ * Used for weather and map only (tested). Each connection runs over a network that Internet has chosen.
  * All methods block: call them with Exec.fetch(). Cancelling (thread interrupt) stops a transfer between two blocks.
  */
 public final class Https {
     private static final Set<String> HOSTS = new HashSet<>(Arrays.asList(
-            "api.open-meteo.com", "download.mapsforge.org"));
+            "api.open-meteo.com", "download.mapsforge.org", "tile.openstreetmap.org"));
     /** For connecting and for each single read. */
     private static final int TIMEOUT_MS = 15000;
     /** For a small reply as a whole; checked before each redirect and after each read. */
@@ -33,13 +39,49 @@ public final class Https {
     private static final int MAX_REDIRECTS = 3;
     private static final int BLOCK = 32 * 1024;
 
+    private static volatile Internet internet;
+    private static volatile String agent;
+
+    /** The server has answered, but with a refusal. */
+    public static final class Refused extends IOException {
+        public final int code;
+
+        public Refused(int code) {
+            super("HTTP " + code);
+            this.code = code;
+        }
+    }
+
+    /** A small reply with what the server says about keeping it. */
+    public static final class Page {
+        /** Null when the copy that the caller has is still right. */
+        public final byte[] body;
+        /** How long the server allows to use it without asking again; 0 when it does not say. */
+        public final long keepMs;
+        /** Marks for the next question; may be empty. */
+        public final String etag;
+        public final String modified;
+
+        Page(byte[] body, long keepMs, String etag, String modified) {
+            this.body = body;
+            this.keepMs = keepMs;
+            this.etag = etag == null ? "" : etag;
+            this.modified = modified == null ? "" : modified;
+        }
+    }
+
     private Https() {
+    }
+
+    /** Called once by Core. */
+    static void use(Internet chooser) {
+        internet = chooser;
     }
 
     /** Loads a small reply. Fails when it is larger than maxBytes. */
     public static byte[] get(String url, int maxBytes) throws IOException {
         Pace pace = Pace.total(Https::millis, TOTAL_MS);
-        HttpsURLConnection c = open(url, "GET", pace);
+        HttpsURLConnection c = open(url, "GET", pace, "", "");
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             copy(in, out, maxBytes, null, pace);
@@ -49,9 +91,56 @@ public final class Https {
         }
     }
 
+    /**
+     * Loads a small reply that is kept. The marks of an old copy may be empty. After success the line stays open for a
+     * moment, and the next request to the same server uses it again. That works only because Internet always gives
+     * the same object for a network.
+     */
+    public static Page page(String url, int maxBytes, String etag, String modified) throws IOException {
+        Pace pace = Pace.total(Https::millis, TOTAL_MS);
+        HttpsURLConnection c = open(url, "GET", pace, etag, modified);
+        boolean done = false;
+        try {
+            byte[] body = null;
+            if (c.getResponseCode() != HttpsURLConnection.HTTP_NOT_MODIFIED) {
+                try (InputStream in = c.getInputStream()) {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    copy(in, out, maxBytes, null, pace);
+                    body = out.toByteArray();
+                }
+            }
+            Page p = new Page(body, keep(c.getHeaderField("Cache-Control"), c.getExpiration(), c.getDate()),
+                    c.getHeaderField("ETag"), c.getHeaderField("Last-Modified"));
+            done = true;
+            return p;
+        } finally {
+            if (!done) c.disconnect();
+        }
+    }
+
+    /**
+     * How long a reply may be kept, from its headers.
+     *
+     * @param expires and date in milliseconds UTC, 0 when missing
+     */
+    static long keep(String control, long expires, long date) {
+        if (control != null) {
+            for (String part : control.toLowerCase(Locale.ROOT).split(",")) {
+                String p = part.trim();
+                if (!p.startsWith("max-age=")) continue;
+                try {
+                    return Math.max(0, Math.min(Integer.MAX_VALUE, Long.parseLong(p.substring(8)))) * 1000;
+                } catch (NumberFormatException e) {
+                    return 0;
+                }
+            }
+        }
+        return expires > 0 && date > 0 ? Math.max(0, expires - date) : 0;
+    }
+
     /** Size in bytes that the server gives for a file, or -1 when it does not say. */
     public static long size(String url) throws IOException {
-        HttpsURLConnection c = open(url, "HEAD", Pace.total(Https::millis, TOTAL_MS));
+        HttpsURLConnection c = open(url, "HEAD", Pace.total(Https::millis, TOTAL_MS), "", "");
         try {
             return c.getContentLengthLong();
         } finally {
@@ -66,7 +155,7 @@ public final class Https {
      */
     public static void download(String url, File target, long maxBytes, LongConsumer progress) throws IOException {
         File part = new File(target.getPath() + ".part");
-        HttpsURLConnection c = open(url, "GET", Pace.total(Https::millis, TOTAL_MS));
+        HttpsURLConnection c = open(url, "GET", Pace.total(Https::millis, TOTAL_MS), "", "");
         boolean done = false;
         try {
             long expected = c.getContentLengthLong();
@@ -89,35 +178,81 @@ public final class Https {
         return System.nanoTime() / 1000000L;
     }
 
-    private static HttpsURLConnection open(String first, String method, Pace pace) throws IOException {
+    private static HttpsURLConnection open(String first, String method, Pace pace, String etag, String modified)
+            throws IOException {
         URL url = check(new URL(first), true);
         for (int i = 0; i <= MAX_REDIRECTS; i++) {
-            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-            pace.check(0);
-            HttpsURLConnection c = (HttpsURLConnection) url.openConnection();
-            c.setRequestMethod(method);
-            c.setConnectTimeout(TIMEOUT_MS);
-            c.setReadTimeout(TIMEOUT_MS);
-            c.setInstanceFollowRedirects(false);
-            c.setUseCaches(false);
-            c.setRequestProperty("User-Agent", "NexusDrive");
-            // Without this Android unpacks gzip by itself and hides the real length.
-            c.setRequestProperty("Accept-Encoding", "identity");
+            HttpsURLConnection c = connect(url, method, pace, etag, modified);
             boolean ok = false;
             try {
                 int code = c.getResponseCode();
-                if (code == 200) {
+                boolean asked = !etag.isEmpty() || !modified.isEmpty();
+                if (code == 200 || code == 304 && asked) {
                     ok = true;
                     return c;
                 }
                 String next = c.getHeaderField("Location");
-                if (code < 301 || code > 308 || code == 304 || next == null) throw new IOException("HTTP " + code);
+                if (code < 301 || code > 308 || code == 304 || next == null) throw new Refused(code);
                 url = check(new URL(url, next), false);
             } finally {
                 if (!ok) c.disconnect();
             }
         }
         throw new IOException("too many redirects");
+    }
+
+    /** Reaches the server over the best network, or else over the next ones. */
+    private static HttpsURLConnection connect(URL url, String method, Pace pace, String etag, String modified)
+            throws IOException {
+        Internet chooser = internet;
+        List<Network> ways = chooser == null ? Collections.singletonList(null) : chooser.ways();
+        IOException last = new IOException("no network");
+        for (Network way : ways) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            pace.check(0);
+            HttpsURLConnection c = (HttpsURLConnection) (way == null ? url.openConnection() : way.openConnection(url));
+            c.setRequestMethod(method);
+            c.setConnectTimeout(TIMEOUT_MS);
+            c.setReadTimeout(TIMEOUT_MS);
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            c.setRequestProperty("User-Agent", agent());
+            // Without this Android unpacks gzip by itself and hides the real length.
+            c.setRequestProperty("Accept-Encoding", "identity");
+            if (!etag.isEmpty()) c.setRequestProperty("If-None-Match", etag);
+            if (!modified.isEmpty()) c.setRequestProperty("If-Modified-Since", modified);
+            try {
+                c.getResponseCode();
+                if (way != null) chooser.worked(way);
+                return c;
+            } catch (IOException e) {
+                c.disconnect();
+                // Stopped by us: that says nothing about the network.
+                if (Thread.currentThread().isInterrupted()) throw e;
+                if (way != null) chooser.didNotWork(way);
+                last = e;
+            }
+        }
+        throw last;
+    }
+
+    private static String agent() {
+        String a = agent;
+        Internet chooser = internet;
+        if (a != null || chooser == null) return a == null ? agent("") : a;
+        try {
+            a = agent(chooser.app().getPackageManager().getPackageInfo(chooser.app().getPackageName(), 0).versionName);
+        } catch (PackageManager.NameNotFoundException e) {
+            a = agent("");
+        }
+        agent = a;
+        return a;
+    }
+
+    /** Servers want to know which app asks and where its makers can be found. */
+    static String agent(String version) {
+        return (version == null || version.isEmpty() ? "NexusDrive" : "NexusDrive/" + version)
+                + " (+https://nexus.hadesvault.com)";
     }
 
     /** A redirect may lead to a mirror on another host, but never away from HTTPS. */

@@ -3,7 +3,10 @@ package com.hadesvault.nexusdrive.home;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.Process;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.Window;
@@ -11,6 +14,7 @@ import android.widget.FrameLayout;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.CoreKeys;
 import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.NexusActivity;
@@ -48,6 +52,7 @@ public final class HomeActivity extends NexusActivity {
     private boolean firstRunOffered;
     private boolean keepBars;
     private int density;
+    private long touchedAt = -1;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -153,6 +158,25 @@ public final class HomeActivity extends NexusActivity {
             drawer = null;
             if (open) openDrawer();
         }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        touchedAt = Core.elapsed();
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        touchedAt = Core.elapsed();
+        return super.dispatchKeyEvent(event);
+    }
+
+    /** See WidgetHost. */
+    boolean untouchedSince(long elapsed) {
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        return touchedAt <= elapsed && !isChangingConfigurations() && !isFinishing()
+                && (power == null || power.isInteractive());
     }
 
     /** For a widget with a window of another app above it; see WidgetHost. */

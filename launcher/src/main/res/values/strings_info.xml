@@ -28,6 +28,7 @@
     <string name="info_age_now">now</string>
     <string name="info_age_minutes">%1$d min ago</string>
     <string name="info_age_hours">%1$d h ago</string>
+    <string name="info_age_days">%1$d days ago</string>
     <string name="info_sky_clear">Clear</string>
     <string name="info_sky_partly">Partly cloudy</string>
     <string name="info_sky_cloudy">Cloudy</string>
@@ -67,6 +68,7 @@
     <string name="info_camera_permission">The direct preview needs the camera permission.</string>
     <string name="info_camera_missing">The camera app cannot be opened.</string>
     <string name="info_camera_tap">Tap to open</string>
+    <string name="info_camera_tap_window_off">Tap to open. Window off: see Settings, Camera.</string>
     <string name="info_camera_tap_window">Tap to open here</string>
     <string name="info_camera_open">Open the camera app</string>
     <string name="info_camera_starting">Starting camera</string>
@@ -79,12 +81,14 @@
     <string name="info_camera_mode">How to show it</string>
     <string name="info_camera_mode_note">Android does not let one app show another app inside its own screen.</string>
     <string name="info_camera_mode_shortcut">Open the camera app full screen</string>
-    <string name="info_camera_mode_window">Open the camera app in a window over the card</string>
+    <string name="info_camera_mode_window">Open the camera app by itself in a window over the card</string>
     <string name="info_camera_mode_direct">Show a camera directly</string>
     <string name="info_camera_no_windows">Floating windows are not available</string>
     <string name="info_camera_no_windows_note">Some players offer them in Developer options as \"Enable freeform windows\". Restart the player after switching it on.</string>
     <string name="info_camera_auto">Open the window by itself</string>
-    <string name="info_camera_auto_note">Once after each start of the player.</string>
+    <string name="info_camera_auto_note">Once when home opens, and only while no camera is in use. Android does not tell NexusDrive when you drive backwards.</string>
+    <string name="info_camera_covers">Try the window again</string>
+    <string name="info_camera_covers_note">Twice the home screen disappeared soon after the window had opened. Probably the camera app covers the whole screen. So it does not open by itself any more; a tap on the card opens it.</string>
     <string name="info_camera_warning">Check your reversing camera</string>
     <string name="info_camera_warning_note">A direct preview may disturb the factory reversing view. Test it while parked. If anything is wrong, choose another way to show the camera.</string>
     <string name="info_camera_allow">Allow camera</string>
@@ -100,7 +104,9 @@
     <string name="info_camera_other">Camera %1$s</string>
 
     <string name="info_radar_title">NexusRadar</string>
-    <string name="info_radar_missing">NexusRadar is not installed or is disabled.</string>
+    <string name="info_radar_missing">NexusRadar is not installed yet.</string>
+    <string name="info_radar_get">Get NexusRadar</string>
+    <string name="info_radar_disabled">NexusRadar is switched off in the settings of Android.</string>
     <string name="info_radar_approve">NexusRadar asks you before it shows its cameras here.</string>
     <string name="info_radar_stopped">NexusRadar is stopped. Start it in its own app.</string>
     <string name="info_radar_connecting">Connecting to NexusRadar</string>

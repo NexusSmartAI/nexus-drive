@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor;
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
+import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.Row;
 import com.hadesvault.nexusdrive.core.RowHost;
 import com.hadesvault.nexusdrive.core.SettingsSection;
@@ -17,12 +18,14 @@ import com.hadesvault.nexusdrive.core.SettingsSection;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /** Settings of the map: which file, how it is shown, which app navigates. */
 final class MapSection implements SettingsSection {
     private static final int PICK = 1;
+    private static final String COPYRIGHT_PAGE = "https://www.openstreetmap.org/copyright";
 
     /** What a look at a picked file has shown. */
     private static final class Picked {
@@ -35,6 +38,11 @@ final class MapSection implements SettingsSection {
     private Cancel transferListener = Cancel.NONE;
     private Cancel question = Cancel.NONE;
     private MapStore open;
+    /** The welcome page has sent the user here to choose a map. */
+    private boolean chooseNow;
+    /** Size of the saved online map; -1 until it has been counted. */
+    private long savedBytes = -1;
+    private Cancel counting = Cancel.NONE;
     private final MapChooser chooser = new MapChooser(this::refresh);
 
     @Override
@@ -63,6 +71,11 @@ final class MapSection implements SettingsSection {
         Context c = host.activity();
         MapStore store = open;
         MapTransfer transfer = store.transfer;
+        if (chooseNow) {
+            chooseNow = false;
+            // Not in the middle of the drawing of this page.
+            if (!transfer.running()) question = host.core().exec().main(() -> chooser.load(host, ""));
+        }
         if (chooser.isOpen()) return chooser.rows(host, store);
         List<Row> rows = new ArrayList<>();
         rows.add(Row.info(c.getString(R.string.map_current), current(c, store)));
@@ -85,13 +98,51 @@ final class MapSection implements SettingsSection {
                             c.getString(own ? R.string.map_delete_yes : R.string.map_forget_yes),
                             () -> store.choose(MapKeys.Source.NONE, ""))).enabled(!transfer.running()));
         }
+        rows.add(Row.toggle(c.getString(R.string.map_online), c.getString(R.string.map_online_about), MapKeys.ONLINE));
+        saved(host, rows, store);
         rows.add(Row.choice(c.getString(R.string.map_orientation), "", MapKeys.ORIENTATION,
                 Arrays.asList(MapKeys.Orientation.HEADING_UP, MapKeys.Orientation.NORTH_UP),
                 Arrays.asList(c.getString(R.string.map_heading_up), c.getString(R.string.map_north_up))));
         rows.add(Row.app(c.getString(R.string.map_navigation_app), c.getString(R.string.map_navigation_about),
                 MapKeys.NAVIGATION_APP, MapSection::looksLikeNavigation));
-        rows.add(Row.info(c.getString(R.string.map_credit), c.getString(R.string.map_credit_about)));
+        rows.add(Row.action(c.getString(R.string.map_credit), c.getString(R.string.map_credit_about), () -> {
+            if (!Launch.start(c, new Intent(Intent.ACTION_VIEW, Uri.parse(COPYRIGHT_PAGE)))) {
+                host.message(COPYRIGHT_PAGE);
+            }
+        }));
         return rows;
+    }
+
+    private void saved(RowHost host, List<Row> rows, MapStore store) {
+        Context c = host.activity();
+        if (savedBytes < 0) {
+            counting.cancel();
+            counting = host.core().exec().load(store.online.disk::bytes, size -> {
+                savedBytes = size;
+                refresh();
+            }, e -> { });
+            return;
+        }
+        if (savedBytes == 0) return;
+        String size = TransferRules.megabytes(savedBytes);
+        rows.add(Row.action(c.getString(R.string.map_saved), c.getString(R.string.map_saved_about, size),
+                () -> host.confirm(c.getString(R.string.map_saved), c.getString(R.string.map_saved_question),
+                        c.getString(R.string.map_delete_yes), () -> {
+                            store.clearOnline();
+                            savedBytes = 0;
+                            refresh();
+                        })));
+    }
+
+    /** The online map works at once; this only offers a map that needs no internet. */
+    @Override
+    public List<Row> firstRun(RowHost host) {
+        Context c = host.activity();
+        return Collections.singletonList(Row.action(c.getString(R.string.map_first_download),
+                c.getString(R.string.map_first_download_about), () -> {
+                    chooseNow = true;
+                    if (!Launch.settings(c, id())) chooseNow = false;
+                }));
     }
 
     /** Opens the file while this page is visible, so that a problem with it can be shown here. */
@@ -109,6 +160,8 @@ final class MapSection implements SettingsSection {
         storeListener.cancel();
         transferListener.cancel();
         question.cancel();
+        counting.cancel();
+        savedBytes = -1;
         chooser.close();
         if (open != null) open.release(this);
         open = null;

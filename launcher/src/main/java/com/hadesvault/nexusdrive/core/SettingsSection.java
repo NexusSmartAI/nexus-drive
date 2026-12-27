@@ -1,5 +1,6 @@
 package com.hadesvault.nexusdrive.core;
 
+import java.util.Collections;
 import java.util.List;
 
 /** The settings of one package. The package supplies the rows; home draws them. */
@@ -16,6 +17,11 @@ public interface SettingsSection {
 
     /** The rows as they are now. Called each time the page is drawn or RowHost.refresh() was called. */
     List<Row> rows(RowHost host);
+
+    /** The few rows that belong on the welcome page, or none. The host there keeps its answers like the settings. */
+    default List<Row> firstRun(RowHost host) {
+        return Collections.emptyList();
+    }
 
     /** Result of RowHost.startForResult(). The activity may have been created again in between. */
     default void onResult(RowHost host, int code, int resultCode, android.content.Intent data) {

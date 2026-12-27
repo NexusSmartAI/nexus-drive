@@ -36,7 +36,7 @@ public class WidgetChoiceTest {
     @Test
     public void defaultIsALargeMapAndSpeedFirst() {
         assertEquals("map", now().large.id);
-        assertEquals("speed obd weather camera media", ids(now().small));
+        assertEquals("speed obd weather camera", ids(now().small));
     }
 
     @Test
@@ -44,11 +44,12 @@ public class WidgetChoiceTest {
         settings.set(HomeKeys.shown("obd"), false);
         settings.set(HomeKeys.shown("map"), false);
         assertNull(now().large);
-        assertEquals("speed weather camera media", ids(now().small));
+        assertEquals("speed weather camera", ids(now().small));
     }
 
     @Test
     public void aWidgetThatCannotBeLargeStaysSmall() {
+        settings.set(HomeKeys.shown("media"), true);
         settings.set(HomeKeys.LARGE, "media");
         assertNull(now().large);
         assertEquals("speed obd weather camera media map", ids(now().small));
@@ -57,6 +58,7 @@ public class WidgetChoiceTest {
     @Test
     public void unknownAndMissingIdsInTheOrder() {
         settings.set(HomeKeys.ORDER, Arrays.asList("gone", "media", "media", "speed"));
+        settings.set(HomeKeys.shown("media"), true);
         settings.set(HomeKeys.LARGE, "");
         assertEquals("media speed map weather camera obd", ids(now().small));
     }
@@ -68,12 +70,15 @@ public class WidgetChoiceTest {
         assertEquals(0, c.small.size());
     }
 
+    /** What the owner sees after the installation: one large map and five small cards, and no music. */
     @Test
-    public void radarWaitsUntilTheUserWantsIt() {
+    public void sixCardsByDefault() {
         List<WidgetSpec> withRadar = new ArrayList<>(all);
         withRadar.add(spec(WidgetSpec.RADAR, true));
-        assertEquals("speed obd weather camera media", ids(WidgetChoice.of(settings, withRadar).small));
-        settings.set(HomeKeys.shown(WidgetSpec.RADAR), true);
+        WidgetChoice c = WidgetChoice.of(settings, withRadar);
+        assertEquals("map", c.large.id);
+        assertEquals("speed obd weather camera radar", ids(c.small));
+        settings.set(HomeKeys.shown(WidgetSpec.MEDIA), true);
         assertEquals("speed obd weather camera radar media", ids(WidgetChoice.of(settings, withRadar).small));
         settings.set(HomeKeys.LARGE, WidgetSpec.RADAR);
         assertEquals(WidgetSpec.RADAR, WidgetChoice.of(settings, withRadar).large.id);

@@ -53,6 +53,8 @@ final class WeatherView extends View {
     private String footerLong = "";
     private String footerShort = "";
     private Hour[] hours = {};
+    /** Values of an earlier day are grey, so that nobody takes them for the weather of now. */
+    private boolean old;
 
     // Results of arrange().
     private Drawable nowIcon;
@@ -117,7 +119,9 @@ final class WeatherView extends View {
     }
 
     void set(int icon, String temperature, String sky, String[] details, Hour[] hours, String credit, String age,
-             String footerLong, String footerShort) {
+             String footerLong, String footerShort, boolean old) {
+        this.old = old;
+        big.setColor(old ? palette.textDim : palette.text);
         this.icon = icon;
         this.temperature = temperature;
         this.sky = sky;
@@ -186,7 +190,7 @@ final class WeatherView extends View {
         big.setTextSize(figure);
         float block = figure * 0.78f + line;
         float iconSize = Math.min(Math.min(head, block * 1.1f), inner * 0.3f);
-        nowIcon = icon(icon, palette.accent, pad, top + (head - iconSize) / 2, iconSize);
+        nowIcon = icon(icon, old ? palette.textDim : palette.accent, pad, top + (head - iconSize) / 2, iconSize);
         textX = pad + iconSize + pad;
         temperatureY = top + (head - block) / 2 + figure * 0.74f;
         skyY = temperatureY + line;

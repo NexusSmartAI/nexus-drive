@@ -7,10 +7,12 @@ import android.hardware.camera2.CameraCharacteristics;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Row;
 import com.hadesvault.nexusdrive.core.RowHost;
 import com.hadesvault.nexusdrive.core.SettingsSection;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
+import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,11 +48,36 @@ final class CameraSection implements SettingsSection {
     @Override
     public List<Row> rows(RowHost host) {
         Context c = host.activity();
+        List<Row> rows = firstRun(host);
+        if (host.core().settings().get(InfoKeys.CAMERA_MODE) != CameraMode.WINDOW
+                || !FreeWindow.supported(c)) return rows;
+        if (host.core().settings().get(InfoKeys.CAMERA_WINDOW) == WindowTrial.FULL_SCREEN) {
+            rows.add(Row.action(c.getString(R.string.info_camera_covers), c.getString(R.string.info_camera_covers_note),
+                    () -> {
+                        forgetTrial(host);
+                        host.refresh();
+                    }));
+        } else {
+            rows.add(Row.toggle(c.getString(R.string.info_camera_auto), c.getString(R.string.info_camera_auto_note),
+                    InfoKeys.CAMERA_AUTO));
+        }
+        return rows;
+    }
+
+    /** With another app or another way the window gets a new chance. */
+    private static void forgetTrial(RowHost host) {
+        host.core().settings().set(InfoKeys.CAMERA_WINDOW, WindowTrial.UNKNOWN);
+    }
+
+    /** Which app, and how to show it. */
+    @Override
+    public List<Row> firstRun(RowHost host) {
+        Context c = host.activity();
         CameraMode mode = host.core().settings().get(InfoKeys.CAMERA_MODE);
         boolean windows = FreeWindow.supported(c);
         List<Row> rows = new ArrayList<>();
         rows.add(Row.app(c.getString(R.string.info_camera_app), c.getString(R.string.info_camera_app_note),
-                InfoKeys.CAMERA_APP, CameraRules::score));
+                InfoKeys.CAMERA_APP, CameraRules::score).onChanged(() -> forgetTrial(host)));
 
         List<CameraMode> values = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -67,10 +94,6 @@ final class CameraSection implements SettingsSection {
         if (!windows) {
             rows.add(Row.info(c.getString(R.string.info_camera_no_windows),
                     c.getString(R.string.info_camera_no_windows_note)));
-        }
-        if (mode == CameraMode.WINDOW && windows) {
-            rows.add(Row.toggle(c.getString(R.string.info_camera_auto), c.getString(R.string.info_camera_auto_note),
-                    InfoKeys.CAMERA_AUTO));
         }
         if (mode == CameraMode.DIRECT) directRows(host, rows);
         return rows;
@@ -126,6 +149,7 @@ final class CameraSection implements SettingsSection {
     }
 
     private void modeChanged(RowHost host) {
+        forgetTrial(host);
         if (host.core().settings().get(InfoKeys.CAMERA_MODE) == CameraMode.DIRECT && !allowed(host.activity())) {
             host.requestPermissions(ASK_CAMERA, Manifest.permission.CAMERA);
         }

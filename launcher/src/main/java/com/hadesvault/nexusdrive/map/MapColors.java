@@ -5,6 +5,23 @@ import java.util.Map;
 
 /** Day and night colours of the map. */
 final class MapColors {
+    /**
+     * Turns the bright online map into a dark one: light becomes dark and dark becomes light, the colours stay near
+     * their own hue. In the form of android.graphics.ColorMatrix: red, green, blue, alpha, fixed part.
+     */
+    static float[] darkPicture() {
+        float strength = 0.8f;
+        float base = strength * 255 + 16;
+        float r = -2 * 0.213f * strength;
+        float g = -2 * 0.715f * strength;
+        float b = -2 * 0.072f * strength;
+        return new float[]{
+                strength + r, g, b, 0, base,
+                r, strength + g, b, 0, base,
+                r, g, strength + b, 0, base,
+                0, 0, 0, 1, 0};
+    }
+
     static final MapColors DAY = new MapColors(false);
     static final MapColors NIGHT = new MapColors(true);
 

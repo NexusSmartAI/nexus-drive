@@ -37,6 +37,27 @@ public class HttpsTest {
                 () -> Https.copy(new ByteArrayInputStream(new byte[101]), out, 100, null, pace));
     }
 
+    @Test
+    public void theMapServerIsAllowedAndKnowsWhoAsks() throws Exception {
+        Https.check(new URL("https://tile.openstreetmap.org/16/47315/31500.png"), true);
+        refused("https://a.tile.openstreetmap.org/16/1/1.png", true);
+        refused("http://tile.openstreetmap.org/16/1/1.png", true);
+        assertEquals("NexusDrive/0.2.0 (+https://nexus.hadesvault.com)", Https.agent("0.2.0"));
+        assertEquals("NexusDrive (+https://nexus.hadesvault.com)", Https.agent(null));
+    }
+
+    @Test
+    public void howLongAReplyMayBeKept() {
+        assertEquals(604800_000L, Https.keep("max-age=604800, stale-while-revalidate=604800", 0, 0));
+        assertEquals(5000, Https.keep("public, Max-Age=5", 99, 1));
+        assertEquals("max-age counts more than the date", 0, Https.keep("max-age=0", 9000, 1000));
+        assertEquals(8000, Https.keep(null, 9000, 1000));
+        assertEquals(8000, Https.keep("public", 9000, 1000));
+        assertEquals(0, Https.keep("max-age=never", 9000, 1000));
+        assertEquals(0, Https.keep(null, 0, 1000));
+        assertEquals(0, Https.keep(null, 1000, 9000));
+    }
+
     /** One byte for each read, and some time passes. */
     private InputStream drip(long stepMs) {
         return new InputStream() {

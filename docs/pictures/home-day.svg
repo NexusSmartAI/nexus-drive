@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Roboto, Arial, Helvetica, sans-serif" role="img" aria-label="Drawing of the NexusDrive home screen by day, dock on the left: speed, car data, weather, camera, now playing and the map">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Roboto, Arial, Helvetica, sans-serif" role="img" aria-label="Drawing of the NexusDrive home screen by day, dock on the left: speed, car data, weather, camera, NexusRadar and the map">
 <!-- A drawing, not a screenshot. Places, colours, icons and texts follow the source code; the map and all values are invented. -->
-<defs><clipPath id="m"><rect x="682" y="62" width="586" height="646" rx="16"/></clipPath></defs>
+<defs><clipPath id="m"><rect x="682" y="62" width="586" height="646" rx="16"/></clipPath><clipPath id="r"><rect x="383" y="500" width="287" height="207" rx="16"/></clipPath></defs>
 <rect x="0" y="0" width="1280" height="720" fill="#EDEFF0"/>
 <text x="84" y="36.4" font-size="40" fill="#15191B" textLength="100.1" lengthAdjust="spacingAndGlyphs" font-weight="500">10:24</text>
 <text x="200.1" y="36.4" font-size="20" fill="#4A555B" textLength="95.6" lengthAdjust="spacingAndGlyphs">Sat 12 Jun</text>
@@ -60,14 +60,15 @@
 <g transform="translate(152.7 587.5) scale(1.3333)"><path d="M9.5,7.5 a2.5,2 0 0 1 5,0 v9 a2.5,2 0 0 1 -5,0 Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5,10 h5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5,6 a9,9 0 0 0 0,12" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5,6 a9,9 0 0 1 0,12" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="208.7" y="600.5" font-size="20" fill="#15191B" textLength="105.6" lengthAdjust="spacingAndGlyphs">360 camera</text>
 <text x="208.7" y="622.5" font-size="18" fill="#4A555B" textLength="96.1" lengthAdjust="spacingAndGlyphs">Tap to open</text>
-<rect x="383" y="500" width="287" height="207" rx="16" fill="#FAFBFB"/>
-<rect x="395" y="517.5" width="114" height="114" rx="8" fill="#E1E5E7"/>
-<g transform="translate(440 562.5) scale(1.0000)"><path d="M9,17 V6 l10,-2 v11" fill="none" stroke="#4A555B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5,14.5 a2.5,2.5 0 1 1 0,5 a2.5,2.5 0 1 1 0,-5 Z" fill="#4A555B"/><path d="M16.5,12.5 a2.5,2.5 0 1 1 0,5 a2.5,2.5 0 1 1 0,-5 Z" fill="#4A555B"/></g>
-<text x="521" y="570.5" font-size="20" fill="#15191B" textLength="126.7" lengthAdjust="spacingAndGlyphs">Example song</text>
-<text x="521" y="592.5" font-size="18" fill="#4A555B" textLength="114" lengthAdjust="spacingAndGlyphs">Example artist</text>
-<g transform="translate(418.8 663) scale(1.0000)"><path d="M19,5.5 v13 l-10,-6.5 Z M5,5.5 h2.5 v13 h-2.5 Z" fill="#15191B"/></g>
-<g transform="translate(514.5 663) scale(1.0000)"><path d="M6.5,4.5 h3.5 v15 h-3.5 Z M14,4.5 h3.5 v15 h-3.5 Z" fill="#1559A8"/></g>
-<g transform="translate(610.2 663) scale(1.0000)"><path d="M5,5.5 v13 l10,-6.5 Z M16.5,5.5 h2.5 v13 h-2.5 Z" fill="#15191B"/></g>
+<g clip-path="url(#r)"><g transform="translate(383 500)">
+<rect width="287" height="207" fill="#C9D6DC"/>
+<rect y="84" width="287" height="123" fill="#A9B5A6"/>
+<path d="M128,84 H160 L262,207 H18 Z" fill="#7D878C"/>
+<path d="M144,94 V106 M143,120 V138 M142,156 V182" fill="none" stroke="#F4F6F7" stroke-width="4" stroke-linecap="round"/>
+<path transform="translate(150 82)" d="M8,22 L14,6 q1,-3 4,-3 h22 q3,0 4,3 L50,22 q5,2 5,7 V44 H3 V29 q0,-5 5,-7 Z M9,44 v7 h9 v-7 M40,44 v7 h9 v-7 M14,21 h30 L40,8 H18 Z M9,32 h9 M40,32 h9" fill="#1B2226" stroke="#FFC24D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(46 86)" d="M16,2 a6,6 0 1 1 0,12 a6,6 0 1 1 0,-12 M16,18 L13,40 L5,58 M14,38 L24,46 L26,60 M15,22 L5,30 L4,38 M16,22 L24,31 L31,33" fill="none" stroke="#1B2226" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(46 86)" d="M16,2 a6,6 0 1 1 0,12 a6,6 0 1 1 0,-12 M16,18 L13,40 L5,58 M14,38 L24,46 L26,60 M15,22 L5,30 L4,38 M16,22 L24,31 L31,33" fill="none" stroke="#FFC24D" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g></g>
 <g clip-path="url(#m)"><g transform="translate(682 62)">
 <rect x="0" y="0" width="586" height="646" fill="#F1EFE9"/>
 <path d="M0,0 H300 L330,250 L0,330 Z" fill="#E7E4DC"/>
@@ -89,11 +90,13 @@
 <path transform="translate(293 426.4)" d="M0,-17 L12,14 L0,7 L-12,14 Z" fill="#1559A8"/>
 <rect x="0" y="614.6" width="270.3" height="31.4" fill="#FBFAF7" fill-opacity="0.84"/>
 <text x="9" y="633.6" font-size="14" fill="#1F282D" textLength="252.3" lengthAdjust="spacingAndGlyphs">Map data © OpenStreetMap contributors</text>
-<rect x="513" y="573" width="64" height="64" rx="16" fill="#FAFBFB"/>
-<g transform="translate(531 591) scale(1.1667)"><path d="M21,3 L3,10.5 L11,13 L13.5,21 Z" fill="#15191B" fill-rule="evenodd"/></g>
-<rect x="513" y="503" width="64" height="64" rx="16" fill="#FAFBFB"/>
-<g transform="translate(531 521) scale(1.1667)"><path d="M5,12 H19" fill="none" stroke="#15191B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
-<rect x="513" y="433" width="64" height="64" rx="16" fill="#FAFBFB"/>
-<g transform="translate(531 451) scale(1.1667)"><path d="M12,5 V19 M5,12 H19" fill="none" stroke="#15191B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="509" y="557" width="68" height="80" rx="16" fill="#FAFBFB"/>
+<g transform="translate(530 563) scale(1.0833)"><path d="M11,5 L9,4 L3,6.5 V20 L9,17.5 L15,20 L21,17.5 V13 M9,4 V17.5 M15,13 V20 M14,10 L21,3 M15.5,3 H21 V8.5" fill="none" stroke="#15191B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="543" y="606" font-size="18" fill="#15191B" text-anchor="middle" textLength="56" lengthAdjust="spacingAndGlyphs">Google</text>
+<text x="543" y="627" font-size="18" fill="#15191B" text-anchor="middle" textLength="48" lengthAdjust="spacingAndGlyphs">Maps</text>
+<rect x="513" y="487" width="64" height="64" rx="16" fill="#FAFBFB"/>
+<g transform="translate(531 505) scale(1.1667)"><path d="M5,12 H19" fill="none" stroke="#15191B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="513" y="417" width="64" height="64" rx="16" fill="#FAFBFB"/>
+<g transform="translate(531 435) scale(1.1667)"><path d="M12,5 V19 M5,12 H19" fill="none" stroke="#15191B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
 </g></g>
 </svg>

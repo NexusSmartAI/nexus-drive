@@ -163,6 +163,24 @@ public class PositionHubTest {
     }
 
     @Test
+    public void whatIsMissingIsFoundLaterWithoutATap() {
+        gps.permitted = false;
+        Log log = new Log();
+        Cancel c = hub.listen(log);
+        clock.pass(300_000);
+        assertEquals("said only once", Arrays.asList(State.NO_PERMISSION), log.states);
+        assertEquals(1, clock.waiting());
+        gps.permitted = true;
+        clock.pass(60_000);
+        assertEquals(1, gps.starts);
+        assertEquals(Arrays.asList(State.NO_PERMISSION, State.SEARCHING), log.states);
+        clock.pass(300_000);
+        assertEquals("it looks no more", 1, gps.starts);
+        c.cancel();
+        assertEquals(0, clock.waiting());
+    }
+
+    @Test
     public void aPlayerWithoutGpsIsNotAFault() {
         gps.present = false;
         gps.permitted = false;

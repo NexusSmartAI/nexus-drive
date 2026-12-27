@@ -1,12 +1,15 @@
 package com.hadesvault.nexusdrive.map;
 
 import android.annotation.SuppressLint;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,6 +30,9 @@ import com.hadesvault.nexusdrive.core.WidgetState;
 @SuppressLint("ViewConstructor")
 final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private static final long RECENTRE_MS = 15000;
+    /** A piece of the online map needs some seconds; only after that the map says that something is missing. */
+    private static final long NO_PICTURE_MS = 4000;
+    private static final int EDGE_DP = 3;
 
     /** What differs between the widget and the full screen. */
     interface Owner {
@@ -37,6 +43,13 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
 
         /** A tap on the map; may do nothing. */
         void tap();
+
+        /**
+         * Opens a navigation app after a tap.
+         *
+         * @return false when Android could not start it
+         */
+        boolean openApp(Intent intent);
 
         /** Leaves the full screen, or null in the widget. */
         Runnable back();
@@ -60,9 +73,16 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private Cancel orientationListener = Cancel.NONE;
     private Cancel positionListener = Cancel.NONE;
     private Cancel recentre = Cancel.NONE;
+    private Cancel networkListener = Cancel.NONE;
+    private Cancel onlineListener = Cancel.NONE;
+    private Cancel noPictureSoon = Cancel.NONE;
     private PositionSource.State position = PositionSource.State.SEARCHING;
     private String messageText = "";
     private boolean visible;
+    private boolean googleMaps;
+    private boolean noPicture;
+    private boolean asksForPermission;
+    private View navigation;
 
     /** @param guard gets the faults of everything that calls this panel directly */
     MapPanel(Context context, Core core, Palette palette, Owner owner, Guard guard) {
@@ -72,8 +92,19 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         this.guard = guard;
         this.palette = palette;
         store = MapStore.get(core);
-        map = new MapView(context, store, palette, owner.back() != null, this::touched);
+        map = new MapView(context, store, palette, owner.back() != null, new MapView.Listener() {
+            @Override
+            public void onTouch(boolean down) {
+                touched(down);
+            }
+
+            @Override
+            public void onPicture(boolean there) {
+                guard.guard(() -> picture(there)).run();
+            }
+        });
         if (owner.back() == null) map.setOnClickListener(v -> owner.tap());
+        googleMaps = offersGoogleMaps();
         restoreView();
         build();
     }
@@ -85,12 +116,21 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         Context c = getContext();
         LinearLayout right = column();
+        right.setGravity(Gravity.END);
         zoomIn = button(R.drawable.map_plus, R.string.map_zoom_in, () -> zoom(1));
         zoomOut = button(R.drawable.map_minus, R.string.map_zoom_out, () -> zoom(-1));
         right.addView(zoomIn, cell());
         right.addView(zoomOut, cell());
-        right.addView(button(R.drawable.map_navigate, R.string.map_navigate, this::navigate), cell());
+        navigation = googleMaps ? googleButton()
+                : button(R.drawable.map_navigate, R.string.map_navigate, this::navigate);
+        LinearLayout.LayoutParams below = cell();
+        if (googleMaps) {
+            below.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            below.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        }
+        right.addView(navigation, below);
         addView(right, place(Gravity.END | Gravity.BOTTOM));
+        map.setButtons(navigationSize(true) + 2 * Ui.dp(c, EDGE_DP) + Ui.dp(c, Ui.GAP / 2f));
 
         centre = button(R.drawable.map_centre, R.string.map_centre, this::centre);
         LayoutParams low = place(Gravity.START | Gravity.BOTTOM);
@@ -114,10 +154,12 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         int pad = Ui.dp(c, Ui.GAP);
         chip.setPadding(pad, 0, pad, 0);
         chip.setBackground(Ui.touchArea(c, palette.surface, palette.text));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         lp.setMargins(pad / 2, pad / 2, pad / 2, pad / 2);
         top.addView(chip, lp);
-        addView(top, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
+        addView(top, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START));
         orientationChanged();
         update();
     }
@@ -142,7 +184,7 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private LinearLayout.LayoutParams cell() {
         int size = Ui.dp(getContext(), Ui.TOUCH);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-        int m = Ui.dp(getContext(), 3);
+        int m = Ui.dp(getContext(), EDGE_DP);
         lp.setMargins(m, m, m, m);
         return lp;
     }
@@ -153,13 +195,57 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         return v;
     }
 
+    /** Our own sign and the name in plain letters. */
+    private View googleButton() {
+        Context c = getContext();
+        TextView t = Ui.text(c, palette.text, Ui.TEXT_MIN);
+        t.setText(R.string.map_google);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth(Ui.dp(c, Ui.TOUCH));
+        t.setMinHeight(Ui.dp(c, Ui.TOUCH));
+        int pad = Ui.dp(c, 6);
+        t.setPadding(pad, pad, pad, pad);
+        Drawable icon = c.getDrawable(R.drawable.map_open);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(palette.text);
+            t.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
+        }
+        t.setBackground(Ui.touchArea(c, palette.surface, palette.text));
+        t.setContentDescription(c.getString(R.string.map_google_about));
+        t.setFocusable(true);
+        t.setOnClickListener(v -> navigate());
+        return t;
+    }
+
+    /** Width or height of the lowest button; asked before the first layout too. */
+    private int navigationSize(boolean width) {
+        if (!googleMaps) return Ui.dp(getContext(), Ui.TOUCH);
+        navigation.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+        return width ? navigation.getMeasuredWidth() : navigation.getMeasuredHeight();
+    }
+
+    /** An app that the user has chosen in the settings comes before Google Maps. */
+    private boolean offersGoogleMaps() {
+        return core.settings().get(MapKeys.NAVIGATION_APP).isEmpty()
+                && getContext().getPackageManager().getLaunchIntentForPackage(Navigation.GOOGLE_MAPS) != null;
+    }
+
     void show() {
         if (visible) return;
         visible = true;
+        if (googleMaps != offersGoogleMaps()) {
+            googleMaps = !googleMaps;
+            build();
+        }
         storeListener = store.listen(guard.guard(this::update));
         transferListener = store.transfer.listen(guard.guard(this::update));
         orientationListener = core.settings().listen(MapKeys.ORIENTATION, guard.guard(this::orientationChanged));
         store.acquire(user(), map::invalidate);
+        networkListener = core.internet().listen(came -> {
+            if (came) store.online.tiles.networkCame();
+        });
+        onlineListener = core.settings().listen(MapKeys.ONLINE, guard.guard(this::onlineChanged));
         // The first answers come at once; when one of them failed, this panel has been hidden already.
         if (!visible) return;
         Fix last = core.position().last();
@@ -172,6 +258,8 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
             return;
         }
         positionListener = listening;
+        // The pause before "no map here" has ended with the last hide().
+        if (!map.hasPicture()) picture(false);
         update();
     }
 
@@ -187,7 +275,11 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         storeListener.cancel();
         transferListener.cancel();
         orientationListener.cancel();
+        networkListener.cancel();
+        onlineListener.cancel();
         recentre.cancel();
+        noPictureSoon.cancel();
+        noPictureSoon = Cancel.NONE;
         map.setActive(false);
         map.camera.recentre();
         store.release(user());
@@ -201,11 +293,9 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     }
 
     WidgetState state() {
-        if (core.settings().get(MapKeys.SOURCE) == MapKeys.Source.NONE) {
-            return WidgetState.of(WidgetState.Status.NEEDS_SETUP, "no_map");
-        }
         if (store.state() == MapStore.State.FAILED) return WidgetState.of(WidgetState.Status.ERROR, store.fault());
-        if (store.state() != MapStore.State.READY) return WidgetState.of(WidgetState.Status.WAITING, "opening");
+        if (store.state() == MapStore.State.OPENING) return WidgetState.of(WidgetState.Status.WAITING, "opening");
+        if (noPicture) return WidgetState.of(WidgetState.Status.WAITING, "no_picture");
         switch (position) {
             case NO_RECEIVER:
                 return WidgetState.of(WidgetState.Status.ERROR, "no_gps");
@@ -222,8 +312,11 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
 
     @Override
     public void onFix(Fix fix) {
+        boolean first = !map.isPlaceKnown();
         map.camera.fix(fix);
-        map.invalidate();
+        // The message that waits for a place goes away.
+        if (first) update();
+        else map.invalidate();
     }
 
     @Override
@@ -244,9 +337,13 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private void update() {
         String sentence = sentence();
         boolean ok = sentence == null;
-        if (!ok && !sentence.equals(messageText)) {
+        boolean asks = position == PositionSource.State.NO_PERMISSION;
+        if (!ok && (!sentence.equals(messageText) || asks != asksForPermission)) {
             if (message != null) removeView(message);
-            message = Ui.message(getContext(), palette, sentence, getContext().getString(R.string.map_set_up), owner::setup);
+            asksForPermission = asks;
+            message = Ui.message(getContext(), palette, sentence,
+                    getContext().getString(asks ? R.string.map_allow : R.string.map_set_up),
+                    asks ? owner::askLocation : owner::setup);
             message.setBackgroundColor(palette.surface);
             message.setClickable(true);
             int below = owner.back() == null ? 0 : Ui.dp(getContext(), Ui.TOUCH + Ui.GAP);
@@ -260,8 +357,9 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         messageText = ok ? "" : sentence;
         // Behind a message nothing has to be drawn.
         map.setVisibility(ok ? VISIBLE : INVISIBLE);
-        if (ok && store.header() != null && !map.camera.hasCar && nothingSeen()) startView(store.header());
-        boolean tall = getHeight() >= Ui.dp(getContext(), 3 * (Ui.TOUCH + 6) + 2 * Ui.GAP);
+        if (ok && store.header() != null && !map.isPlaceKnown()) startView(store.header());
+        boolean tall = getHeight() >= Ui.dp(getContext(), 2 * (Ui.TOUCH + 2 * EDGE_DP) + 2 * EDGE_DP
+                + 2 * Ui.GAP) + navigationSize(false);
         zoomIn.setVisibility(tall ? VISIBLE : GONE);
         zoomOut.setVisibility(tall ? VISIBLE : GONE);
         centre.setVisibility(ok && map.camera.hasCar && !map.camera.following ? VISIBLE : GONE);
@@ -273,45 +371,83 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         map.invalidate();
     }
 
+    /** Only while no place on earth is known. Otherwise there is always some map to show. */
     private String sentence() {
         Context c = getContext();
-        boolean none = core.settings().get(MapKeys.SOURCE) == MapKeys.Source.NONE;
-        if (none && store.transfer.running()) {
-            int p = store.transfer.percent();
-            return p < 0 ? c.getString(R.string.map_loading) : c.getString(R.string.map_loading_percent, p);
+        if (map.isPlaceKnown() || store.header() != null || store.state() == MapStore.State.OPENING) return null;
+        switch (position) {
+            case NO_RECEIVER:
+                return c.getString(R.string.map_no_gps_no_map);
+            case NO_PERMISSION:
+                return c.getString(R.string.map_first_permission);
+            case SWITCHED_OFF:
+                return c.getString(R.string.map_first_location_off);
+            default:
+                return c.getString(R.string.map_first_searching);
         }
-        if (none) return c.getString(R.string.map_none);
-        if (store.state() == MapStore.State.FAILED) return c.getString(MapTexts.open(store.fault()));
-        return null;
+    }
+
+    private void picture(boolean there) {
+        noPictureSoon.cancel();
+        noPictureSoon = Cancel.NONE;
+        if (there) {
+            if (!noPicture) return;
+            noPicture = false;
+            update();
+        } else if (visible) {
+            noPictureSoon = core.exec().later(NO_PICTURE_MS, guard.guard(() -> {
+                noPicture = true;
+                update();
+            }));
+        }
+    }
+
+    private void onlineChanged() {
+        store.online.tiles.again();
+        update();
     }
 
     private void chip() {
-        int line = 0;
+        CharSequence line = null;
         Runnable tap = null;
         switch (position) {
             case NO_RECEIVER:
-                line = R.string.map_no_gps;
+                line = text(R.string.map_no_gps);
                 break;
             case NO_PERMISSION:
-                line = R.string.map_no_permission;
+                line = text(R.string.map_no_permission);
                 tap = owner::askLocation;
                 break;
             case SWITCHED_OFF:
-                line = R.string.map_location_off;
+                line = text(R.string.map_location_off);
                 tap = () -> Launch.start(getContext(), new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
                 break;
             case SEARCHING:
-                line = R.string.map_searching;
+                line = text(R.string.map_searching);
                 break;
             default:
                 break;
         }
-        chip.setVisibility(line == 0 || message != null ? GONE : VISIBLE);
-        if (line != 0) chip.setText(line);
+        if (tap == null && store.transfer.running()) {
+            int p = store.transfer.percent();
+            line = p < 0 ? text(R.string.map_loading) : getContext().getString(R.string.map_loading_percent, p);
+        } else if (tap == null && store.state() == MapStore.State.FAILED) {
+            line = text(MapTexts.open(store.fault()));
+            tap = owner::setup;
+        } else if (tap == null && noPicture) {
+            line = text(core.settings().get(MapKeys.ONLINE) ? R.string.map_no_picture : R.string.map_no_picture_off);
+            tap = owner::setup;
+        }
+        chip.setVisibility(line == null || message != null ? GONE : VISIBLE);
+        if (line != null) chip.setText(line);
         chip.setMinHeight(Ui.dp(getContext(), tap == null ? 36 : Ui.TOUCH));
         Runnable action = tap;
         chip.setOnClickListener(tap == null ? null : v -> action.run());
         chip.setClickable(tap != null);
+    }
+
+    private CharSequence text(int res) {
+        return getContext().getText(res);
     }
 
     private void touched(boolean down) {
@@ -343,21 +479,26 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         map.camera.setHeadingUp(up);
         if (orientation != null) {
             orientation.setImageResource(up ? R.drawable.map_heading : R.drawable.map_north);
-            orientation.setContentDescription(getContext().getString(up ? R.string.map_heading_up : R.string.map_north_up));
+            orientation.setContentDescription(
+                    getContext().getString(up ? R.string.map_heading_up : R.string.map_north_up));
         }
         map.invalidate();
     }
 
-    /** Opens the chosen app, or whatever app answers to a place. No position is handed over. */
+    /** Opens the chosen app, or Google Maps at this place, or whatever app answers to a place. */
     private void navigate() {
-        String app = core.settings().get(MapKeys.NAVIGATION_APP);
-        if (!app.isEmpty() && Launch.app(getContext(), app, null)) return;
-        if (app.isEmpty() && Launch.start(getContext(), new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")))) return;
-        owner.setup();
-    }
-
-    private boolean nothingSeen() {
-        return map.camera.x == 0.5 && map.camera.y == 0.5;
+        ComponentName chosen = ComponentName.unflattenFromString(core.settings().get(MapKeys.NAVIGATION_APP));
+        Intent intent;
+        if (chosen != null) {
+            intent = Navigation.app(chosen);
+        } else if (googleMaps) {
+            boolean known = map.isPlaceKnown();
+            intent = Navigation.google(known, Mercator.latitude(map.camera.hasCar ? map.camera.carY : map.camera.y),
+                    Mercator.longitude(map.camera.hasCar ? map.camera.carX : map.camera.x));
+        } else {
+            intent = new Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.NO_PLACE));
+        }
+        if (!owner.openApp(intent)) owner.setup();
     }
 
     private void startView(MapHeader h) {

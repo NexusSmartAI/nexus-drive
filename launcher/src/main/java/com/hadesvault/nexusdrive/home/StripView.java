@@ -93,7 +93,8 @@ final class StripView extends View {
         Connections.Net net = connections.net();
         boolean wifi = net == Connections.Net.WIFI;
         icon(NET, wifi ? R.drawable.home_wifi : R.drawable.home_mobile, on(net != Connections.Net.NONE),
-                c.getString(wifi ? R.string.home_status_wifi : R.string.home_status_mobile));
+                c.getString(wifi ? R.string.home_status_wifi : net == Connections.Net.BLUETOOTH
+                        ? R.string.home_status_net_bluetooth : R.string.home_status_mobile));
         icon(BLUETOOTH, R.drawable.home_bluetooth, on(connections.bluetooth()),
                 c.getString(R.string.home_status_bluetooth));
         arrange();
@@ -186,7 +187,8 @@ final class StripView extends View {
             if (d == null) continue;
             d.draw(canvas);
             // Shape as well as colour tells the state: a ring means waiting, a filled dot means a fault.
-            if (levels[i] == StatusBoard.Level.WAITING || levels[i] == StatusBoard.Level.ERROR) dot(canvas, d, levels[i]);
+            if (levels[i] == StatusBoard.Level.WAITING
+                    || levels[i] == StatusBoard.Level.ERROR) dot(canvas, d, levels[i]);
         }
         int lit = MinuteScale.lit(minute) * 4;
         linePaint.setColor(palette.line);

@@ -28,8 +28,11 @@ final class HomeKeys {
     private HomeKeys() {
     }
 
-    /** Whether a widget is on the home screen. Radar needs a second app, so it waits until the user wants it. */
+    /**
+     * Whether a widget is on the home screen. Now playing needs notification access and is not wanted by everybody, so
+     * it waits until the user switches it on.
+     */
     static Key<Boolean> shown(String widgetId) {
-        return Key.bool("home.show_" + widgetId, !WidgetSpec.RADAR.equals(widgetId));
+        return Key.bool("home.show_" + widgetId, !WidgetSpec.MEDIA.equals(widgetId));
     }
 }

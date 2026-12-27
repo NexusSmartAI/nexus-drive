@@ -5,14 +5,20 @@ import com.hadesvault.nexusdrive.core.WidgetState.Status;
 import com.hadesvault.radar.client.RadarContract;
 import com.hadesvault.radar.client.RadarPanel;
 
-/** What the Radar card says and does in each state of NexusRadar. No sentence here may sound as if the way were clear. */
+/**
+ * What the Radar card says and does in each state of NexusRadar.
+ * No sentence here may sound as if the way were clear.
+ */
 enum RadarSign {
-    MISSING(Status.NEEDS_SETUP, "not_installed", Link.END, R.string.info_radar_missing, R.string.info_try_again,
-            Tap.TRY_AGAIN),
+    MISSING(Status.NEEDS_SETUP, "not_installed", Link.END, R.string.info_radar_missing, R.string.info_radar_get,
+            Tap.GET),
+    DISABLED(Status.NEEDS_SETUP, "disabled", Link.END, R.string.info_radar_disabled, R.string.info_open_settings,
+            Tap.ENABLE),
     NOT_APPROVED(Status.NEEDS_SETUP, "not_approved", Link.END, R.string.info_radar_approve, R.string.info_allow,
             Tap.APPROVE),
     /** Radar is there, but its panel cannot be reached. */
-    UNAVAILABLE(Status.ERROR, "no_panel", Link.END, R.string.info_radar_unavailable, R.string.info_radar_open, Tap.OPEN),
+    UNAVAILABLE(Status.ERROR, "no_panel", Link.END, R.string.info_radar_unavailable, R.string.info_radar_open,
+            Tap.OPEN),
     /** The connection stays, because Radar may start by itself a moment after the home screen. */
     STOPPED(Status.NEEDS_SETUP, "stopped", Link.COVERED, R.string.info_radar_stopped, R.string.info_radar_open,
             Tap.OPEN),
@@ -25,7 +31,7 @@ enum RadarSign {
 
     /** What becomes of the connection to Radar and of its picture. */
     enum Link {
-        /** Let everything go. The next show() or a tap starts again. */
+        /** Let everything go. The card looks again by itself, with growing pauses. */
         END,
         /** Stay connected, with the sentence over the picture. */
         COVERED,
@@ -33,7 +39,13 @@ enum RadarSign {
         PICTURE
     }
 
-    enum Tap { OPEN, APPROVE, TRY_AGAIN }
+    enum Tap {
+        OPEN, APPROVE,
+        /** To the page with the app file. */
+        GET,
+        /** To Android's page about Radar. */
+        ENABLE
+    }
 
     final Status status;
     final String code;

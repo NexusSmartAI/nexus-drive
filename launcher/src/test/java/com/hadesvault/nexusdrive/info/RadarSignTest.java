@@ -55,6 +55,7 @@ public class RadarSignTest {
     @Test
     public void theConnectionEndsWhenOnlyTheUserCanGoOn() {
         assertEquals(RadarSign.Link.END, RadarSign.MISSING.link);
+        assertEquals(RadarSign.Link.END, RadarSign.DISABLED.link);
         assertEquals(RadarSign.Link.END, RadarSign.NOT_APPROVED.link);
         assertEquals(RadarSign.Link.END, RadarSign.UNAVAILABLE.link);
         assertEquals(RadarSign.Link.COVERED, RadarSign.STOPPED.link);
@@ -62,9 +63,10 @@ public class RadarSignTest {
     }
 
     @Test
-    public void onlyTheApprovalIsNotATapThatOpensRadar() {
+    public void eachMessageLeadsToTheNextStep() {
         for (RadarSign s : RadarSign.values()) {
-            RadarSign.Tap wanted = s == RadarSign.MISSING ? RadarSign.Tap.TRY_AGAIN
+            RadarSign.Tap wanted = s == RadarSign.MISSING ? RadarSign.Tap.GET
+                    : s == RadarSign.DISABLED ? RadarSign.Tap.ENABLE
                     : s == RadarSign.NOT_APPROVED ? RadarSign.Tap.APPROVE : RadarSign.Tap.OPEN;
             assertEquals(s.name(), wanted, s.tap);
             assertNotEquals(s.name(), 0, s.text);

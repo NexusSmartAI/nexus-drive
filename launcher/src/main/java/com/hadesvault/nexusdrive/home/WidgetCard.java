@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import com.hadesvault.nexusdrive.R;
+import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.WidgetRunner;
@@ -30,6 +31,10 @@ final class WidgetCard extends FrameLayout {
     boolean onScreen = true;
     /** Shows the fault message and waits for "Try again". */
     boolean broken;
+    /** Faults in a row, the start of the present widget, and the waiting restart; see RestartRules. */
+    int faults;
+    long startedAt;
+    Cancel restart = Cancel.NONE;
 
     private final BiConsumer<WidgetCard, Throwable> onFault;
     private Palette palette;

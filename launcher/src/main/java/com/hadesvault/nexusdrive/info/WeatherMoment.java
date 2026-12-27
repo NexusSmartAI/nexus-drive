@@ -2,7 +2,8 @@ package com.hadesvault.nexusdrive.info;
 
 /**
  * What a stored report says about this moment. An older report still holds the forecast for the present hour, which
- * is then shown instead of the old measurement. A report that says nothing about now gives null.
+ * is then shown instead of the old measurement. A report that says nothing about now gives its
+ * old values, marked as old.
  */
 final class WeatherMoment {
     private static final long MINUTE = 60000;
@@ -13,23 +14,26 @@ final class WeatherMoment {
 
     final long ageMinutes;
     final float temperature;
-    /** NaN when the values come from the hourly forecast. */
+    /** NaN when the values come from the hourly forecast, or are old. */
     final float feelsLike;
     final float humidity;
     final float wind;
     final int code;
     final boolean day;
-    /** Index of the first hour after now. */
+    /** These are the values of the day of the report, not of now. */
+    final boolean old;
+    /** Index of the first hour after now; the number of hours when there is none. */
     final int nextHour;
 
-    private WeatherMoment(WeatherReport r, long age, int hour, int next) {
+    private WeatherMoment(WeatherReport r, long age, int hour, int next, boolean old) {
+        this.old = old;
         ageMinutes = Math.max(0, age / MINUTE);
         nextHour = next;
         boolean current = hour < 0;
         temperature = current ? r.temperature : r.hourTemperature[hour];
-        feelsLike = current ? r.feelsLike : Float.NaN;
-        humidity = current ? r.humidity : Float.NaN;
-        wind = current ? r.wind : Float.NaN;
+        feelsLike = current && !old ? r.feelsLike : Float.NaN;
+        humidity = current && !old ? r.humidity : Float.NaN;
+        wind = current && !old ? r.wind : Float.NaN;
         code = current ? r.code : r.hourCode[hour];
         day = current ? r.day : r.hourDay[hour];
     }
@@ -43,10 +47,12 @@ final class WeatherMoment {
         long now = r.time + Math.max(0, age) / 1000;
         int next = 0;
         while (next < r.hourTime.length && r.hourTime[next] <= now) next++;
-        if (age <= CURRENT_MS) return new WeatherMoment(r, age, -1, next);
+        if (age <= CURRENT_MS) return new WeatherMoment(r, age, -1, next, false);
         int hour = next - 1;
-        if (hour < 0 || now - r.hourTime[hour] >= 3600 || Float.isNaN(r.hourTemperature[hour])) return null;
-        return new WeatherMoment(r, age, hour, next);
+        if (hour < 0 || now - r.hourTime[hour] >= 3600 || Float.isNaN(r.hourTemperature[hour])) {
+            return new WeatherMoment(r, age, -1, r.hourTime.length, true);
+        }
+        return new WeatherMoment(r, age, hour, next, false);
     }
 
     /** Hour of the day, 0 to 23, at the place of the report. */

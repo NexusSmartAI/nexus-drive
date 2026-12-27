@@ -3,55 +3,85 @@ package com.hadesvault.nexusdrive.info;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.View;
+import android.widget.Toast;
 
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.radar.client.RadarContract;
 import com.hadesvault.radar.client.RadarPanel;
 
 /**
  * The live panel of the separate app NexusRadar. Radar opens the cameras and draws; this card only lends it a surface
- * while it can be seen. Without Radar there is neither a surface nor a connection, and nothing is tried again by itself.
+ * while it can be seen. Without Radar there is neither a surface nor a connection; the card then only looks now and
+ * then whether Radar has come.
  */
 final class RadarWidget extends Panel {
+    private static final String PAGE = "https://github.com/NexusSmartAI/nexus-radar/releases";
+
     /** Null while a message stands in the card. */
     private RadarView view;
+    private Retry again;
+    /** The message that stays while the card tries again without being asked, or null. */
+    private RadarSign quiet;
 
     static boolean installed(Context c) {
+        return absent(c) == null;
+    }
+
+    /** Why Radar cannot be asked, or null when it is there. */
+    private static RadarSign absent(Context c) {
         try {
-            return c.getPackageManager().getApplicationInfo(RadarContract.PACKAGE, 0).enabled;
+            return c.getPackageManager().getApplicationInfo(RadarContract.PACKAGE, 0).enabled
+                    ? null : RadarSign.DISABLED;
         } catch (PackageManager.NameNotFoundException e) {
-            return false;
+            return RadarSign.MISSING;
         }
     }
 
     @Override
     void start() {
-        if (!installed(core().app())) {
-            finish(RadarSign.MISSING);
+        if (again == null) again = new Retry(core().exec()::later, 5000, 15000, 30000, 60000);
+        again.reset();
+        quiet = null;
+        look();
+    }
+
+    /** Asks Radar, if it is there. */
+    private void look() {
+        if (!visible) return;
+        RadarSign absent = absent(core().app());
+        if (absent != null) {
+            finish(absent);
             return;
         }
-        live(RadarSign.CONNECTING.status, RadarSign.CONNECTING.code);
-        view.begin();
+        // It has just been installed or enabled: the old message would be wrong.
+        if (quiet == RadarSign.MISSING || quiet == RadarSign.DISABLED) quiet = null;
+        RadarSign cover = quiet == null ? RadarSign.CONNECTING : quiet;
+        live(cover.status, cover.code);
+        view.begin(cover);
     }
 
     @Override
     void stop() {
+        if (again != null) again.cancel();
         if (view != null) view.end();
     }
 
     @Override
     View content(Context c) {
-        view = new RadarView(c, palette, state -> host.guard(() -> onState(state)).run(), this::openRadar);
+        view = new RadarView(c, palette, state -> host.guard(() -> onState(state)).run(), this::tapped);
         return view;
     }
 
     @Override
     public void theme(Palette palette) {
-        boolean again = visible;
-        if (again) stop();
+        boolean restart = visible;
+        if (restart) stop();
         super.theme(palette);
-        if (again) start();
+        if (restart) start();
     }
 
     @Override
@@ -63,35 +93,54 @@ final class RadarWidget extends Panel {
     private void onState(int state) {
         if (!visible || view == null) return;
         // Asked only when the helper could not connect, not with each state.
-        boolean there = state != RadarPanel.STATE_NOT_INSTALLED || installed(core().app());
-        RadarSign sign = RadarSign.of(state, there);
+        RadarSign absent = state == RadarPanel.STATE_NOT_INSTALLED ? absent(core().app()) : null;
+        RadarSign sign = absent != null ? absent : RadarSign.of(state, true);
+        if (sign == RadarSign.CONNECTING && quiet != null) return;
         if (sign.link == RadarSign.Link.END) {
             finish(sign);
             return;
         }
+        quiet = null;
+        if (sign == RadarSign.LIVE) again.reset();
         state(sign.status, sign.code);
         view.show(sign);
     }
 
-    /** Lets Radar go and leaves only a message. */
+    /** Lets Radar go and leaves only a message. After a pause the card looks again, behind the same message. */
     private void finish(RadarSign sign) {
         stop();
         view = null;
-        say(sign.status, sign.code, sign.text, sign.button, () -> tapped(sign.tap));
+        quiet = sign;
+        say(sign.status, sign.code, sign.text, sign.button, () -> tapped(sign));
+        again.soon(host.guard(this::look));
     }
 
-    private void tapped(RadarSign.Tap tap) {
+    private void tapped(RadarSign sign) {
         if (!visible) return;
-        if (tap == RadarSign.Tap.TRY_AGAIN) start();
-        else if (tap == RadarSign.Tap.OPEN) openRadar();
-        // Home hides and shows this card after the answer, and that asks Radar again.
-        else if (!host.startAndReturn(RadarPanel.approveIntent())) start();
+        switch (sign.tap) {
+            case GET:
+                if (!host.start(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE)))) {
+                    Toast.makeText(host.context(), PAGE, Toast.LENGTH_LONG).show();
+                }
+                break;
+            case ENABLE:
+                host.start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", RadarContract.PACKAGE, null)));
+                break;
+            case APPROVE:
+                // Home hides and shows this card after the answer, and that asks Radar again.
+                if (!host.startAndReturn(RadarPanel.approveIntent())) start();
+                break;
+            default:
+                openRadar();
+                break;
+        }
     }
 
     private void openRadar() {
-        if (!visible) return;
         Intent radar = RadarPanel.radarIntent(core().app());
         if (radar != null && host.start(radar)) return;
-        finish(installed(core().app()) ? RadarSign.UNAVAILABLE : RadarSign.MISSING);
+        RadarSign absent = absent(core().app());
+        finish(absent == null ? RadarSign.UNAVAILABLE : absent);
     }
 }

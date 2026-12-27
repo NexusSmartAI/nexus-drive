@@ -1,10 +1,20 @@
 package com.hadesvault.nexusdrive.info;
 
+import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
+
 import java.util.List;
 import java.util.Locale;
 
 /** Decisions and sums for the camera card, without Android objects. */
 final class CameraRules {
+    static final long AUTO_GAP_MS = 10 * 60000;
+    /**
+     * A window that is still over home after this time works. Android may need 10 s to tell home that it is hidden,
+     * counted from the first picture of the app, and a slow player needs some seconds for that picture.
+     */
+    static final long PROOF_MS = 20000;
+    /** Until then such a proof can still be taken back. */
+    static final long LATE_MS = 60000;
     private static final int MAX_PIXELS = 1280 * 720;
 
     private CameraRules() {
@@ -29,30 +39,59 @@ final class CameraRules {
     }
 
     /**
-     * Whether Android opens windows with bounds. This is what Android 9 looks at when it starts: the device feature
-     * or the developer option. The option alone does not help on a player that calls itself a low memory device.
+     * Whether the camera window may open by itself: at most once for each start of home, and never often, so that an
+     * app that pushes home out of the memory cannot start a loop.
+     *
+     * @param used       this home screen has already done it, and the player has not slept since then
+     * @param boot       number of starts of the player, -1 when Android does not say; lastBoot at the last opening
+     * @param now        milliseconds since the start of the player; lastAt at the last opening, -1 for never
      */
-    static boolean freeWindows(boolean feature, boolean developerOption, boolean lowMemoryDevice) {
-        return feature || developerOption && !lowMemoryDevice;
+    static boolean autoOpen(boolean wanted, WindowTrial trial, boolean used, long boot, long lastBoot, long now,
+                            long lastAt) {
+        if (!wanted || trial == WindowTrial.FULL_SCREEN) return false;
+        if (lastAt < 0 || now < lastAt || boot >= 0 && boot != lastBoot) return true;
+        return !used && now - lastAt >= AUTO_GAP_MS;
     }
 
     /**
-     * The window over the widget, at least min wide and high and completely on the screen.
+     * Home has disappeared by itself after the window was opened. Once may be chance, for example CarPlay that has
+     * just started or the reversing picture of the player. Twice in a row means that the app covers home.
      *
-     * @return left, top, right, bottom; null when the sizes make no sense
+     * @param now   what is saved at this moment
+     * @param since milliseconds since the opening
      */
-    static int[] window(int left, int top, int width, int height, int screenW, int screenH, int min) {
-        if (width <= 0 || height <= 0 || screenW <= 0 || screenH <= 0) return null;
-        int w = Math.min(screenW, Math.max(width, min));
-        int h = Math.min(screenH, Math.max(height, min));
-        int x = Math.max(0, Math.min(screenW - w, left - (w - width) / 2));
-        int y = Math.max(0, Math.min(screenH - h, top - (h - height) / 2));
-        return new int[]{x, y, x + w, y + h};
+    static WindowTrial homeWent(WindowTrial now, long since) {
+        if (since < 0 || since >= LATE_MS || now == WindowTrial.FULL_SCREEN) return now;
+        if (since >= PROOF_MS) return now == WindowTrial.WORKS ? WindowTrial.DOUBT : now;
+        return now == WindowTrial.DOUBT ? WindowTrial.FULL_SCREEN : WindowTrial.DOUBT;
     }
 
-    /** The camera window opens by itself at most once after each start of the player. */
-    static boolean autoOpen(boolean wanted, long bootCount, long lastBootCount) {
-        return wanted && bootCount >= 0 && bootCount != lastBootCount;
+    /**
+     * The pause before the direct preview tries again by itself. It never gives up, because a camera may start late,
+     * but the pauses grow. Each try opens only a camera that Android calls free.
+     *
+     * @param code  why it stopped; see CameraPreview, and "frozen"
+     * @param tries how often in a row this has happened, from 1
+     * @return -1 when only a tap may start it again
+     */
+    static long retryPause(String code, int tries) {
+        long[] pauses;
+        switch (code) {
+            case "busy":
+                return Math.min(60000, 5000L << Math.min(tries - 1, 4));
+            case "taken":
+                pauses = new long[]{5000, 15000, 30000, 60000};
+                break;
+            case "no_camera":
+                pauses = new long[]{10000, 30000, 60000, 60000, 60000, 5 * 60000, 15 * 60000};
+                break;
+            case "refused":
+                return -1;
+            default:
+                pauses = new long[]{10000, 30000, 60000, 5 * 60000, 15 * 60000};
+                break;
+        }
+        return pauses[Math.min(tries, pauses.length) - 1];
     }
 
     /**

@@ -20,6 +20,8 @@ final class MapKeys {
     /** Path of the downloaded map on the server, for its name in the settings. */
     static final Key<String> REGION = Key.text("map.region", "", 200);
     static final Key<String> PICKED_URI = Key.text("map.picked_uri", "", 4000);
+    /** Load missing parts of the map from openstreetmap.org. Off: only what is already saved is shown. */
+    static final Key<Boolean> ONLINE = Key.bool("map.online", true);
     static final Key<Orientation> ORIENTATION = Key.choice("map.orientation", Orientation.HEADING_UP);
     static final Key<String> NAVIGATION_APP = Key.text("map.navigation_app", "", 300);
 

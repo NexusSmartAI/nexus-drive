@@ -3,17 +3,17 @@ package com.hadesvault.nexusdrive.info;
 import android.Manifest;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -22,33 +22,42 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.DiagnosticsSource;
+import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Launch;
+import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.WidgetState;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
+import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 /** The camera card: a direct preview, a floating window over the card, or a card that opens the camera app. */
 final class CameraWidget extends Panel {
-    /** Android does not make windows smaller than this. */
-    private static final int MIN_WINDOW_DP = 220;
     /** Below this height name and hint have three lines together, not four. */
     private static final int LOW_CARD_DP = 116;
-    private static final long AUTO_PAUSE_MS = 1000;
-    private static final long COVERED_MS = 3000;
-    /** So often another app may take the camera before only a tap starts the preview again. */
-    private static final int MAX_TAKEN = 3;
+    /** The window opens by itself only after home was quiet, with all cameras free, in two looks in a row. */
+    private static final long LOOK_MS = 3000;
+    private static final int QUIET_LOOKS = 2;
+    private static final int MOST_LOOKS = 40;
+    /** A camera that has just appeared gets this time to start. */
+    private static final long APPEARED_MS = 5000;
+    /** After running so long, earlier troubles of the direct preview do not count any more. */
+    private static final long GOOD_RUN_MS = 60000;
 
     // These outlive the widget, so that hiding and showing home does not become a loop of new tries.
-    private static String blockedBy = "";
-    private static String blockedId = "";
-    private static int taken;
+    private static final CameraTrouble TROUBLE = new CameraTrouble();
+    /** The home screen for which the window has opened by itself, and how long the player had slept then. */
+    private static WeakReference<Context> openedFor = new WeakReference<>(null);
+    private static long sleptThen;
     private static long windowAt = -1;
     private static String windowResult = "not_used";
 
     private CameraMode mode;
+    /** The window is wanted, but it has covered the screen, so the card only opens the app after a tap. */
+    private boolean windowOff;
     private String app = "";
     private String cameraId = "";
     private DirectView direct;
@@ -57,42 +66,70 @@ final class CameraWidget extends Panel {
     private Drawable appIcon;
     private Cancel loading = Cancel.NONE;
     private Cancel auto = Cancel.NONE;
+    private Cancel trying = Cancel.NONE;
+    private Cancel judging = Cancel.NONE;
+    private Retry missing;
+    private CameraWatch watch;
+    private CameraWatch arrival;
+    private long runningSince = -1;
 
     static void collect(Core core, DiagnosticsSource.Out out) {
         out.code("camera_mode", core.settings().get(InfoKeys.CAMERA_MODE).name().toLowerCase(Locale.ROOT));
         out.flag("camera_app_chosen", !core.settings().get(InfoKeys.CAMERA_APP).isEmpty());
         out.flag("free_windows", FreeWindow.supported(core.app()));
         out.code("camera_window", windowResult);
-        out.code("camera_stopped_by", blockedBy);
-        out.number("camera_taken", taken);
+        out.code("camera_stopped_by", TROUBLE.code());
+        out.number("camera_troubles", TROUBLE.tries());
+        out.code("camera_window_trial", core.settings().get(InfoKeys.CAMERA_WINDOW).name().toLowerCase(Locale.ROOT));
     }
 
     @Override
     void start() {
         Settings s = core().settings();
         CameraMode wanted = s.get(InfoKeys.CAMERA_MODE);
-        if (wanted == CameraMode.WINDOW && !FreeWindow.supported(core().app())) wanted = CameraMode.SHORTCUT;
+        boolean off = false;
+        if (wanted == CameraMode.WINDOW) {
+            boolean possible = FreeWindow.supported(core().app());
+            off = possible && s.get(InfoKeys.CAMERA_WINDOW) == WindowTrial.FULL_SCREEN;
+            if (off || !possible) wanted = CameraMode.SHORTCUT;
+        }
         String id = s.get(InfoKeys.CAMERA_ID);
         String component = s.get(InfoKeys.CAMERA_APP);
-        if (wanted != mode || !id.equals(cameraId) || !component.equals(app)) {
+        if (wanted != mode || off != windowOff || !id.equals(cameraId) || !component.equals(app)) {
             reset();
             appName = null;
             appIcon = null;
         }
         mode = wanted;
+        windowOff = off;
         cameraId = id;
         app = component;
         host.keepBars(mode == CameraMode.WINDOW);
         if (mode == CameraMode.DIRECT) startDirect();
-        else startCard();
+        else startCard(true);
+        judgeLater();
     }
 
     @Override
     void stop() {
         loading.cancel();
-        auto.cancel();
+        endAuto();
+        endTrying();
+        judging.cancel();
+        if (missing != null) missing.cancel();
         if (direct != null) direct.end();
-        if (windowAt >= 0 && Core.elapsed() - windowAt < COVERED_MS) windowResult = "home_hidden_soon_after";
+        runningSince = -1;
+        if (host.homeVisible()) return;
+        // What the user does on home is no sign: then home is hidden by something else.
+        if (windowAt >= 0 && host.untouchedSince(windowAt)) {
+            Settings s = core().settings();
+            WindowTrial before = s.get(InfoKeys.CAMERA_WINDOW);
+            WindowTrial after = CameraRules.homeWent(before, Core.elapsed() - windowAt);
+            if (after != before) {
+                windowResult = "home_hidden_soon_after";
+                s.set(InfoKeys.CAMERA_WINDOW, after);
+            }
+        }
         windowAt = -1;
     }
 
@@ -110,7 +147,11 @@ final class CameraWidget extends Panel {
         card = null;
         if (mode == CameraMode.DIRECT) {
             direct = new DirectView(c, palette, core().exec(), cameraId,
-                    () -> state(WidgetState.Status.OK, "direct"),
+                    () -> {
+                        runningSince = Core.elapsed();
+                        TROUBLE.running();
+                        state(WidgetState.Status.OK, "direct");
+                    },
                     code -> host.guard(() -> directStopped(code)).run());
             if (!app.isEmpty()) {
                 direct.setOnClickListener(v -> leaveDirect());
@@ -142,8 +183,9 @@ final class CameraWidget extends Panel {
                 != PackageManager.PERMISSION_GRANTED) {
             say(WidgetState.Status.NEEDS_SETUP, "no_permission", R.string.info_camera_permission,
                     R.string.info_allow, () -> host.requestPermissions(Manifest.permission.CAMERA));
-        } else if (!blockedBy.isEmpty() && blockedId.equals(cameraId)) {
-            sayStopped(blockedBy);
+        } else if (TROUBLE.left(cameraId, Core.elapsed(), slept()) != 0) {
+            sayStopped(TROUBLE.code());
+            tryLater();
         } else {
             openDirect();
         }
@@ -155,14 +197,35 @@ final class CameraWidget extends Panel {
     }
 
     private void directStopped(String code) {
-        if (code.equals("taken")) taken++;
-        // A busy camera may be free next time. Everything else needs a tap.
-        boolean mayTryLater = code.equals("busy") || code.equals("taken") && taken < MAX_TAKEN;
-        if (!mayTryLater) {
-            blockedBy = code;
-            blockedId = cameraId;
-        }
+        boolean wasGood = runningSince >= 0 && Core.elapsed() - runningSince >= GOOD_RUN_MS;
+        runningSince = -1;
+        TROUBLE.stopped(cameraId, code, wasGood, Core.elapsed(), slept());
         sayStopped(code);
+        tryLater();
+    }
+
+    /** Waits for the next try, and also for a camera that is plugged in or switched on before. */
+    private void tryLater() {
+        endTrying();
+        long left = TROUBLE.left(cameraId, Core.elapsed(), slept());
+        if (!visible || left < 0) return;
+        trying = core().exec().later(left, host.guard(() -> {
+            endTrying();
+            if (visible) openDirect();
+        }));
+        if (left <= APPEARED_MS || !TROUBLE.code().equals("no_camera")) return;
+        arrival = new CameraWatch(core().app(), id -> host.guard(() -> {
+            if (arrival == null || !id.equals(cameraId)) return;
+            TROUBLE.appeared(Core.elapsed(), APPEARED_MS);
+            tryLater();
+        }).run());
+    }
+
+    private void endTrying() {
+        trying.cancel();
+        trying = Cancel.NONE;
+        if (arrival != null) arrival.end();
+        arrival = null;
     }
 
     private void sayStopped(String code) {
@@ -170,8 +233,8 @@ final class CameraWidget extends Panel {
                 : code.equals("no_camera") ? R.string.info_camera_gone : R.string.info_camera_stopped;
         say(WidgetState.Status.ERROR, "direct_" + code, text, R.string.info_try_again, () -> {
             if (!visible) return;
-            blockedBy = "";
-            taken = 0;
+            TROUBLE.clear();
+            endTrying();
             openDirect();
         });
     }
@@ -191,13 +254,17 @@ final class CameraWidget extends Panel {
 
     // Card and floating window
 
-    private void startCard() {
+    private void startCard(boolean fresh) {
         if (app.isEmpty()) {
             say(WidgetState.Status.NEEDS_SETUP, "no_app", R.string.info_camera_choose, R.string.info_set_up,
                     this::openSettings);
             return;
         }
-        live(WidgetState.Status.OK, mode == CameraMode.WINDOW ? "window" : "shortcut");
+        if (missing == null) missing = new Retry(core().exec()::later, 5000, 15000, 30000, 60000);
+        if (fresh) {
+            missing.reset();
+            showCard();
+        }
         PackageManager pm = core().app().getPackageManager();
         ComponentName name = ComponentName.unflattenFromString(app);
         loading = core().exec().load(() -> {
@@ -207,36 +274,92 @@ final class CameraWidget extends Panel {
         }, found -> host.guard(() -> {
             appName = (CharSequence) found[0];
             appIcon = (Drawable) found[1];
+            missing.reset();
+            showCard();
             fillCard();
             startAuto();
         }).run(), e -> {
             // The app is there, only its picture could not be loaded: the card works without it.
-            if (e instanceof PackageManager.NameNotFoundException) sayMissing();
+            if (!(e instanceof PackageManager.NameNotFoundException)) return;
+            sayMissing();
+            // On a memory card, or just being updated: it may come back.
+            missing.soon(host.guard(() -> {
+                if (visible) startCard(false);
+            }));
         });
     }
 
+    private void showCard() {
+        live(WidgetState.Status.OK, mode == CameraMode.WINDOW ? "window" : "shortcut");
+    }
+
+    /** Once for each start of home the window opens without a tap, but only while nothing uses a camera. */
     private void startAuto() {
+        endAuto();
+        if (mode != CameraMode.WINDOW || !mayOpenItself()) return;
+        watch = new CameraWatch(core().app(), null);
+        lookLater(0, 0);
+    }
+
+    private void endAuto() {
+        auto.cancel();
+        auto = Cancel.NONE;
+        if (watch != null) watch.end();
+        watch = null;
+    }
+
+    private boolean mayOpenItself() {
         Settings s = core().settings();
-        if (mode != CameraMode.WINDOW || !s.get(InfoKeys.CAMERA_AUTO)) return;
-        long boot = FreeWindow.bootCount(core().app());
-        if (!CameraRules.autoOpen(true, boot, s.get(InfoKeys.CAMERA_AUTO_BOOT))) return;
-        auto = core().exec().later(AUTO_PAUSE_MS, host.guard(() -> {
-            // Saved first: if the window covers home, coming back must not open it again.
-            s.set(InfoKeys.CAMERA_AUTO_BOOT, boot);
-            openApp();
+        boolean used = openedFor.get() == host.context() && slept() - sleptThen < CameraTrouble.SLEPT_MS;
+        return CameraRules.autoOpen(s.get(InfoKeys.CAMERA_AUTO), s.get(InfoKeys.CAMERA_WINDOW), used,
+                FreeWindow.bootCount(core().app()), s.get(InfoKeys.CAMERA_AUTO_BOOT), Core.elapsed(),
+                s.get(InfoKeys.CAMERA_AUTO_AT));
+    }
+
+    /** How long the player has slept since it was started. */
+    private static long slept() {
+        return SystemClock.elapsedRealtime() - SystemClock.uptimeMillis();
+    }
+
+    private void lookLater(int looks, int quiet) {
+        auto = core().exec().later(LOOK_MS, host.guard(() -> {
+            if (watch == null) return;
+            // Without the focus something else lies over home, for example the reversing picture of the player.
+            int now = watch.inUse() || !frame().hasWindowFocus() ? 0 : quiet + 1;
+            if (now >= QUIET_LOOKS) openItself();
+            else if (looks < MOST_LOOKS) lookLater(looks + 1, now);
+            else endAuto();
         }));
+    }
+
+    private void openItself() {
+        endAuto();
+        if (!visible || !mayOpenItself()) return;
+        // Saved first: whatever happens now, it does not happen again soon.
+        Settings s = core().settings();
+        s.set(InfoKeys.CAMERA_AUTO_BOOT, FreeWindow.bootCount(core().app()));
+        s.set(InfoKeys.CAMERA_AUTO_AT, Core.elapsed());
+        openedFor = new WeakReference<>(host.context());
+        sleptThen = slept();
+        openApp();
     }
 
     private void openApp() {
         if (!visible) return;
-        auto.cancel();
+        endAuto();
         boolean ok;
-        Rect bounds = mode == CameraMode.WINDOW ? bounds() : null;
-        if (bounds != null) {
-            ok = FreeWindow.open(host.context(), app, bounds);
+        Rect bounds = mode == CameraMode.WINDOW ? FreeWindow.over(frame()) : null;
+        ComponentName name = ComponentName.unflattenFromString(app);
+        if (bounds != null && name != null) {
+            // Set before: Android may hide home at once.
+            windowAt = Core.elapsed();
+            ok = FreeWindow.open(host.context(), new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER).setComponent(name), bounds);
             if (ok) {
-                windowAt = Core.elapsed();
                 windowResult = "opened";
+                judgeLater();
+            } else {
+                windowAt = -1;
             }
         } else {
             ok = Launch.app(host.context(), app, null);
@@ -244,17 +367,17 @@ final class CameraWidget extends Panel {
         if (!ok) sayMissing();
     }
 
-    private Rect bounds() {
-        View v = frame();
-        WindowManager wm = (WindowManager) host.context().getSystemService(Context.WINDOW_SERVICE);
-        if (wm == null) return null;
-        DisplayMetrics screen = new DisplayMetrics();
-        wm.getDefaultDisplay().getRealMetrics(screen);
-        int[] at = new int[2];
-        v.getLocationOnScreen(at);
-        int[] w = CameraRules.window(at[0], at[1], v.getWidth(), v.getHeight(), screen.widthPixels,
-                screen.heightPixels, Ui.dp(host.context(), MIN_WINDOW_DP));
-        return w == null ? null : new Rect(w[0], w[1], w[2], w[3]);
+    private void judgeLater() {
+        judging.cancel();
+        long left = windowAt < 0 ? -1 : windowAt + CameraRules.PROOF_MS - Core.elapsed();
+        if (left > 0) judging = core().exec().later(left, host.guard(this::judge));
+    }
+
+    /** Home is still there, and another window has the focus: that is how it should be. */
+    private void judge() {
+        if (!visible || frame().hasWindowFocus() || !host.untouchedSince(windowAt)) return;
+        windowResult = "works";
+        core().settings().set(InfoKeys.CAMERA_WINDOW, WindowTrial.WORKS);
     }
 
     private void sayMissing() {
@@ -311,7 +434,8 @@ final class CameraWidget extends Panel {
             name.setEllipsize(TextUtils.TruncateAt.END);
             texts.addView(name);
             TextView hint = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-            hint.setText(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window : R.string.info_camera_tap);
+            hint.setText(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window
+                    : windowOff ? R.string.info_camera_tap_window_off : R.string.info_camera_tap);
             hint.setMaxLines(2);
             hint.setEllipsize(TextUtils.TruncateAt.END);
             texts.addView(hint);

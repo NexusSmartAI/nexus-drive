@@ -8,11 +8,11 @@ import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
-import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.RouteInfo;
 import android.os.Build;
+
+import com.hadesvault.nexusdrive.core.Internet;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -88,7 +88,7 @@ final class AdapterSocket implements Connection {
                         can.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
                         can.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
                         can.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
-                        && reaches(cm.getLinkProperties(network), ip)) {
+                        && Internet.leadsTo(cm.getLinkProperties(network), ip)) {
                     way = network.getSocketFactory();
                     break;
                 }
@@ -96,14 +96,6 @@ final class AdapterSocket implements Connection {
         }
         if (way == null) throw new SetupException(Phase.NO_LOCAL_NETWORK);
         return way.createSocket();
-    }
-
-    private static boolean reaches(LinkProperties link, InetAddress ip) {
-        if (link == null) return false;
-        for (RouteInfo route : link.getRoutes()) {
-            if (!route.isDefaultRoute() && route.matches(ip)) return true;
-        }
-        return false;
     }
 
     @Override

@@ -6,8 +6,8 @@ android {
     namespace "com.hadesvault.nexusdrive"
     defaultConfig {
         applicationId "com.hadesvault.nexusdrive"
-        versionCode 3
-        versionName "0.1.2"
+        versionCode 4
+        versionName "0.2.0"
     }
 }
 

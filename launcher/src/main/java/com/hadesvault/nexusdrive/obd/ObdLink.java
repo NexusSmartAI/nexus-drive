@@ -55,6 +55,8 @@ final class ObdLink {
     private Metric focus;
     private Cancel check = Cancel.NONE;
     private Cancel telling = Cancel.NONE;
+    /** For a runner that has ended although nobody stopped it, for example after a lack of memory. */
+    private final Backoff revive = Backoff.adapter();
 
     private ObdLink(Core core) {
         this.core = core;
@@ -199,6 +201,10 @@ final class ObdLink {
     private void check() {
         if (runner == null) return;
         closeAside(runner.stalled());
+        if (board.phase() == Phase.OFF) {
+            check = core.exec().later(revive.next(), this::reopen);
+            return;
+        }
         check = core.exec().later(CHECK_MS, this::check);
     }
 
@@ -225,6 +231,7 @@ final class ObdLink {
     }
 
     private void tellNow() {
+        if (board.phase() == Phase.CONNECTED) revive.reset();
         if (board.phase() == Phase.CONNECTED && !board.metrics().isEmpty()) {
             core.settings().set(ObdKeys.HYBRID, board.metrics().contains(Metric.HYBRID_BATTERY));
         }

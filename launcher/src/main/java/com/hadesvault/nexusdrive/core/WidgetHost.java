@@ -20,9 +20,21 @@ public interface WidgetHost extends Guard {
 
     /**
      * For a widget that opens a window of another app over its card. Android then shows the system bars in any case,
-     * and all cards would move away from under the window. While this is on, home never hides the bars.
+     * and all cards would move away from under the window. While any widget wants it, home does not hide the bars.
      */
     void keepBars(boolean on);
+
+    /**
+     * False while home itself is hidden, for example behind another app. True while only the list of apps covers the
+     * widgets. For hide(), to tell the two apart.
+     */
+    boolean homeVisible();
+
+    /**
+     * Whether home was left alone since that time (Core.elapsed()): no touch and no key on it, and it is not being
+     * closed or built again, and the screen is on. When home then disappears, something else has covered it.
+     */
+    boolean untouchedSince(long elapsed);
 
     /** Opens the settings page of a section, by SettingsSection.id(). */
     void openSettings(String sectionId);
