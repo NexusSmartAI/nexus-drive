@@ -1,3 +1,7 @@
+/*
+ * Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.hadesvault.nexusdrive.core;
 
 /** Loads feature modules that a variant of this app brings along. This app names none, see values/core_extras.xml. */

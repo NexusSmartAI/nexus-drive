@@ -1,3 +1,7 @@
+/*
+ * Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.hadesvault.nexusdrive.map;
 
 /** A name on the map. It is drawn upright over the tiles, so it stays readable when the map turns. */

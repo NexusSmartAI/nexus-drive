@@ -1,3 +1,7 @@
+/*
+ * Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.hadesvault.nexusdrive.core;
 
 /** All colours of the launcher, as ARGB values. Text colours have at least 4.5:1 contrast on every surface. */

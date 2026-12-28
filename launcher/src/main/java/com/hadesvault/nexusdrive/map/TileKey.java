@@ -1,3 +1,7 @@
+/*
+ * Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.hadesvault.nexusdrive.map;
 
 /** Packs zoom, column, row, night flag and online flag of a tile into one number: lookups need no key objects. */

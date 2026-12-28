@@ -20,7 +20,7 @@ NexusDrive is developed and maintained by Hades Vault - Sri Lanka.
 
 ## Software
 - The app contains no software libraries of others. It uses the functions of Android. The module `radar-client` is our own, copied from NexusRadar
-  (Apache License 2.0, by Hades Vault).
+  (Apache License 2.0, by Prasad Madusanka).
 - JUnit 4 (Eclipse Public License 1.0) is used only to test the source code. It is not part of the app.
 
 ## Names

@@ -1,3 +1,7 @@
+/*
+ * Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.hadesvault.nexusdrive.map;
 
 /** Web Mercator. The whole world is the square 0..1, with x to the east and y to the south. */

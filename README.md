@@ -152,7 +152,7 @@ The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](d
 
 ## License
 
-[Apache License 2.0](LICENSE), without any warranty. See also [NOTICE](NOTICE). Map and weather data have
+Copyright 2026 Prasad Madusanka, Gampaha, Sri Lanka. [Apache License 2.0](LICENSE), without any warranty. See also [NOTICE](NOTICE). Map and weather data have
 [their own licences](docs/NOTICES.md). The free weather service is for non-commercial use only: if you use this code
 commercially, for example in a player that you sell, read the note there first.
 

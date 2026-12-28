@@ -3,7 +3,7 @@
 The small helper library of [NexusRadar](https://github.com/NexusSmartAI/nexus-radar), our separate camera app. With it, NexusDrive shows the live
 panel of an installed Radar in a home screen card. It holds no camera code, asks for no permission and uses no other library.
 
-- **Source:** the folder `radar-client` of the NexusRadar project, Apache License 2.0, by Hades Vault. The interface is described there in
+- **Source:** the folder `radar-client` of the NexusRadar project, Apache License 2.0, by Prasad Madusanka. The interface is described there in
   `docs/LAUNCHER_API.md`.
 - **Copied:** version 3 of the interface (`RadarContract.VERSION`), December 2026, from NexusRadar 0.2.0.
 - **Do not edit it here.** Change it in NexusRadar, then copy it again.
