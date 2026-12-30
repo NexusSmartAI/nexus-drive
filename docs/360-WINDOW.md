@@ -27,9 +27,9 @@ This place stays the same when other cards are hidden.
 Behind the window stand the button of the 360 app and the line "Move the 360 window here". Settings, Camera switches that line off.
 On a screen without that room the cards keep their usual widths. The wide views of one camera (608x456) reach over most of the card for the phone beside it, but not over Radar or the map; no card can be that wide.
 
-![Drawing: the 360 window on the camera card](pictures/home-360-window.svg)
+![Drawing: the 360 window on the camera card](pictures/home-360-window.png)
 
-*A drawing from the numbers of the layout, not a screenshot. The pictures in it are invented.*
+*A drawing from the numbers of the layout, not a screenshot. All values and what Radar shows are an example, and the 360 window is a grey stand-in.*
 
 The place needs the whole screen. When Android's bars stay visible (60 and 48 pixels), the room is missing, and the cards take their usual widths. So on such a screen the Google Maps
 button of the map opens that app full screen, not in a window: a window would bring the bars. The camera card as a "window over the card" keeps the bars too, so it does not go together with this place.
