@@ -134,13 +134,19 @@
     <string name="info_radar_no_picture">No live picture from Radar</string>
     <string name="info_radar_start">Start Radar</string>
     <string name="info_radar_set_up">Set up Radar</string>
-    <string name="info_radar_set_up_note">Not needed beside a 360 app that records: Radar uses its video by itself. Else choose cameras or a part of the screen, and tell Radar where they look. Only while parked.</string>
+    <string name="info_radar_set_up_note">Not needed beside a 360 app that records: Radar uses its video by itself. Else choose the recorder\'s video, cameras or a part of the screen, and tell Radar where they look. Only while parked.</string>
     <string name="info_radar_open">Open Radar</string>
     <string name="info_radar_open_note">Live picture, alerts, features, start with the car, small floating window.</string>
     <string name="info_radar_aid">Only an aid</string>
     <string name="info_radar_aid_note">Radar can miss things, react late or be wrong. No alert does not mean that nothing is there. Always look around yourself.</string>
     <!-- In the fault report of Radar, after the word NexusRadar. -->
     <string name="info_radar_version" translatable="false">in NexusDrive %1$s</string>
+    <string name="info_camera_closed">NexusDrive opens no camera on this player now. The settings of this card say why.</string>
+    <string name="info_camera_closed_note">An app of this player looks like a 360 app, or all cameras failed when Radar opened one here. Choose another way to show the camera.</string>
+    <string name="info_camera_unknown">First answer this</string>
+    <string name="info_camera_unknown_note">NexusDrive does not know this player. Do not go on if it has a 360 picture, or an own app for its cameras: when a second app opens a camera, the picture of all cameras can stop, also while you drive backwards. If you go on, test the reversing picture several times while parked, with your foot on the brake.</string>
+    <string name="info_camera_unknown_yes">No 360 picture here, use the cameras</string>
+    <string name="info_camera_unknown_back">Radar may open the cameras too then. You can take it back in Radar: Cameras, then More.</string>
     <string name="info_camera_maker">NexusDrive opens no camera here</string>
     <string name="info_camera_maker_note">The 360 app of this player uses the cameras all the time. A second app at the cameras can disturb it and the reversing picture.</string>
 </resources>
