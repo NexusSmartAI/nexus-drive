@@ -21,6 +21,7 @@ public final class InfoModule implements FeatureModule {
     public void register(Registry registry) {
         GpsSource gps = new GpsSource(registry);
         registry.position(gps);
+        RadarTraffic.follow(registry.core());
         registry.widget(new WidgetSpec(WidgetSpec.SPEED, R.string.info_speed_title, R.drawable.info_speed,
                 SpeedWidget::new));
         registry.widget(new WidgetSpec(WidgetSpec.WEATHER, R.string.info_weather_title, R.drawable.info_sky_partly,
