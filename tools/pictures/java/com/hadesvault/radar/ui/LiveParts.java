@@ -346,7 +346,11 @@ public final class LiveParts {
         }
         RecorderShot shot = new RecorderShot(all);
         save(shot, Place.FRONT, n[0], n[1], new File(a[1], "large.png"));
-        for (int i = 0; i < 4; i++) save(shot, order[i], n[2], n[3], new File(a[1], "small" + i + ".png"));
+        for (int i = 0; i < 4; i++) {
+            save(shot, order[i], n[2], n[3], new File(a[1], "small" + i + ".png"));
+            // For the set-up of a recorder, where each view fills a quarter of the whole picture.
+            save(shot, order[i], n[0] / 2, n[1] / 2, new File(a[1], "quarter" + i + ".png"));
+        }
         String json = "{\"large\":" + marks(FRONT, words, n[0], n[1], new float[]{n[4], n[5], 8}) + ",\"lane\":" + lane(n[0], n[1]) + ",\"small\":[" + small + "]}";
         Files.write(new File(a[1], "live.json").toPath(), json.getBytes(StandardCharsets.UTF_8));
     }

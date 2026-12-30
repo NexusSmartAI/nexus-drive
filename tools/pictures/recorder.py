@@ -165,7 +165,7 @@ class Recorder(Live):
 
     # ---- The pages
 
-    FOUR = (("large.png", "front"), ("small1.png", "rear"), ("small2.png", "left"), ("small3.png", "right"))
+    FOUR = (("large.png", "front"), ("quarter1.png", "rear"), ("quarter2.png", "left"), ("quarter3.png", "right"))
 
     def four(self, said, mirror=False):
         return [(b, d, s, mirror and s == "rear") for b, (d, _), s in zip(grid(2, 2), self.FOUR, said)]
@@ -228,7 +228,7 @@ class Recorder(Live):
         self.button(self.words["rec_not_used"])
         self.button(self.words["rec_leave_out"])
         self.back()
-        return self.whole(self.picture([((0, 0, 1, 1), "small1.png", "?", False)], 0), "video")
+        return self.whole(self.picture([((0, 0, 1, 1), "quarter1.png", "?", False)], 0), "video")
 
     def check(self, said, marked, button="setup_confirm"):
         views = self.four(said, True)
@@ -248,7 +248,7 @@ class Recorder(Live):
         return self.whole(self.picture(views, marked), "check")
 
     def borders(self):
-        views = [((0, 0, 1, 1), "large.png", "front", False), ((.66, .05, .97, .36), "small1.png", "rear", False)]
+        views = [((0, 0, 1, 1), "large.png", "front", False), ((.66, .05, .97, .36), "quarter1.png", "rear", False)]
         box = (0, 0, .64, 1)
         self.begin()
         self.title("rec_borders_title")
