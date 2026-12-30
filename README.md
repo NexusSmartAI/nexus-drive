@@ -41,7 +41,7 @@ camera, your phone app and Radar on one screen, in large figures.
 
 - **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
 - **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**: your car from above with the people, vehicles and
-  animals it noticed, and hints about them. It is only an aid, not a collision warning: it misses things and can be wrong. You do not need the separate app.
+  animals it noticed, and hints about them. It is only an aid, not a collision warning: it misses things and can be wrong. If you have the separate app, remove it: only one of the two can run.
 - **Map.** Swipe Radar to the side, or tap **Map**. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
   comes by itself in the background and then works without internet. A button opens Google Maps or the navigation app that you choose.
 - **Weather.** Now and, where there is room, the next hours. It always says how old the report is.
@@ -76,7 +76,8 @@ without cards.
 - **It does not replace the operating system.** It is one app. Your factory home screen stays, and you can go back to it at any time.
 - **It does not guide you.** The map shows where you are. The way is the work of your navigation app.
 - **It changes nothing in your car.** Every request to the adapter passes one gate with a fixed list of reading requests. It cannot clear fault codes.
-- **It opens no camera beside a 360 app of the player's maker.** Radar reads the video that the recorder writes instead. On other players a camera is used only after you choose it.
+- **It opens no camera beside a 360 app of the player's maker that it knows.** Radar reads the video that the recorder writes instead. On other players a camera is used only after you choose it.
+  If yours has a 360 app and NexusDrive still offers you cameras, choose none: opening one can stop the 360 picture, also while you drive backwards.
 - **It does not show CarPlay, Android Auto or a 360 app inside a card.** Android does not let one app show another in its own screen.
 - **It does not always know that you drive backwards.** Only some players tell apps. Test your reversing view while parked.
 - **It is not an instrument.** Speed from GPS may be late or wrong. The instruments of the car are what counts.
