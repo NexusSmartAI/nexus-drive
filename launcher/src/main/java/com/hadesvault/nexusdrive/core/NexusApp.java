@@ -6,6 +6,7 @@ package com.hadesvault.nexusdrive.core;
 
 import android.app.Application;
 
+import com.hadesvault.nexusdrive.info.RadarKeeper;
 import com.hadesvault.nexusdrive.info.RadarProcess;
 
 /** Starts the shared parts. Everything here delays the first frame, so it does as little as possible. */
@@ -33,6 +34,7 @@ public final class NexusApp extends Application {
         });
         core = new Core(this, log);
         core.registerModules();
+        RadarKeeper.begin(core);
     }
 
     Core core() {

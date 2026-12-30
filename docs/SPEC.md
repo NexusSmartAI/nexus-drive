@@ -69,7 +69,7 @@ other app has started later. All tries have growing pauses and end while the car
    *With a 360 app of the maker* Radar needs no set-up: it opens no camera, reads the video that the recorder writes, and starts with the car after its one notice was read, on the welcome page or on its own pages. Without the files the card says so and has a button for them; Radar starts after the answer.
    *Names:* a thing gets an exact name only when that is likely right, else a plain word: Vehicle, Animal, Road sign or Object. While the front picture stands large on the live page and the car drives, thin lines mark the lane where Radar surely sees its paint. No mark and no line never means that the way is clear.
    With "Start with the car" Radar starts by itself, once after each start of the player; a sleep of a minute or more counts as a start. A Radar that the user has stopped stays stopped until a tap or the next start. A Radar
-   whose process was ended while it ran comes back by itself, at most five times in ten minutes.
+   whose process was ended while it ran comes back by itself, at most five times in ten minutes, also when the home screen was ended too and a map or phone app is in front.
    *Reversing:* without a tap Radar opens no camera while the car drives backwards. When another app uses a camera, Radar closes its own at once. It goes on after a tap, or by itself when
    the player has said for 5 seconds that the car does not drive backwards; so a 360 app that always holds a camera does not keep Radar away. On a player that tells nothing about
    reversing it needs the tap. A running Radar goes on while reversing: the owner has tested that before he could switch on "Start with the car".
