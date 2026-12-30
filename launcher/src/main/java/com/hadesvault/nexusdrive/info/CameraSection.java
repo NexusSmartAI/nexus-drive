@@ -16,6 +16,9 @@ import com.hadesvault.nexusdrive.core.Row;
 import com.hadesvault.nexusdrive.core.RowHost;
 import com.hadesvault.nexusdrive.core.SettingsSection;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.radar.core.source.CameraConsent;
+import com.hadesvault.radar.core.source.CameraGuard;
+import com.hadesvault.radar.core.source.CameraRule;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
 import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
 
@@ -101,7 +104,8 @@ final class CameraSection implements SettingsSection {
             values.add(CameraMode.WINDOW);
             labels.add(c.getString(R.string.info_camera_mode_window));
         }
-        if (!maker) {
+        CameraRule rule = CameraGuard.rule(c);
+        if (rule.open() || rule == CameraRule.ASK_OWNER || mode == CameraMode.DIRECT) {
             values.add(CameraMode.DIRECT);
             labels.add(c.getString(R.string.info_camera_mode_direct));
         }
@@ -116,8 +120,32 @@ final class CameraSection implements SettingsSection {
         if (maker) {
             rows.add(Row.info(c.getString(R.string.info_camera_maker), c.getString(R.string.info_camera_maker_note)));
         }
-        if (mode == CameraMode.DIRECT) directRows(host, rows);
+        if (mode != CameraMode.DIRECT) return rows;
+        if (rule.open()) directRows(host, rows);
+        else closedRows(host, rows, rule);
         return rows;
+    }
+
+    /** NexusDrive opens no camera here. Only on an unknown player the owner can change that, after a plain warning. */
+    private void closedRows(RowHost host, List<Row> rows, CameraRule rule) {
+        Context c = host.activity();
+        if (rule != CameraRule.ASK_OWNER) {
+            rows.add(Row.info(c.getString(R.string.info_camera_maker), c.getString(R.string.info_camera_closed_note)));
+            return;
+        }
+        rows.add(Row.info(c.getString(R.string.info_camera_unknown), c.getString(R.string.info_camera_unknown_note)));
+        rows.add(Row.action(c.getString(R.string.info_camera_unknown_yes), c.getString(R.string.info_camera_unknown_back),
+                () -> {
+                    if (!CameraConsent.give(c)) host.message(c.getString(R.string.info_camera_closed));
+                    askCamera(host);
+                    host.refresh();
+                }));
+    }
+
+    /** Only when it is needed: a camera may be opened, and Android has not allowed it yet. */
+    private void askCamera(RowHost host) {
+        Context c = host.activity();
+        if (!CameraGuard.forbidden(c) && !allowed(c)) host.requestPermissions(ASK_CAMERA, Manifest.permission.CAMERA);
     }
 
     private void directRows(RowHost host, List<Row> rows) {
@@ -171,9 +199,7 @@ final class CameraSection implements SettingsSection {
 
     private void modeChanged(RowHost host) {
         forgetTrial(host);
-        if (host.core().settings().get(InfoKeys.CAMERA_MODE) == CameraMode.DIRECT && !allowed(host.activity())) {
-            host.requestPermissions(ASK_CAMERA, Manifest.permission.CAMERA);
-        }
+        if (host.core().settings().get(InfoKeys.CAMERA_MODE) == CameraMode.DIRECT) askCamera(host);
         host.refresh();
     }
 

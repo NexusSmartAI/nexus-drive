@@ -19,7 +19,7 @@ import android.os.Looper;
 import android.view.Surface;
 
 import com.hadesvault.nexusdrive.core.Reversing;
-import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.radar.core.source.CameraGuard;
 
 import java.util.Collections;
 import java.util.List;
@@ -58,8 +58,7 @@ final class CameraPreview {
     private final HandlerThread thread = new HandlerThread("nexusdrive-camera");
     private final Handler handler;
 
-    /** This player has a 360 app of its maker: no camera may be opened beside it. */
-    private final boolean locked;
+    private final Context app;
 
     // Main thread only.
     private boolean told;
@@ -76,7 +75,7 @@ final class CameraPreview {
     private int sensor;
 
     CameraPreview(Context app, String id, SurfaceTexture texture, int viewW, int viewH, Listener listener) {
-        locked = View360.present(app);
+        this.app = app;
         manager = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
         this.id = id;
         this.texture = texture;
@@ -179,7 +178,8 @@ final class CameraPreview {
             return;
         }
         // The card does not come here then. This is the last lock, because the camera service has crashed from it.
-        if (locked) {
+        // Radar's rule is asked at each opening: a maker's 360 app, a crash, or an owner who has not been asked yet.
+        if (CameraGuard.forbidden(app)) {
             end("refused");
             return;
         }

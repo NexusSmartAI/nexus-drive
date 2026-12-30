@@ -32,6 +32,7 @@ import com.hadesvault.nexusdrive.core.Reversing;
 import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.radar.core.source.CameraGuard;
 import com.hadesvault.nexusdrive.core.WidgetState;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
 import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
@@ -195,6 +196,10 @@ final class CameraWidget extends Panel {
     private void startDirect() {
         if (cameraId.isEmpty()) {
             say(WidgetState.Status.NEEDS_SETUP, "no_camera_chosen", R.string.info_camera_choose_id,
+                    R.string.info_set_up, this::openSettings);
+        } else if (CameraGuard.forbidden(core().app())) {
+            // Chosen by an older version, or the owner has taken it back.
+            say(WidgetState.Status.NEEDS_SETUP, "not_allowed_here", R.string.info_camera_closed,
                     R.string.info_set_up, this::openSettings);
         } else if (host.context().checkSelfPermission(Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {

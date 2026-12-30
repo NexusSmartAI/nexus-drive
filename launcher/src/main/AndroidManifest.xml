@@ -14,11 +14,16 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- The video that the 360 app of the player records: Radar reads it instead of opening a camera. Only read. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- The same from Android 13 on. The second one makes Android 14 say honestly when only some videos were picked. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <!-- The built-in Radar, in its own process. The first three also come with the library; they stand here so that this file
          shows all of them. Camera, place and notification are asked for on its pages when Radar is set up or started. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Android 14 and newer: Radar reads only the recorder's video, and the location was refused. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- To watch a part of the screen. Android asks each time. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -72,6 +77,7 @@
         android:icon="@mipmap/core_app"
         android:label="@string/core_app_name"
         android:networkSecurityConfig="@xml/core_network"
+        android:requestLegacyExternalStorage="true"
         android:resizeableActivity="true"
         android:supportsRtl="false"
         android:theme="@style/NexusDrive.Start"
@@ -170,8 +176,12 @@
         <service
             android:name="com.hadesvault.radar.outside.RadarService"
             android:exported="false"
-            android:foregroundServiceType="camera|location|mediaProjection"
-            android:process=":radar" />
+            android:foregroundServiceType="camera|location|mediaProjection|specialUse"
+            android:process=":radar">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Watches the live video of the player's own recorder and warns the driver, without the location" />
+        </service>
         <!-- The home screen binds it for the card. -->
         <service
             android:name="com.hadesvault.radar.outside.PanelService"

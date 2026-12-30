@@ -6,6 +6,7 @@ package com.hadesvault.nexusdrive.home;
 
 import android.Manifest;
 import android.app.Activity;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +18,7 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.radar.RadarNeeds;
 
 import java.util.List;
 
@@ -76,12 +78,14 @@ final class WelcomeView extends LinearLayout {
     private LinearLayout asks(List<String> missing, boolean homeApp) {
         boolean position = missing.contains(Manifest.permission.ACCESS_FINE_LOCATION)
                 || missing.contains(Manifest.permission.ACCESS_COARSE_LOCATION);
-        boolean files = missing.contains(Manifest.permission.READ_EXTERNAL_STORAGE);
+        boolean files = missing.contains(RadarNeeds.FILES);
         boolean near = missing.contains(Manifest.permission.BLUETOOTH_CONNECT);
         boolean any = position || files || near || !homeApp;
         LinearLayout l = column(any ? R.string.home_first_run_asks : R.string.home_first_run_asks_nothing);
         if (position) point(l, R.string.home_first_run_position, R.string.home_first_run_position_text);
-        if (files) point(l, R.string.home_first_run_files, R.string.home_first_run_files_text);
+        // Android calls it like this in its own question.
+        if (files) point(l, Build.VERSION.SDK_INT < 33 ? R.string.home_first_run_files : R.string.home_first_run_videos,
+                Build.VERSION.SDK_INT < 34 ? R.string.home_first_run_files_text : R.string.home_first_run_videos_text);
         if (near) point(l, R.string.home_first_run_near, R.string.home_first_run_near_text);
         if (!homeApp) point(l, R.string.home_first_run_home, R.string.home_first_run_home_text);
         point(l, R.string.home_first_run_rest, R.string.home_first_run_rest_text);

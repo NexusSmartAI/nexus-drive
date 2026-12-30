@@ -71,6 +71,8 @@
     <string name="home_first_run_position">Position</string>
     <string name="home_first_run_position_text">For speed, map and weather. Radar needs your speed too.</string>
     <string name="home_first_run_files">Photos, media and files</string>
+    <string name="home_first_run_videos">Photos and videos</string>
+    <string name="home_first_run_videos_text">For the newest video of your 360 app, which Radar looks at. It is only read, never changed. Choose \"Allow all\": the newest video is never among videos that you pick.</string>
     <string name="home_first_run_files_text">For the newest video of your 360 app, which Radar looks at. It is only read, never changed.</string>
     <string name="home_first_run_near">Devices nearby</string>
     <string name="home_first_run_near_text">For an OBD adapter that is already paired.</string>
