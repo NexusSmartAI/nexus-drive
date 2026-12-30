@@ -17,6 +17,7 @@ import java.util.List;
 public class RadarKeeperTest {
     private final List<String> done = new ArrayList<>();
     private boolean allowed = true;
+    private boolean ours = true;
     private long now = 50_000;
     private long due = -1;
     private Runnable job;
@@ -30,6 +31,11 @@ public class RadarKeeperTest {
         @Override
         public void unbind() {
             done.add("unbind");
+        }
+
+        @Override
+        public boolean ours() {
+            return ours;
         }
 
         @Override
@@ -69,6 +75,20 @@ public class RadarKeeperTest {
     }
 
     /** 30 December: home was made anew, and another app covered it before the card had heard from Radar. */
+    @Test
+    public void besideTheSeparateAppNothingIsStarted() {
+        ours = false;
+        keeper.begin();
+        pass(600_000);
+        assertEquals("only listens, which starts nothing", "[bind]", done.toString());
+        ours = true;
+        keeper.onRuns();
+        ours = false;
+        keeper.onEnded();
+        pass(600_000);
+        assertEquals("it was installed meanwhile", "[bind]", done.toString());
+    }
+
     @Test
     public void aNewHomeProcessAsksOnceWhateverIsInFront() {
         keeper.begin();

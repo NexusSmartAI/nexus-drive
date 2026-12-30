@@ -7,11 +7,9 @@ package com.hadesvault.nexusdrive.info;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.radar.client.RadarContract;
-import com.hadesvault.radar.core.car.Turn;
 import com.hadesvault.radar.core.source.Place;
 
 import org.junit.Test;
@@ -110,20 +108,13 @@ public class BuiltInRadarTest {
         }
     }
 
-    /** For the large picture of the live page: rear while reversing, then the side of the signal, else its own choice. */
+    /** For the large picture of the live page: rear while reversing, else its own choice. */
     @Test
     public void theLivePageFollowsTheCar() {
-        com.hadesvault.nexusdrive.core.Reversing.State[] car = {com.hadesvault.nexusdrive.core.Reversing.State.NO};
-        RadarProcess.Launcher host = new RadarProcess.Launcher(() -> car[0]);
-        assertNull(host.wantedView(Turn.NONE));
-        assertNull("nobody knows the side", host.wantedView(Turn.ON));
-        assertEquals(Place.LEFT, host.wantedView(Turn.LEFT));
-        assertEquals(Place.RIGHT, host.wantedView(Turn.RIGHT));
-        car[0] = com.hadesvault.nexusdrive.core.Reversing.State.YES;
-        assertEquals(Place.REAR, host.wantedView(Turn.NONE));
-        assertEquals(Place.REAR, host.wantedView(Turn.LEFT));
-        car[0] = com.hadesvault.nexusdrive.core.Reversing.State.UNKNOWN;
-        assertEquals(Place.LEFT, host.wantedView(Turn.LEFT));
+        for (com.hadesvault.nexusdrive.core.Reversing.State s : com.hadesvault.nexusdrive.core.Reversing.State.values()) {
+            boolean back = s == com.hadesvault.nexusdrive.core.Reversing.State.YES;
+            assertEquals(back ? Place.REAR : null, new RadarProcess.Launcher(() -> s).wantedView());
+        }
     }
 
     private static Map<String, String> texts(File f) throws Exception {
