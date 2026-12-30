@@ -74,7 +74,6 @@ public class RadarKeeperTest {
         return n;
     }
 
-    /** 30 December: home was made anew, and another app covered it before the card had heard from Radar. */
     @Test
     public void besideTheSeparateAppNothingIsStarted() {
         ours = false;
@@ -89,6 +88,7 @@ public class RadarKeeperTest {
         assertEquals("it was installed meanwhile", "[bind]", done.toString());
     }
 
+    /** So it was once: home was made anew, and another app covered it before the card had heard from Radar. */
     @Test
     public void aNewHomeProcessAsksOnceWhateverIsInFront() {
         keeper.begin();
