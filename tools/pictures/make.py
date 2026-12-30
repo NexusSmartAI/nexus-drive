@@ -107,6 +107,7 @@ def main():
     a.add_argument("--android", type=Path, help="android.jar; else platforms/android-35 below ANDROID_HOME")
     a.add_argument("--jdk", type=Path, default=home and Path(home), help="JDK 17 or newer; else JAVA_HOME or the search path")
     a.add_argument("--browser", help="Edge, Chrome or Chromium")
+    a.add_argument("--recorder", type=Path, help="only the pages for the set-up of another recorder, into this folder")
     o = a.parse_args()
     android = o.android or Path(os.environ.get("ANDROID_HOME", "")) / "platforms/android-35/android.jar"
     if not android.is_file():
@@ -117,8 +118,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nexus-pictures-", ignore_cleanup_errors=True) as t:
         work = Path(t)
         numbers = compile_and_run(o.radar.resolve(), work, tool("java"), tool("javac"), android.resolve())
-        import scenes
-        drawings = scenes.all(DRIVE, o.radar.resolve(), work / "parts", numbers)
+        if o.recorder:
+            from recorder import Recorder
+            targets["recorder"] = o.recorder
+            drawings = {n: ("recorder", svg) for n, svg in Recorder(o.radar.resolve(), work / "parts").all().items()}
+        else:
+            import scenes
+            drawings = scenes.all(DRIVE, o.radar.resolve(), work / "parts", numbers)
         for name, (_, svg) in drawings.items():
             (work / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
         for name, picture in photograph(work, list(drawings), program).items():
