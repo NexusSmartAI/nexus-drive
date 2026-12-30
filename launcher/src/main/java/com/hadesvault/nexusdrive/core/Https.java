@@ -14,14 +14,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
-import java.util.function.LongConsumer;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -42,6 +46,12 @@ public final class Https {
     private static final int LEAST_WINDOW_MS = 60000;
     private static final int MAX_REDIRECTS = 3;
     private static final int BLOCK = 32 * 1024;
+
+    /** During a download the file is made safe each time so much has come. */
+    private static final long SAVE_BYTES = 16L * 1024 * 1024;
+    private static final String NOT_THIS = "If-None-Match";
+    private static final String NOT_SINCE = "If-Modified-Since";
+    private static final String RANGE = "Range";
 
     private static volatile Internet internet;
     private static volatile String agent;
@@ -85,7 +95,7 @@ public final class Https {
     /** Loads a small reply. Fails when it is larger than maxBytes. */
     public static byte[] get(String url, int maxBytes) throws IOException {
         Pace pace = Pace.total(Https::millis, TOTAL_MS);
-        HttpsURLConnection c = open(url, "GET", pace, "", "");
+        HttpsURLConnection c = open(url, "GET", pace, Collections.emptyMap());
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             copy(in, out, maxBytes, null, pace);
@@ -102,7 +112,7 @@ public final class Https {
      */
     public static Page page(String url, int maxBytes, String etag, String modified) throws IOException {
         Pace pace = Pace.total(Https::millis, TOTAL_MS);
-        HttpsURLConnection c = open(url, "GET", pace, etag, modified);
+        HttpsURLConnection c = open(url, "GET", pace, marks(etag, modified));
         boolean done = false;
         try {
             byte[] body = null;
@@ -144,7 +154,7 @@ public final class Https {
 
     /** Size in bytes that the server gives for a file, or -1 when it does not say. */
     public static long size(String url) throws IOException {
-        HttpsURLConnection c = open(url, "HEAD", Pace.total(Https::millis, TOTAL_MS), "", "");
+        HttpsURLConnection c = open(url, "HEAD", Pace.total(Https::millis, TOTAL_MS), Collections.emptyMap());
         try {
             return c.getContentLengthLong();
         } finally {
@@ -152,29 +162,148 @@ public final class Https {
         }
     }
 
-    /**
-     * Loads a file. It is written next to the target and renamed at the end, so the target is never half done.
-     *
-     * @param progress gets the bytes loaded so far, on the calling thread; may be null
-     */
-    public static void download(String url, File target, long maxBytes, LongConsumer progress) throws IOException {
-        File part = new File(target.getPath() + ".part");
-        HttpsURLConnection c = open(url, "GET", Pace.total(Https::millis, TOTAL_MS), "", "");
-        boolean done = false;
+    /** The first bytes of a file and the size of the whole; see beginning(). */
+    public static final class Beginning {
+        public final byte[] body;
+        /** -1 when the server does not say. */
+        public final long size;
+
+        public Beginning(byte[] body, long size) {
+            this.body = body;
+            this.size = size;
+        }
+    }
+
+    /** Loads only the first bytes of a file. */
+    public static Beginning beginning(String url, int bytes) throws IOException {
+        HttpsURLConnection c = open(url, "GET", Pace.total(Https::millis, TOTAL_MS),
+                Collections.singletonMap(RANGE, "bytes=0-" + (bytes - 1)));
+        boolean part = false;
         try {
-            long expected = c.getContentLengthLong();
-            if (expected > maxBytes) throw new IOException("too large");
+            part = c.getResponseCode() == HttpsURLConnection.HTTP_PARTIAL;
+            byte[] out = new byte[bytes];
+            int at = 0;
+            try (InputStream in = c.getInputStream()) {
+                int n;
+                while (at < bytes && (n = in.read(out, at, bytes - at)) > 0) at += n;
+                // To the end, so that the line can be used for the next question.
+                if (part) while (in.read() >= 0) if (++at > 2 * bytes) break;
+                // Closing would read the rest of a whole file.
+                if (!part) c.disconnect();
+            }
+            return new Beginning(Arrays.copyOf(out, Math.min(at, bytes)),
+                    part ? PartMark.totalOf(c.getHeaderField("Content-Range")) : c.getContentLengthLong());
+        } finally {
+            if (!part) c.disconnect();
+        }
+    }
+
+    /** Called after each block of a download, on the thread of the download. It may wait, and it may end it. */
+    public interface Step {
+        /** @param bytes of the whole file so far */
+        void at(long bytes) throws IOException;
+    }
+
+    /**
+     * Loads a file. It is written next to the target and renamed at the end, so the target is never half done. After an
+     * interruption the first part stays (see forget()), and the next call goes on there if the file on the server is
+     * still the same; else it begins again.
+     */
+    public static void download(String url, File target, long maxBytes, Step step) throws IOException {
+        File part = part(target);
+        File markFile = mark(target);
+        PartMark mark = read(markFile);
+        long from = mark == null ? 0 : mark.from(part.length());
+        Map<String, String> ask = new HashMap<>();
+        if (from > 0) {
+            ask.put(RANGE, "bytes=" + from + "-");
+            ask.put("If-Range", mark.version);
+        }
+        boolean keep = false;
+        HttpsURLConnection c = null;
+        try {
+            // Not reached: that says nothing about the part that we have.
+            keep = mark != null;
+            c = open(url, "GET", Pace.total(Https::millis, TOTAL_MS), ask);
+            if (c.getResponseCode() == HttpsURLConnection.HTTP_PARTIAL) {
+                keep = mark != null && mark.continues(c.getHeaderField("Content-Range"), from);
+                if (!keep) throw new IOException("another part");
+            } else {
+                from = 0;
+                long total = c.getContentLengthLong();
+                mark = PartMark.of(c.getHeaderField("Last-Modified"), c.getHeaderField("ETag"), total);
+                markFile.delete();
+                try (FileOutputStream empty = new FileOutputStream(part)) {
+                    empty.getFD().sync();
+                }
+                keep = mark != null;
+                if (keep) write(markFile, mark);
+                if (total > maxBytes) {
+                    keep = false;
+                    throw new IOException("too large");
+                }
+            }
+            long expected = mark == null ? c.getContentLengthLong() : mark.total;
+            try (RandomAccessFile cut = new RandomAccessFile(part, "rw")) {
+                cut.setLength(from);
+            }
+            long before = from;
             long got;
-            try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
-                got = copy(in, out, maxBytes, progress, Pace.atLeast(Https::millis, LEAST_BYTES, LEAST_WINDOW_MS));
+            try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part, true)) {
+                long[] saved = {0};
+                got = before + copy(in, out, maxBytes - before, n -> {
+                    if (n - saved[0] >= SAVE_BYTES) {
+                        saved[0] = n;
+                        out.getFD().sync();
+                    }
+                    if (step != null) step.at(before + n);
+                }, Pace.atLeast(Https::millis, LEAST_BYTES, LEAST_WINDOW_MS));
                 out.getFD().sync();
             }
             if (expected >= 0 && got != expected) throw new IOException("incomplete");
+            keep = false;
             if (!part.renameTo(target)) throw new IOException("cannot rename");
-            done = true;
+        } catch (Refused e) {
+            keep = keep && e.code >= 500;
+            throw e;
         } finally {
-            c.disconnect();
-            if (!done) part.delete();
+            if (c != null) c.disconnect();
+            if (!keep) forget(target);
+        }
+    }
+
+    /** Bytes of an interrupted download that can still be used. */
+    public static long waiting(File target) {
+        return mark(target).isFile() ? part(target).length() : 0;
+    }
+
+    /** Deletes what an interrupted download has left. */
+    public static void forget(File target) {
+        mark(target).delete();
+        part(target).delete();
+    }
+
+    private static File part(File target) {
+        return new File(target.getPath() + ".part");
+    }
+
+    private static File mark(File target) {
+        return new File(target.getPath() + ".mark");
+    }
+
+    private static PartMark read(File file) {
+        if (!file.isFile() || file.length() > 1000) return null;
+        try {
+            return PartMark.parse(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static void write(File file, PartMark mark) throws IOException {
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(mark.text().getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
         }
     }
 
@@ -182,16 +311,24 @@ public final class Https {
         return System.nanoTime() / 1000000L;
     }
 
-    private static HttpsURLConnection open(String first, String method, Pace pace, String etag, String modified)
+    private static Map<String, String> marks(String etag, String modified) {
+        Map<String, String> out = new HashMap<>();
+        if (!etag.isEmpty()) out.put(NOT_THIS, etag);
+        if (!modified.isEmpty()) out.put(NOT_SINCE, modified);
+        return out;
+    }
+
+    /** @param ask further headers of the request; they decide which answers count as good */
+    private static HttpsURLConnection open(String first, String method, Pace pace, Map<String, String> ask)
             throws IOException {
         URL url = check(new URL(first), true);
         for (int i = 0; i <= MAX_REDIRECTS; i++) {
-            HttpsURLConnection c = connect(url, method, pace, etag, modified);
+            HttpsURLConnection c = connect(url, method, pace, ask);
             boolean ok = false;
             try {
                 int code = c.getResponseCode();
-                boolean asked = !etag.isEmpty() || !modified.isEmpty();
-                if (code == 200 || code == 304 && asked) {
+                boolean asked = ask.containsKey(NOT_THIS) || ask.containsKey(NOT_SINCE);
+                if (code == 200 || code == 304 && asked || code == 206 && ask.containsKey(RANGE)) {
                     ok = true;
                     return c;
                 }
@@ -206,7 +343,7 @@ public final class Https {
     }
 
     /** Reaches the server over the best network, or else over the next ones. */
-    private static HttpsURLConnection connect(URL url, String method, Pace pace, String etag, String modified)
+    private static HttpsURLConnection connect(URL url, String method, Pace pace, Map<String, String> ask)
             throws IOException {
         Internet chooser = internet;
         List<Network> ways = chooser == null ? Collections.singletonList(null) : chooser.ways();
@@ -223,8 +360,7 @@ public final class Https {
             c.setRequestProperty("User-Agent", agent());
             // Without this Android unpacks gzip by itself and hides the real length.
             c.setRequestProperty("Accept-Encoding", "identity");
-            if (!etag.isEmpty()) c.setRequestProperty("If-None-Match", etag);
-            if (!modified.isEmpty()) c.setRequestProperty("If-Modified-Since", modified);
+            for (Map.Entry<String, String> h : ask.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
             try {
                 c.getResponseCode();
                 if (way != null) chooser.worked(way);
@@ -269,7 +405,7 @@ public final class Https {
         return url;
     }
 
-    static long copy(InputStream in, OutputStream out, long maxBytes, LongConsumer progress, Pace pace)
+    static long copy(InputStream in, OutputStream out, long maxBytes, Step progress, Pace pace)
             throws IOException {
         byte[] block = new byte[BLOCK];
         long total = 0;
@@ -280,7 +416,7 @@ public final class Https {
             if (total > maxBytes) throw new IOException("too large");
             pace.check(total);
             out.write(block, 0, n);
-            if (progress != null) progress.accept(total);
+            if (progress != null) progress.at(total);
         }
         return total;
     }

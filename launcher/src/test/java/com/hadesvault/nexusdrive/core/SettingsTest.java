@@ -27,7 +27,7 @@ public class SettingsTest {
         store.put("core.theme", "purple");
         assertEquals(5L, (long) settings.get(n));
         assertTrue(settings.get(b));
-        assertEquals(CoreKeys.ThemeMode.AUTO, settings.get(CoreKeys.THEME));
+        assertEquals(CoreKeys.ThemeMode.NIGHT, settings.get(CoreKeys.THEME));
         store.put("t.n", "x");
         assertEquals(5L, (long) settings.get(n));
     }
@@ -39,10 +39,11 @@ public class SettingsTest {
         assertEquals(10L, (long) settings.get(n));
         settings.set(CoreKeys.ACCENT, Palette.Accent.TEAL);
         assertEquals(Palette.Accent.TEAL, settings.get(CoreKeys.ACCENT));
-        settings.set(CoreKeys.CAR_NAME, "My\ncar");
-        assertEquals("Mycar", settings.get(CoreKeys.CAR_NAME));
-        settings.reset(CoreKeys.CAR_NAME);
-        assertEquals("", settings.get(CoreKeys.CAR_NAME));
+        Key<String> name = Key.text("t.name", "", 40);
+        settings.set(name, "My\ncar");
+        assertEquals("Mycar", settings.get(name));
+        settings.reset(name);
+        assertEquals("", settings.get(name));
     }
 
     @Test
@@ -75,10 +76,10 @@ public class SettingsTest {
     @Test
     public void choiceRowReadsAndSaves() {
         Row row = Row.choice("t", "", CoreKeys.THEME, Arrays.asList(CoreKeys.ThemeMode.values()),
-                Arrays.asList("a", "d", "n"));
+                Arrays.asList("dark", "light", "lamps"));
         assertEquals(0, row.chosen(settings));
-        row.choose(settings, 2);
-        assertEquals(CoreKeys.ThemeMode.NIGHT, settings.get(CoreKeys.THEME));
-        assertEquals(2, row.chosen(settings));
+        row.choose(settings, 1);
+        assertEquals(CoreKeys.ThemeMode.DAY, settings.get(CoreKeys.THEME));
+        assertEquals(1, row.chosen(settings));
     }
 }

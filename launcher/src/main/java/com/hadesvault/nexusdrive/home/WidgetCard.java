@@ -7,18 +7,22 @@ package com.hadesvault.nexusdrive.home;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Outline;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.WidgetRunner;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
+import com.hadesvault.nexusdrive.core.WorkCount;
 
 import java.util.function.BiConsumer;
 
@@ -28,11 +32,10 @@ import java.util.function.BiConsumer;
  */
 final class WidgetCard extends FrameLayout {
     final WidgetSpec spec;
-    final boolean large;
     /** Null before the widget is created and after a fault. Managed by WidgetDeck. */
     WidgetRunner runner;
-    /** False while the card is scrolled out of sight. */
-    boolean onScreen = true;
+    /** False until the card has its place, while it is scrolled out of sight, and while it is the hidden page. */
+    boolean onScreen;
     /** Shows the fault message and waits for "Try again". */
     boolean broken;
     /** Faults in a row, the start of the present widget, and the waiting restart; see RestartRules. */
@@ -41,23 +44,34 @@ final class WidgetCard extends FrameLayout {
     Cancel restart = Cancel.NONE;
 
     private final BiConsumer<WidgetCard, Throwable> onFault;
+    private final WorkCount work;
+    /** The picture that has been counted last. */
+    private long counted = -1;
     private Palette palette;
     private boolean faultSent;
 
-    WidgetCard(Context c, Palette p, WidgetSpec spec, boolean large, BiConsumer<WidgetCard, Throwable> onFault) {
+    WidgetCard(Context c, Palette p, WidgetSpec spec, BiConsumer<WidgetCard, Throwable> onFault) {
         super(c);
         this.spec = spec;
-        this.large = large;
         this.onFault = onFault;
+        this.work = Core.get(c).work();
         this.palette = p;
         setClipToOutline(true);
-        setBackground(Ui.area(c, p.surface));
+        int radius = Ui.dp(c, Ui.RADIUS);
+        // Its own, because a card without a background has to be round as well.
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline outline) {
+                outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius);
+            }
+        });
         placeholder();
     }
 
     /** Before the widget is there: only its icon, so that the screen does not jump. */
     void placeholder() {
         removeAllViews();
+        area();
         if (spec.iconRes == 0) return;
         ImageView v = new ImageView(getContext());
         v.setImageResource(spec.iconRes);
@@ -71,12 +85,16 @@ final class WidgetCard extends FrameLayout {
         faultSent = false;
         broken = false;
         removeAllViews();
+        // The map paints the whole card itself; a second area behind it would be work for nothing.
+        if (view.isOpaque()) setBackground(null);
+        else area();
         addView(view, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 
     void failed(Runnable tryAgain) {
         broken = true;
         removeAllViews();
+        area();
         Context c = getContext();
         CharSequence text = c.getString(R.string.home_widget_failed, c.getString(spec.titleRes));
         addView(Ui.message(c, palette, text, c.getString(R.string.home_try_again), tryAgain),
@@ -85,7 +103,11 @@ final class WidgetCard extends FrameLayout {
 
     void palette(Palette p) {
         palette = p;
-        setBackground(Ui.area(getContext(), p.surface));
+        if (getBackground() != null) area();
+    }
+
+    private void area() {
+        setBackground(Ui.area(getContext(), palette.surface));
     }
 
     @Override
@@ -126,6 +148,15 @@ final class WidgetCard extends FrameLayout {
             fault(e);
             return true;
         }
+    }
+
+    /** Several changes before the same picture count once. */
+    @Override
+    public void onDescendantInvalidated(View child, View target) {
+        super.onDescendantInvalidated(child, target);
+        if (counted == getDrawingTime()) return;
+        counted = getDrawingTime();
+        work.card(spec.id);
     }
 
     /** Views cannot be taken away in the middle of drawing, so the answer comes a moment later. */

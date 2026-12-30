@@ -31,6 +31,14 @@ public class CameraTroubleTest {
     }
 
     @Test
+    public void drivingBackwardsIsNoTrouble() {
+        failAgain("error", 0);
+        for (int i = 0; i < 50; i++) assertEquals(CameraRules.REVERSING_MS, failAgain("reversing", 0));
+        assertEquals(1, trouble.tries());
+        assertEquals("reversing", trouble.code());
+    }
+
+    @Test
     public void goingAwayAndBackDoesNotShortenThePause() {
         for (int i = 0; i < 4; i++) failAgain("frozen", 0);
         assertEquals(5 * MINUTE, trouble.left("0", 0, 0));

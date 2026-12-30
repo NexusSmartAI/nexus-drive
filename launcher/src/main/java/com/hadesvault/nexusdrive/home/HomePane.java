@@ -9,30 +9,44 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
 
-import java.util.Collections;
-import java.util.List;
+import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.nexusdrive.home.HomePlan.Place;
 
-/** Puts strip, dock and cards at the places that HomePlan has worked out. */
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/** Puts top bar, dock and cards at the places that HomePlan has worked out, and tells the deck which cards can be seen. */
 final class HomePane extends ViewGroup {
     private final StripView strip;
     private final DockView dock;
     private final ScrollView scroll;
     private final Grid grid;
     private final WidgetDeck deck;
-    private WidgetCard large;
-    private List<WidgetCard> small = Collections.emptyList();
-    /** Shown in place of the cards: safe mode, or no widget chosen. */
+    private final BigPlace big;
+    private Map<Place, List<WidgetCard>> cards = Collections.emptyMap();
+    /** What stands at each place: a card, or the big place with its pages. */
+    private final Map<Place, View> views = new EnumMap<>(Place.class);
+    /** Shown in place of the cards in safe mode. */
     private View notice;
-    private boolean dockRight = true;
+    private boolean dockRight;
+    private boolean window;
     private HomePlan plan;
     private int planWidth = -1;
     private int planHeight = -1;
 
-    HomePane(Context c, StripView strip, DockView dock, WidgetDeck deck) {
+    /** @param turned gets the widget ID of a page that the user has chosen */
+    HomePane(Context c, Palette p, StripView strip, DockView dock, WidgetDeck deck, Consumer<String> turned) {
         super(c);
         this.strip = strip;
         this.dock = dock;
         this.deck = deck;
+        big = new BigPlace(c, p, this::findVisible, turned);
         grid = new Grid(c);
         scroll = new ScrollView(c);
         scroll.setVerticalScrollBarEnabled(false);
@@ -44,20 +58,29 @@ final class HomePane extends ViewGroup {
         addView(dock);
     }
 
-    /** Takes over the cards of the deck. Cards that are already here are not touched. */
-    void arrange(boolean dockRight, View newNotice) {
+    /**
+     * Takes over the cards of the deck. Cards that are already here are not touched, and without a change there is no
+     * new layout.
+     *
+     * @param window whether the camera card should have room for the window of the 360 app
+     */
+    void arrange(boolean dockRight, boolean window, View newNotice) {
+        Map<Place, List<WidgetCard>> now = deck.cards();
+        if (plan != null && now.equals(cards) && dockRight == this.dockRight && window == this.window
+                && notice == null && newNotice == null) return;
         this.dockRight = dockRight;
-        if (large != deck.large()) {
-            if (large != null) removeView(large);
-            large = deck.large();
-            if (large != null) addView(large);
+        this.window = window;
+        cards = now;
+        views.clear();
+        big.cards(cards.getOrDefault(Place.BIG, Collections.emptyList()));
+        for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
+            views.put(e.getKey(), e.getKey() == Place.BIG ? big : e.getValue().get(0));
         }
-        small = deck.small();
         for (int i = grid.getChildCount() - 1; i >= 0; i--) {
-            if (!small.contains(grid.getChildAt(i))) grid.removeViewAt(i);
+            if (!views.containsValue(grid.getChildAt(i))) grid.removeViewAt(i);
         }
-        for (WidgetCard c : small) {
-            if (c.getParent() == null) grid.addView(c);
+        for (View v : views.values()) {
+            if (v.getParent() == null) grid.addView(v);
         }
         if (notice != null) removeView(notice);
         notice = newNotice;
@@ -65,6 +88,20 @@ final class HomePane extends ViewGroup {
         plan = null;
         grid.requestLayout();
         requestLayout();
+    }
+
+    void palette(Palette p) {
+        big.palette(p);
+    }
+
+    /** Shows a page of the big place at once, by its widget ID; an unknown one means the first. */
+    void page(String id) {
+        big.page(id);
+    }
+
+    /** The camera card has room for the window of the 360 app now. */
+    boolean windowFits() {
+        return plan != null && plan.windowFits;
     }
 
     void toTop() {
@@ -77,8 +114,10 @@ final class HomePane extends ViewGroup {
         int h = MeasureSpec.getSize(heightSpec);
         setMeasuredDimension(w, h);
         if (plan == null || w != planWidth || h != planHeight) {
-            plan = HomePlan.of(w, h, getResources().getDisplayMetrics().density, small.size(), large != null,
-                    dockRight);
+            Set<Place> shown = EnumSet.noneOf(Place.class);
+            shown.addAll(cards.keySet());
+            plan = HomePlan.of(w, h, getResources().getDisplayMetrics().density, shown, dockRight,
+                    window ? View360.WINDOW_WIDTH : 0, window ? View360.WINDOW_HEIGHT : 0);
             planWidth = w;
             planHeight = h;
             dock.vertical(plan.landscape);
@@ -87,19 +126,15 @@ final class HomePane extends ViewGroup {
         }
         size(strip, plan.strip);
         size(dock, plan.dock);
-        if (large != null) size(large, plan.large);
-        if (notice != null) size(notice, plan.content);
-        scroll.setVisibility(plan.side == null ? GONE : VISIBLE);
-        if (plan.side != null) size(scroll, plan.side);
+        scroll.setVisibility(notice == null ? VISIBLE : GONE);
+        size(notice == null ? scroll : notice, plan.content);
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         put(strip, plan.strip);
         put(dock, plan.dock);
-        if (large != null) put(large, plan.large);
-        if (notice != null) put(notice, plan.content);
-        if (plan.side != null) put(scroll, plan.side);
+        put(notice == null ? scroll : notice, plan.content);
         // Not now: showing a widget may ask for another layout.
         post(this::findVisible);
     }
@@ -110,9 +145,10 @@ final class HomePane extends ViewGroup {
     }
 
     private void findVisible() {
-        if (plan == null || plan.side == null || plan.small.length != small.size()) return;
-        for (int i = 0; i < small.size(); i++) {
-            deck.onScreen(small.get(i), plan.onScreen(i, scroll.getScrollY()));
+        if (plan == null) return;
+        for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
+            boolean seen = plan.onScreen(e.getKey(), scroll.getScrollY());
+            for (WidgetCard c : e.getValue()) deck.onScreen(c, seen && (e.getKey() != Place.BIG || big.rests(c)));
         }
     }
 
@@ -125,7 +161,7 @@ final class HomePane extends ViewGroup {
         v.layout(b.left, b.top, b.right(), b.bottom());
     }
 
-    /** The small cards. */
+    /** The cards. It scrolls only on a screen that is too small for all of them. */
     private final class Grid extends ViewGroup {
         Grid(Context c) {
             super(c);
@@ -134,12 +170,23 @@ final class HomePane extends ViewGroup {
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             setMeasuredDimension(MeasureSpec.getSize(widthSpec), plan.gridHeight);
-            for (int i = 0; i < small.size(); i++) size(small.get(i), plan.small[i]);
+            for (Map.Entry<Place, View> e : views.entrySet()) {
+                HomePlan.Box b = plan.box(e.getKey());
+                if (b != null) size(e.getValue(), b);
+            }
         }
 
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            for (int i = 0; i < small.size(); i++) put(small.get(i), plan.small[i]);
+            for (Map.Entry<Place, View> e : views.entrySet()) {
+                HomePlan.Box box = plan.box(e.getKey());
+                if (box != null) put(e.getValue(), box);
+            }
+        }
+
+        @Override
+        public boolean shouldDelayChildPressedState() {
+            return false;
         }
     }
 }

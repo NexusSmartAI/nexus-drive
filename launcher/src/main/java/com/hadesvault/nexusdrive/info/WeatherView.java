@@ -40,10 +40,15 @@ final class WeatherView extends View {
     }
 
     private static final int MAX_HOURS = 8;
+    /** In a lower card the present weather needs the room more; there name and age share one line. */
+    private static final int CREDIT_LINE_FROM_DP = 120;
 
     private final Palette palette;
     private final TextPaint big = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    /** As small, but a little narrower when the words need it. */
+    private final TextPaint skyText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint footerText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint centred = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final float pad;
     private final float line;
@@ -92,6 +97,10 @@ final class WeatherView extends View {
         big.setColor(p.text);
         small.setTextSize(Ui.sp(c, Ui.TEXT_MIN));
         small.setColor(p.textDim);
+        skyText.setTextSize(Ui.sp(c, Ui.TEXT_MIN));
+        skyText.setColor(p.textDim);
+        footerText.setTextSize(Ui.sp(c, Ui.TEXT_MIN));
+        footerText.setColor(p.textDim);
         centred.setTextSize(Ui.sp(c, Ui.TEXT_MIN));
         centred.setTextAlign(Paint.Align.CENTER);
         line = small.getFontSpacing();
@@ -155,14 +164,18 @@ final class WeatherView extends View {
         footerY = h - pad * 0.7f - small.descent();
         float bottom = h - pad * 0.7f - line;
         shownCredit = "";
+        footerText.setTextScaleX(1);
         if (small.measureText(footerLong) <= inner) {
             shownFooter = footerLong;
-        } else if (small.measureText(credit) <= inner && bottom - line - pad >= Ui.dp(c, 84)) {
+        } else if (small.measureText(credit) <= inner && bottom - line - pad >= Ui.dp(c, CREDIT_LINE_FROM_DP)) {
             shownCredit = credit;
             shownFooter = age;
             bottom -= line;
         } else {
-            shownFooter = cut(footerShort, inner);
+            // The age stands at the end, so narrower letters come before cutting.
+            float wide = small.measureText(footerShort);
+            if (wide > inner) footerText.setTextScaleX(Math.max(0.75f, inner / wide));
+            shownFooter = TextUtils.ellipsize(footerShort, footerText, inner, TextUtils.TruncateAt.END).toString();
         }
 
         // The hours get their place only when the present weather keeps at least 84 dp.
@@ -190,10 +203,17 @@ final class WeatherView extends View {
         float top = pad * 0.5f;
         float head = Math.max(line, Math.min(room - top, Ui.dp(c, 220)));
         top += Math.max(0, (room - top - head) / 2);
-        float figure = Math.max(Ui.sp(c, 28), Math.min((head - line) / 1.0f, inner * 0.22f));
+        float figure = Math.max(Ui.sp(c, 28), Math.min((head - line) / 1.0f, inner * 0.24f));
         big.setTextSize(figure);
         float block = figure * 0.78f + line;
         float iconSize = Math.min(Math.min(head, block * 1.1f), inner * 0.3f);
+        // In a narrow card the words come before the size of the picture.
+        skyText.setTextScaleX(1);
+        float words = Math.max(big.measureText(temperature), skyText.measureText(sky));
+        float lacking = words - (inner - iconSize - pad);
+        if (lacking > 0) iconSize = Math.max(Math.min(iconSize, Ui.dp(c, 30)), iconSize - lacking);
+        float skyRoom = inner - iconSize - pad;
+        if (words > skyRoom) skyText.setTextScaleX(Math.max(0.8f, skyRoom / words));
         nowIcon = icon(icon, old ? palette.textDim : palette.accent, pad, top + (head - iconSize) / 2, iconSize);
         textX = pad + iconSize + pad;
         temperatureY = top + (head - block) / 2 + figure * 0.74f;
@@ -210,7 +230,7 @@ final class WeatherView extends View {
             for (int i = 0; i < shownDetails; i++) shownDetail[i] = cut(details[i], detailRoom);
             detailY = top + (head - shownDetails * line) / 2 - small.ascent();
         }
-        shownSky = cut(sky, textRight - textX);
+        shownSky = TextUtils.ellipsize(sky, skyText, textRight - textX, TextUtils.TruncateAt.END).toString();
     }
 
     private String cut(String s, float width) {
@@ -230,7 +250,7 @@ final class WeatherView extends View {
     protected void onDraw(Canvas canvas) {
         if (nowIcon != null) nowIcon.draw(canvas);
         canvas.drawText(temperature, textX, temperatureY, big);
-        canvas.drawText(shownSky, textX, skyY, small);
+        canvas.drawText(shownSky, textX, skyY, skyText);
         for (int i = 0; i < shownDetails; i++) canvas.drawText(shownDetail[i], detailX, detailY + i * line, small);
         for (int i = 0; i < shownHours; i++) {
             float x = pad + hourStep * (i + 0.5f);
@@ -246,6 +266,6 @@ final class WeatherView extends View {
             }
         }
         if (!shownCredit.isEmpty()) canvas.drawText(shownCredit, pad, footerY - line, small);
-        canvas.drawText(shownFooter, pad, footerY, small);
+        canvas.drawText(shownFooter, pad, footerY, footerText);
     }
 }

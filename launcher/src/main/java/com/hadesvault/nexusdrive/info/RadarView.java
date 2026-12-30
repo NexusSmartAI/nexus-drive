@@ -6,31 +6,35 @@ package com.hadesvault.nexusdrive.info;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.view.Gravity;
 import android.view.SurfaceView;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import com.hadesvault.nexusdrive.R;
+import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Palette;
-import com.hadesvault.nexusdrive.core.Ui;
+import com.hadesvault.radar.client.RadarContract;
 import com.hadesvault.radar.client.RadarPanel;
 
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
- * The place where NexusRadar draws. From back to front: a sentence for the time when the helper hides the picture, the
- * picture, and a cover with the sentence of the present state. Nothing lies over a picture that Radar draws.
+ * The place where the built-in Radar draws, from its own process. From back to front: a sentence for the time when the
+ * helper hides the picture, the picture, and a cover with the sentence of the present state. Nothing lies over a picture that Radar draws.
  */
 @SuppressLint("ViewConstructor")
 final class RadarView extends FrameLayout implements RadarPanel.Listener {
-    private final Palette palette;
     private final IntConsumer onState;
     private final Consumer<RadarSign> onTap;
     private RadarSign shown = RadarSign.CONNECTING;
+    private int state = RadarPanel.STATE_CONNECTING;
+    /** A SET_UP_ value of RadarContract. */
+    private int setUp = RadarContract.SET_UP_DONE;
     private final RadarPanel panel;
+    /** Seen only while the helper hides the picture. */
+    private final View behind;
+    private Cancel ownCamera = Cancel.NONE;
     /** Null while the picture is free. */
     private View cover;
 
@@ -40,16 +44,15 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
      */
     RadarView(Context c, Palette palette, IntConsumer onState, Consumer<RadarSign> onTap) {
         super(c);
-        this.palette = palette;
         this.onState = onState;
         this.onTap = onTap;
-        TextView behind = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-        behind.setText(R.string.info_radar_no_picture);
-        behind.setGravity(Gravity.CENTER);
+        behind = new RadarCover(c, c.getString(R.string.info_radar_no_picture), null, null);
         addView(behind, full());
         SurfaceView picture = new SurfaceView(c);
         addView(picture, full());
-        panel = new RadarPanel(c, picture, this);
+        // The panel service of this app, not the one of the separate app NexusRadar.
+        panel = new RadarPanel(c, picture, this, c.getPackageName());
+        panel.night(palette.night);
         setOnClickListener(v -> onTap.accept(shown));
         show(RadarSign.CONNECTING);
     }
@@ -57,17 +60,37 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
     /** @param cover what stands over the picture until Radar answers */
     void begin(RadarSign cover) {
         show(cover);
+        ownCamera.cancel();
+        ownCamera = OwnCamera.listen(panel::ownCamera);
         panel.start();
     }
 
     /** Radar stops drawing, the connection ends and Android takes the surface back. */
     void end() {
+        ownCamera.cancel();
+        ownCamera = Cancel.NONE;
         panel.stop();
+        // The picture is gone. When the page of Radar slides in again, a sentence stands there and not an empty place.
+        if (shown.link == RadarSign.Link.PICTURE) show(RadarSign.CONNECTING);
     }
 
-    /** @param answer whether Radar starts; false also when its owner has not allowed it */
-    void startRadar(Consumer<Boolean> answer) {
-        panel.startRadar(answer);
+    /** Without a tap: Radar decides whether its owner wants that, and allows it once in each start of the player. */
+    void startWithCar() {
+        panel.startRadar(started -> { });
+    }
+
+    /** After a tap. @param answer false when only the pages of Radar can go on */
+    void startNow(Consumer<Boolean> answer) {
+        panel.startNow(answer);
+    }
+
+    RadarSign shown() {
+        return shown;
+    }
+
+    /** A SET_UP_ value of RadarContract. */
+    int setUp() {
+        return setUp;
     }
 
     /** For a sign that keeps the connection. */
@@ -76,18 +99,28 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
         cover = null;
         shown = sign;
         boolean free = sign.link == RadarSign.Link.PICTURE;
+        // Never two sentences, and no work for the one that is covered.
+        behind.setVisibility(free ? VISIBLE : INVISIBLE);
         setContentDescription(free ? getContext().getString(R.string.info_radar_open) : null);
         if (free) return;
         Context c = getContext();
-        cover = Ui.message(c, palette, c.getString(sign.text), sign.button == 0 ? null : c.getString(sign.button),
+        cover = new RadarCover(c, c.getString(sign.text), sign.button == 0 ? null : c.getString(sign.button),
                 () -> onTap.accept(sign));
-        cover.setBackgroundColor(palette.surface);
         addView(cover, full());
     }
 
     @Override
     public void onState(int state) {
+        this.state = state;
         onState.accept(state);
+    }
+
+    /** Comes before the state; later only when it has changed. */
+    @Override
+    public void onSetUp(int setUp) {
+        if (setUp == this.setUp) return;
+        this.setUp = setUp;
+        if (state == RadarContract.STATE_STOPPED) onState.accept(state);
     }
 
     /** Radar draws the alert, and whether it recognises anything, into its picture. */

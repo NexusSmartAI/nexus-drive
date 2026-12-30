@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Words on the pages of the built-in Radar that are different here than in the separate app NexusRadar. Each one replaces the text
+with the same name in radar-host (tested: BuiltInRadarTest). All other words come from there.
+-->
+<resources>
+    <string name="notice_text">Radar is made to help you notice things near the car. It is only an aid. It can miss things, react late or be wrong, and it never tells you that the way is clear. Always look around yourself. Do not set it up while driving.</string>
+    <string name="notice_privacy">Pictures are used only on this player, and only while Radar runs or you set up a camera. Nothing is recorded, saved or sent. NexusDrive uses the internet only for the weather and the map.</string>
+    <string name="notice_recorder">Radar reads the newest video of your player\'s own recorder, from its USB stick or from the player itself, only on this player and only while Radar runs. It opens no camera, and it writes, copies and sends nothing of the video. The recorder must be switched on, with its stick in if it needs one. NexusDrive uses the internet only for the weather and the map.</string>
+    <string name="reverse_warning">Test the reversing camera of your car. Radar may use the same camera. If the reversing picture is late or missing while Radar runs, remove that camera here or do not use Radar.</string>
+    <string name="set_start_text">Starts Radar once after each start of the player. While another app uses a camera, it waits; on some players until you tap \"Try again\" in Radar. Not for a part of the screen, because Android asks each time.</string>
+    <string name="log_text">Only alerts that came while a page of Radar was open. The list is not saved.</string>
+    <string name="state_detection_off">Detection is off: it ended Radar last time</string>
+    <string name="reason_ended_the_app">it ended Radar last time. Tap \"Try again\" on the live page</string>
+    <string name="about_title">About Radar</string>
+</resources>

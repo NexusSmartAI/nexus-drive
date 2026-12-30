@@ -36,6 +36,7 @@ final class Sheet {
     private final LinearLayout body;
     private final ScrollView scroll;
     private LinearLayout buttons;
+    private Runnable gone = () -> { };
 
     Sheet(Activity activity, Palette p, CharSequence title) {
         this.activity = activity;
@@ -123,11 +124,20 @@ final class Sheet {
         return this;
     }
 
+    /** Runs when the sheet has closed, however that came. */
+    Sheet gone(Runnable r) {
+        gone = r;
+        return this;
+    }
+
     void show() {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         dialog.setContentView(frame);
         dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnDismissListener(d -> OPEN.remove(this));
+        dialog.setOnDismissListener(d -> {
+            OPEN.remove(this);
+            gone.run();
+        });
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0));

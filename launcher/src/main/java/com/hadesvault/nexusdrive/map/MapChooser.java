@@ -20,6 +20,7 @@ import java.util.List;
 /** The part of the map settings where the user looks for a region on the map server. Main thread only. */
 final class MapChooser {
     private final Runnable changed;
+    private final AutoMap auto;
     private Cancel job = Cancel.NONE;
     private boolean open;
     private boolean loading;
@@ -28,7 +29,8 @@ final class MapChooser {
     /** The file whose size is being asked for, or null. */
     private String asking;
 
-    MapChooser(Runnable changed) {
+    MapChooser(AutoMap auto, Runnable changed) {
+        this.auto = auto;
         this.changed = changed;
     }
 
@@ -75,7 +77,7 @@ final class MapChooser {
         host.message(text);
     }
 
-    List<Row> rows(RowHost host, MapStore store) {
+    List<Row> rows(RowHost host) {
         Context c = host.activity();
         List<Row> rows = new ArrayList<>();
         rows.add(Row.info(folder.isEmpty() ? c.getString(R.string.map_download) : MapCatalog.title(folder),
@@ -96,13 +98,13 @@ final class MapChooser {
                     : isFolder ? c.getString(R.string.map_list_folder) : "";
             rows.add(Row.action(MapCatalog.title(name), about, () -> {
                 if (isFolder) load(host, path);
-                else askSize(host, store, path);
+                else askSize(host, path);
             }).enabled(asking == null));
         }
         return rows;
     }
 
-    private void askSize(RowHost host, MapStore store, String path) {
+    private void askSize(RowHost host, String path) {
         Context c = host.activity();
         job.cancel();
         asking = path;
@@ -117,7 +119,7 @@ final class MapChooser {
                     c.getString(R.string.map_download_question, TransferRules.megabytes(size)),
                     c.getString(R.string.map_download_yes), () -> {
                         close();
-                        store.transfer.download(path, size);
+                        auto.byHand(path, size);
                     });
         }, e -> {
             asking = null;

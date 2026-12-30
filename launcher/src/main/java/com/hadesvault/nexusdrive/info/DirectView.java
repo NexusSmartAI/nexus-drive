@@ -78,10 +78,12 @@ final class DirectView extends FrameLayout implements TextureView.SurfaceTexture
         watch.cancel();
         cover.setVisibility(VISIBLE);
         if (preview != null) preview.close(false);
+        OwnCamera.use(null);
     }
 
     private void open(SurfaceTexture texture) {
         running = false;
+        OwnCamera.use(cameraId);
         preview = new CameraPreview(getContext().getApplicationContext(), cameraId, texture,
                 Math.max(1, picture.getWidth()), Math.max(1, picture.getHeight()), new CameraPreview.Listener() {
             @Override
@@ -148,6 +150,7 @@ final class DirectView extends FrameLayout implements TextureView.SurfaceTexture
         // The camera may still write into it: the preview releases it after the camera.
         preview.close(true);
         preview = null;
+        OwnCamera.use(null);
         return false;
     }
 

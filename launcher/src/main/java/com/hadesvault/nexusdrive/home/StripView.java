@@ -10,83 +10,96 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
-import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.StatusBoard;
 import com.hadesvault.nexusdrive.core.Ui;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
+import java.util.TimeZone;
 
-/** Top line of the home screen: clock, date, car name, connection icons, and the minute scale. */
-final class StripView extends View {
+/**
+ * The top bar of the home screen: date and time at the left, the icons of the connections at the right.
+ * Every character has its own cell, so nothing moves. The two figures of the seconds are a small view of their own: each
+ * second only they are drawn again, without a layout and without new memory; the rest waits for a new minute or state.
+ */
+final class StripView extends ViewGroup {
+    static final float CLOCK_SP = 32;
+    static final int ICON_DP = 28;
+    static final int ICON_GAP_DP = 14;
     private static final int GPS = 0;
     private static final int OBD = 1;
     private static final int NET = 2;
     private static final int BLUETOOTH = 3;
     private static final int EXTRA = 4;
-    private static final int ICONS = 5;
+    static final int ICONS = 5;
+    /** The seconds begin here in the text. */
+    private static final int SECONDS = ClockText.LENGTH - 2;
 
     private final TextPaint clockPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final float[] marks = new float[MinuteScale.MARKS * 4];
+    private final ClockText clock = new ClockText();
+    /** Middle of the cell of each character. */
+    private final float[] cells = new float[ClockText.LENGTH];
     /** Icons that are on now, else null. Order: GPS, OBD, network, Bluetooth, extra. */
     private final Drawable[] icons = new Drawable[ICONS];
     private final StatusBoard.Level[] levels = new StatusBoard.Level[ICONS];
     private final String[] spoken = new String[ICONS];
     private final int iconSize;
+    private final int iconGap;
+
+    /** The picture that each icon was made from, 0 for none. */
+    private final int[] made = new int[ICONS];
+    private final Seconds seconds;
 
     private Palette palette;
-    private String clock = "";
-    private String date = "";
-    private String name = "";
-    private CharSequence shownDate = "";
-    private CharSequence shownName = "";
-    private float dateX;
-    private float nameX;
     private float baseline;
-    private int minute;
+
+    private final class Seconds extends View {
+        Seconds(Context c) {
+            super(c);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            clockPaint.setColor(palette.text);
+            for (int i = SECONDS; i < cells.length; i++) {
+                canvas.drawText(clock.text, i, 1, cells[i] - getLeft(), baseline, clockPaint);
+            }
+        }
+    }
 
     StripView(Context c, Palette p) {
         super(c);
-        iconSize = Ui.dp(c, 26);
+        iconSize = Ui.dp(c, ICON_DP);
+        iconGap = Ui.dp(c, ICON_GAP_DP);
         clockPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        clockPaint.setFontFeatureSettings("tnum");
-        linePaint.setStrokeWidth(Math.max(1, Ui.dp(c, 1.5f)));
+        clockPaint.setTextAlign(Paint.Align.CENTER);
+        clock.set(System.currentTimeMillis(), TimeZone.getDefault());
+        seconds = new Seconds(c);
+        addView(seconds);
+        setWillNotDraw(false);
         palette(p);
-        tick();
     }
 
     void palette(Palette p) {
         palette = p;
-        clockPaint.setColor(p.text);
-        textPaint.setColor(p.textDim);
         for (int i = 0; i < icons.length; i++) tint(i);
         invalidate();
+        seconds.invalidate();
     }
 
-    void name(String text) {
-        if (name.equals(text)) return;
-        name = text;
-        arrange();
-    }
-
-    /** Reads the clock again. */
-    void tick() {
-        Calendar now = Calendar.getInstance();
-        Date d = now.getTime();
-        boolean is24 = android.text.format.DateFormat.is24HourFormat(getContext());
-        clock = new SimpleDateFormat(is24 ? "HH:mm" : "h:mm a", Locale.ENGLISH).format(d);
-        date = new SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(d);
-        minute = now.get(Calendar.MINUTE);
-        arrange();
+    /** Reads the clock again. @return true when a new minute has begun */
+    boolean tick(long utcMillis) {
+        boolean minute = clock.set(utcMillis, TimeZone.getDefault());
+        if (minute) {
+            speak();
+            invalidate();
+        }
+        seconds.invalidate();
+        return minute;
     }
 
     void status(StatusBoard board, Connections connections) {
@@ -104,7 +117,9 @@ final class StripView extends View {
                 c.getString(R.string.home_status_bluetooth));
         StatusBoard.Extra extra = board.extra();
         icon(EXTRA, extra.iconRes, extra.level, extra.words);
-        arrange();
+        placeIcons();
+        speak();
+        invalidate();
     }
 
     private static StatusBoard.Level on(boolean on) {
@@ -127,7 +142,9 @@ final class StripView extends View {
     private void icon(int at, int res, StatusBoard.Level level, String words) {
         levels[at] = level;
         spoken[at] = words;
-        icons[at] = level == StatusBoard.Level.OFF ? null : getContext().getDrawable(res).mutate();
+        int wanted = level == StatusBoard.Level.OFF ? 0 : res;
+        if (made[at] != wanted) icons[at] = wanted == 0 ? null : getContext().getDrawable(wanted).mutate();
+        made[at] = wanted;
         tint(at);
     }
 
@@ -139,69 +156,77 @@ final class StripView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        arrange();
+        // Room for all icons, so that the clock keeps its size when one comes or goes.
+        float room = Math.max(1, w - ICONS * (iconSize + iconGap));
+        float size = Math.min(Ui.sp(getContext(), CLOCK_SP), h * 0.7f);
+        clockPaint.setTextSize(size);
+        float wide = cells();
+        if (wide > room) {
+            clockPaint.setTextSize(size * room / wide);
+            cells();
+        }
+        baseline = h / 2f + clockPaint.getTextSize() * 0.36f;
+        placeIcons();
+        placeSeconds();
     }
 
-    /** All text and places are worked out here, so that drawing only draws. */
-    private void arrange() {
-        int w = getWidth();
-        int h = getHeight();
-        if (w == 0 || h == 0) return;
-        Context c = getContext();
-        int gap = Ui.dp(c, 16);
-        float tall = Ui.dp(c, 8);
-        float text = h - tall - Ui.dp(c, 4);
-        clockPaint.setTextSize(Math.min(Ui.sp(c, 40), text * 0.92f));
-        textPaint.setTextSize(Math.min(Ui.sp(c, 20), text * 0.6f));
-        baseline = (text + clockPaint.getTextSize() * 0.72f) / 2;
-        MinuteScale.lines(marks, w, h, Ui.dp(c, 4), tall, linePaint.getStrokeWidth());
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        placeSeconds();
+    }
 
-        float right = w;
+    /** Over the cells of its two figures. */
+    private void placeSeconds() {
+        float half = (cells[SECONDS + 1] - cells[SECONDS]) / 2;
+        seconds.layout((int) Math.floor(cells[SECONDS] - half), 0, (int) Math.ceil(cells[SECONDS + 1] + half), getHeight());
+    }
+
+    /** All digits get the width of the widest one. @return the width of the whole text */
+    private float cells() {
+        float digit = 0;
+        for (char c = '0'; c <= '9'; c++) digit = Math.max(digit, clockPaint.measureText(String.valueOf(c)));
+        float x = 0;
+        for (int i = 0; i < cells.length; i++) {
+            char c = clock.text[i];
+            float width = c >= '0' && c <= '9' ? digit : c == ' ' ? digit * 0.8f : clockPaint.measureText(String.valueOf(c));
+            cells[i] = x + width / 2;
+            x += width;
+        }
+        return x;
+    }
+
+    /** From the right edge. */
+    private void placeIcons() {
+        int right = getWidth();
+        int y = (getHeight() - iconSize) / 2;
         for (int i = icons.length - 1; i >= 0; i--) {
             if (icons[i] == null) continue;
-            int x = Math.round(right) - iconSize;
-            int y = Math.round((text - iconSize) / 2);
-            icons[i].setBounds(x, y, x + iconSize, y + iconSize);
-            right = x - gap * 0.75f;
+            icons[i].setBounds(right - iconSize, y, right, y + iconSize);
+            right -= iconSize + iconGap;
         }
-        dateX = clockPaint.measureText(clock) + gap;
-        shownDate = fit(date, right - dateX);
-        float dateEnd = dateX + textPaint.measureText(shownDate, 0, shownDate.length()) + gap * 1.5f;
-        shownName = fit(name, right - dateEnd);
-        nameX = right - textPaint.measureText(shownName, 0, shownName.length());
+    }
 
-        StringBuilder words = new StringBuilder(clock).append(", ").append(date);
+    private void speak() {
+        StringBuilder words = new StringBuilder(clock.spoken());
         for (int i = 0; i < spoken.length; i++) {
             if (icons[i] != null) words.append(", ").append(spoken[i]);
         }
         setContentDescription(words);
-        invalidate();
-    }
-
-    /** Leaves the text out when only a few letters of it would fit. */
-    private CharSequence fit(String text, float room) {
-        if (room < textPaint.getTextSize() * 3) return "";
-        return TextUtils.ellipsize(text, textPaint, room, TextUtils.TruncateAt.END);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawText(clock, 0, baseline, clockPaint);
-        canvas.drawText(shownDate, 0, shownDate.length(), dateX, baseline, textPaint);
-        canvas.drawText(shownName, 0, shownName.length(), nameX, baseline, textPaint);
+        for (int i = 0; i < SECONDS; i++) {
+            clockPaint.setColor(i < ClockText.TIME ? palette.textDim : palette.text);
+            canvas.drawText(clock.text, i, 1, cells[i], baseline, clockPaint);
+        }
         for (int i = 0; i < icons.length; i++) {
             Drawable d = icons[i];
             if (d == null) continue;
             d.draw(canvas);
             // Shape as well as colour tells the state: a ring means waiting, a filled dot means a fault.
-            if (levels[i] == StatusBoard.Level.WAITING
-                    || levels[i] == StatusBoard.Level.ERROR) dot(canvas, d, levels[i]);
+            if (levels[i] == StatusBoard.Level.WAITING || levels[i] == StatusBoard.Level.ERROR) dot(canvas, d, levels[i]);
         }
-        int lit = MinuteScale.lit(minute) * 4;
-        linePaint.setColor(palette.line);
-        canvas.drawLines(marks, lit, marks.length - lit, linePaint);
-        linePaint.setColor(palette.accent);
-        canvas.drawLines(marks, 0, lit, linePaint);
     }
 
     private void dot(Canvas canvas, Drawable d, StatusBoard.Level level) {

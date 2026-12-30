@@ -4,23 +4,38 @@
  */
 package com.hadesvault.nexusdrive.home;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 /**
  * Works out where everything on the home screen goes, for any screen size. Free of Android types.
- * Landscape: the dock is a rail on the driver's side, the large card stands beside a grid of small ones.
- * Portrait: the dock lies at the bottom, the large card is above the grid.
- * When the small cards would get smaller than the normal least size, they may get compact; when even that is too much,
- * the grid scrolls instead.
+ * Landscape: the menu is a rail over the whole height; beside it the top bar, a low row with weather, speed and car data,
+ * and a high row with the big place, the phone app and the camera. Weather and speed together are as wide as the big place,
+ * and car data is as wide as phone and camera, so that the gaps of both rows are in line.
+ * Portrait and very small screens: the same order in four rows, which scroll when they do not fit.
+ * A place that is switched off leaves its room to its neighbours.
  */
 final class HomePlan {
-    static final int MIN_CARD_WIDTH = 200;
-    static final int MIN_CARD_HEIGHT = 120;
-    /** Compact cards: three touch targets wide; one touch target and one line of text high. */
-    static final int COMPACT_CARD_WIDTH = 192;
-    static final int COMPACT_CARD_HEIGHT = 92;
-    /** The least that still holds a value or one short sentence. Used only when the cards would not all be visible. */
-    static final int TIGHT_CARD_WIDTH = 160;
-    static final int TIGHT_CARD_HEIGHT = 84;
-    private static final double CARD_SHAPE = 1.5;
+    /** The fixed places, in reading order. BIG holds Radar and map as two pages, so it is always there. */
+    enum Place { WEATHER, SPEED, OBD, BIG, PHONE, CAMERA }
+
+    /** The least size of a card, in dp, that still holds a value, or a sentence of three lines and its action. */
+    static final int LEAST_WIDTH = 144;
+    static final int LEAST_HEIGHT = 100;
+    /** The big place has the names of its pages above the card. */
+    static final int NAMES_HEIGHT = 64;
+    static final int LEAST_BIG_HEIGHT = LEAST_HEIGHT + NAMES_HEIGHT;
+    /** The high row is so many times higher than the low one. */
+    private static final double ROWS = 3.3;
+    /** Beside the window of a 360 app: the least that the others keep, in dp. */
+    private static final int LEAST_BIG = 240;
+    private static final int LEAST_PHONE = 200;
+    private static final int LEAST_TOP = 100;
+    /** What the big place gives of the room that the camera needs more; the phone gives the rest. */
+    private static final double BIG_GIVES = 0.6;
 
     static final class Box {
         final int left;
@@ -47,27 +62,27 @@ final class HomePlan {
     final boolean landscape;
     final Box strip;
     final Box dock;
-    /** All the room for cards. */
+    /** The window on the cards. */
     final Box content;
-    /** Null when there is no large card. */
-    final Box large;
-    /** The window on the grid of small cards, or null. */
-    final Box side;
-    /** Places of the small cards inside the grid, measured from its top left corner. */
-    final Box[] small;
-    /** Height of the whole grid; more than side.height when it scrolls. */
+    /** Height of all cards together; more than content.height when they scroll. */
     final int gridHeight;
-    /** The small cards are smaller than MIN_CARD_WIDTH or MIN_CARD_HEIGHT, so that all can be seen at once. */
-    final boolean compact;
+    /** The camera card is at least as big as the wanted window. */
+    final boolean windowFits;
 
+    private final Map<Place, Box> places = new EnumMap<>(Place.class);
     private final float density;
     private final int gap;
 
-    static HomePlan of(int width, int height, float density, int smallCount, boolean hasLarge, boolean dockRight) {
-        return new HomePlan(width, height, density, smallCount, hasLarge, dockRight);
+    /**
+     * @param shown        places with a card; BIG counts in any case
+     * @param windowWidth  the window of a 360 app in pixels, for which the camera card should have room; 0 for none
+     */
+    static HomePlan of(int width, int height, float density, Set<Place> shown, boolean dockRight, int windowWidth,
+            int windowHeight) {
+        return new HomePlan(width, height, density, shown, dockRight, windowWidth, windowHeight);
     }
 
-    private HomePlan(int w, int h, float density, int count, boolean hasLarge, boolean dockRight) {
+    private HomePlan(int w, int h, float density, Set<Place> shown, boolean dockRight, int windowWidth, int windowHeight) {
         this.density = density;
         landscape = w >= h;
         float shortSide = Math.min(w, h) / density;
@@ -75,128 +90,171 @@ final class HomePlan {
         int rail = dp(shortSide < 520 ? 72 : 84);
         int stripHeight = dp(shortSide < 400 ? 48 : 62);
         if (landscape) {
-            int left = dockRight ? gap : rail;
             dock = new Box(dockRight ? w - rail : 0, 0, rail, h);
-            content = new Box(left, stripHeight, w - rail - gap, h - stripHeight - gap);
+            content = new Box(dockRight ? gap : rail, stripHeight, w - rail - gap, h - stripHeight - gap);
         } else {
             dock = new Box(gap, h - rail, w - 2 * gap, rail);
             content = new Box(gap, stripHeight, w - 2 * gap, h - stripHeight - rail);
         }
-        strip = new Box(content.left, 0, content.width, stripHeight - gap / 2);
-        small = new Box[count];
-        if (count == 0) {
-            large = hasLarge ? content : null;
-            side = null;
-            gridHeight = 0;
-            compact = false;
-            return;
-        }
-
-        int along = landscape ? content.width : content.height;
-        int[] fit = fit(along, count, hasLarge, dp(MIN_CARD_WIDTH), dp(MIN_CARD_HEIGHT), dp(landscape ? 240 : 170));
-        boolean normal = fit != null;
-        int leastLarge = dp(landscape ? 200 : 170);
-        if (fit == null) {
-            fit = fit(along, count, hasLarge, dp(COMPACT_CARD_WIDTH), dp(COMPACT_CARD_HEIGHT), leastLarge);
-        }
-        if (fit == null) {
-            fit = fit(along, count, hasLarge, dp(TIGHT_CARD_WIDTH), dp(TIGHT_CARD_HEIGHT), leastLarge);
-        }
-        compact = !normal && fit != null;
-        int bestColumns = fit == null ? 0 : fit[0];
-        int bestSide = fit == null ? 0 : fit[1];
-
-        boolean scrolls = fit == null;
-        if (scrolls) {
-            bestSide = !hasLarge ? along
-                    : landscape ? Math.min(along / 2, Math.max(dp(MIN_CARD_WIDTH), along * 42 / 100))
-                    : along / 2;
-        }
-        if (!hasLarge) {
-            large = null;
-            side = content;
-        } else if (landscape) {
-            int largeWidth = content.width - gap - bestSide;
-            // The large card keeps away from the dock, so that the small ones are close to the driver.
-            large = new Box(dockRight ? content.left : content.left + bestSide + gap, content.top,
-                    largeWidth, content.height);
-            side = new Box(dockRight ? content.left + largeWidth + gap : content.left, content.top,
-                    bestSide, content.height);
-        } else {
-            int largeHeight = content.height - gap - bestSide;
-            large = new Box(content.left, content.top, content.width, largeHeight);
-            side = new Box(content.left, content.top + largeHeight + gap, content.width, bestSide);
-        }
-        if (scrolls) {
-            bestColumns = Math.max(1, Math.min(count, (side.width + gap) / (dp(MIN_CARD_WIDTH) + gap)));
-        }
-        int rows = rows(count, bestColumns);
-        int cardHeight = scrolls ? Math.max(dp(MIN_CARD_HEIGHT), cell(side.height, 2)) : cell(side.height, rows);
-        gridHeight = scrolls ? rows * (cardHeight + gap) - gap : side.height;
-        place(bestColumns, rows, cardHeight);
+        strip = new Box(content.left, 0, content.width, stripHeight);
+        if (landscape && twoRows(shown, windowWidth, windowHeight)) gridHeight = content.height;
+        else gridHeight = fourRows(shown);
+        Box camera = places.get(Place.CAMERA);
+        windowFits = windowWidth > 0 && camera != null && gridHeight <= content.height && camera.width >= windowWidth
+                && camera.height >= windowHeight;
+        if (landscape && dockRight) mirror();
     }
 
-    /**
-     * Looks for the best division between the large card and the grid.
-     *
-     * @return the columns of the grid and its size beside or below the large card, or null when nothing fits
-     */
-    private int[] fit(int along, int count, boolean hasLarge, int leastWidth, int leastHeight, int leastLarge) {
-        int[] found = null;
-        double best = Double.MAX_VALUE;
-        double ideal = landscape ? 0.44 : 0.54;
-        for (int columns = 1; columns <= Math.min(4, count); columns++) {
-            int rows = rows(count, columns);
-            for (int percent = hasLarge ? 28 : 100; percent <= (hasLarge ? 66 : 100); percent += 2) {
-                int size = hasLarge ? (along - gap) * percent / 100 : along;
-                if (hasLarge && along - gap - size < leastLarge) continue;
-                int cardWidth = cell(landscape && hasLarge ? size : content.width, columns);
-                int cardHeight = cell(!landscape && hasLarge ? size : content.height, rows);
-                if (cardWidth < leastWidth || cardHeight < leastHeight) continue;
-                double score = Math.abs(Math.log((double) cardWidth / cardHeight / CARD_SHAPE))
-                        + (hasLarge ? 2 * Math.abs(percent / 100.0 - ideal) : 0)
-                        + 0.15 * (columns * rows - count);
-                if (score < best) {
-                    best = score;
-                    found = new int[]{columns, size};
-                }
-            }
-        }
-        return found;
-    }
-
-    /** The first card also takes the places that would stay empty in the first row. */
-    private void place(int columns, int rows, int cardHeight) {
-        int cardWidth = cell(side.width, columns);
-        int spare = columns * rows - small.length;
-        int at = 0;
-        for (int i = 0; i < small.length; i++) {
-            int span = i == 0 ? 1 + spare : 1;
-            int column = at % columns;
-            int row = at / columns;
-            int left = column * (cardWidth + gap);
-            int right = column + span == columns ? side.width : left + span * (cardWidth + gap) - gap;
-            small[i] = new Box(left, row * (cardHeight + gap), right - left, cardHeight);
-            at += span;
-        }
+    /** Where a card goes, measured from the top left corner of the cards; null when the place is switched off. */
+    Box box(Place place) {
+        return places.get(place);
     }
 
     boolean scrolls() {
-        return side != null && gridHeight > side.height;
+        return gridHeight > content.height;
     }
 
-    /** Whether any part of a small card can be seen when the grid is scrolled down by scrollY. */
-    boolean onScreen(int index, int scrollY) {
-        Box b = small[index];
-        return b.bottom() > scrollY && b.top < scrollY + side.height;
+    /** Whether any part of a card can be seen when the cards are scrolled down by scrollY. */
+    boolean onScreen(Place place, int scrollY) {
+        Box b = places.get(place);
+        return b != null && b.bottom() > scrollY && b.top < scrollY + content.height;
     }
 
-    private static int rows(int count, int columns) {
-        return (count + columns - 1) / columns;
+    /** @return false when the cards would get too small; then nothing has been placed */
+    private boolean twoRows(Set<Place> shown, int windowWidth, int windowHeight) {
+        int half = (content.width - gap) / 2;
+        int quarter = (half - gap) / 2;
+        boolean low = shown.contains(Place.WEATHER) || shown.contains(Place.SPEED) || shown.contains(Place.OBD);
+        int high = content.height;
+        if (low) {
+            high = (int) Math.round((content.height - gap) * ROWS / (ROWS + 1));
+            high = Math.min(high, content.height - gap - dp(LEAST_HEIGHT));
+        }
+        if (quarter < dp(LEAST_WIDTH) || high < dp(LEAST_BIG_HEIGHT)) return false;
+
+        boolean phone = shown.contains(Place.PHONE);
+        // The right half starts here; it moves only to make room for the window.
+        int split = content.width - half;
+        int camera = phone ? quarter : half;
+        boolean fits = false;
+        if (windowWidth > 0 && shown.contains(Place.CAMERA)) {
+            // Worked out as if all cards were there: the window is parked, so its card stays where it is whatever is hidden.
+            int wide = Math.max(quarter, windowWidth);
+            int tall = Math.max(high, windowHeight);
+            int right = half + (int) Math.round((wide - quarter) * BIG_GIVES);
+            boolean room = right - gap - wide >= Math.min(quarter, dp(LEAST_PHONE))
+                    && content.width - gap - right >= Math.min(half, dp(LEAST_BIG));
+            boolean above = !low || content.height - gap - tall >= dp(LEAST_TOP);
+            fits = room && above && tall <= content.height;
+            if (fits) {
+                split = content.width - right;
+                camera = wide;
+                high = tall;
+            }
+        }
+        int top = content.height - high;
+        if (low) lowRow(shown, split, top - gap);
+        // Without the phone the big place reaches up to the camera. The low row stays, so that car data can still be read.
+        highRow(shown, fits && !phone ? content.width - camera : split, camera, top, high);
+        return true;
     }
 
-    private int cell(int size, int count) {
-        return (size - gap * (count - 1)) / count;
+    private void lowRow(Set<Place> shown, int split, int height) {
+        boolean weather = shown.contains(Place.WEATHER);
+        boolean speed = shown.contains(Place.SPEED);
+        boolean obd = shown.contains(Place.OBD);
+        if (!weather && !speed) {
+            put(Place.OBD, 0, 0, content.width, height);
+        } else if (weather && speed) {
+            if (obd) {
+                pair(Place.WEATHER, Place.SPEED, 0, 0, split - gap, height);
+                put(Place.OBD, split, 0, content.width, height);
+            } else {
+                put(Place.WEATHER, 0, 0, split - gap, height);
+                put(Place.SPEED, split, 0, content.width, height);
+            }
+        } else {
+            put(weather ? Place.WEATHER : Place.SPEED, 0, 0, obd ? split - gap : content.width, height);
+            if (obd) put(Place.OBD, split, 0, content.width, height);
+        }
+    }
+
+    private void highRow(Set<Place> shown, int split, int cameraWidth, int top, int height) {
+        boolean phone = shown.contains(Place.PHONE);
+        boolean camera = shown.contains(Place.CAMERA);
+        put(Place.BIG, 0, top, phone || camera ? split - gap : content.width, height);
+        if (phone) put(Place.PHONE, split, top, camera ? content.width - cameraWidth - gap : content.width, height);
+        if (camera) put(Place.CAMERA, content.width - cameraWidth, top, content.width, height);
+    }
+
+    /** @return the height of all rows */
+    private int fourRows(Set<Place> shown) {
+        List<Row> rows = new ArrayList<>();
+        row(rows, shown, Place.WEATHER, Place.SPEED, 112, 1);
+        row(rows, shown, Place.OBD, null, 112, 1);
+        row(rows, shown, Place.BIG, null, 200, 3.3);
+        row(rows, shown, Place.PHONE, Place.CAMERA, 170, 2.7);
+        int need = -gap;
+        double shares = 0;
+        for (Row r : rows) {
+            need += dp(r.least) + gap;
+            shares += r.share;
+        }
+        int spare = Math.max(0, content.height - need);
+        int y = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            int height = dp(r.least) + (int) (spare * r.share / shares);
+            // The last row takes what the rounding left.
+            if (i == rows.size() - 1) height = Math.max(height, content.height - y);
+            if (r.second == null) put(r.first, 0, y, content.width, height);
+            else pair(r.first, r.second, 0, y, content.width, height);
+            y += height + gap;
+        }
+        return Math.max(0, y - gap);
+    }
+
+    /** One row for both, or for the one that is shown; on a very narrow screen one row for each. */
+    private void row(List<Row> rows, Set<Place> shown, Place first, Place second, int least, double share) {
+        boolean one = first == Place.BIG || shown.contains(first);
+        boolean two = second != null && shown.contains(second);
+        if (one && two && (content.width - gap) / 2 >= dp(LEAST_WIDTH)) {
+            rows.add(new Row(first, second, least, share));
+            return;
+        }
+        if (one) rows.add(new Row(first, null, least, share));
+        if (two) rows.add(new Row(second, null, least, share));
+    }
+
+    private static final class Row {
+        final Place first;
+        final Place second;
+        final int least;
+        final double share;
+
+        Row(Place first, Place second, int least, double share) {
+            this.first = first;
+            this.second = second;
+            this.least = least;
+            this.share = share;
+        }
+    }
+
+    private void pair(Place first, Place second, int left, int top, int right, int height) {
+        int width = (right - left - gap) / 2;
+        put(first, left, top, left + width, height);
+        put(second, left + width + gap, top, right, height);
+    }
+
+    private void put(Place place, int left, int top, int right, int height) {
+        places.put(place, new Box(left, top, right - left, height));
+    }
+
+    private void mirror() {
+        for (Map.Entry<Place, Box> e : places.entrySet()) {
+            Box b = e.getValue();
+            e.setValue(new Box(content.width - b.right(), b.top, b.width, b.height));
+        }
     }
 
     private int dp(int value) {

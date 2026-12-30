@@ -11,17 +11,14 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class HomeRulesTest {
+    /** Trial, Privacy and About stand below the edge of the list on a screen of 720 pixels. */
     @Test
-    public void minuteScaleStaysInsideItsWidth() {
-        float[] marks = new float[MinuteScale.MARKS * 4];
-        MinuteScale.lines(marks, 600, 50, 4, 8, 2);
-        assertEquals(1, marks[0], 0.01);
-        assertEquals(599, marks[marks.length - 4], 0.01);
-        assertEquals(42, marks[3], 0.01);
-        assertEquals(46, marks[7], 0.01);
-        assertEquals(1, MinuteScale.lit(0));
-        assertEquals(60, MinuteScale.lit(59));
-        assertEquals(60, MinuteScale.lit(99));
+    public void theChosenSectionCanAlwaysBeSeen() {
+        assertEquals("above the edge nothing moves", 0, SettingsActivity.see(0, 64, 128, 548));
+        assertEquals("by whole lines", 192, SettingsActivity.see(0, 640, 704, 548));
+        assertEquals("already seen", 200, SettingsActivity.see(200, 640, 704, 548));
+        assertEquals("above", 64, SettingsActivity.see(200, 64, 128, 548));
+        assertEquals("higher than the list", 64, SettingsActivity.see(0, 64, 164, 50));
     }
 
     @Test

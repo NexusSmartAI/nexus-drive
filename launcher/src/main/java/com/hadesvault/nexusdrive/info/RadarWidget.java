@@ -4,66 +4,88 @@
  */
 package com.hadesvault.nexusdrive.info;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
 import android.view.View;
-import android.widget.Toast;
 
-import com.hadesvault.nexusdrive.core.FreeWindow;
+import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Retry;
+import com.hadesvault.nexusdrive.core.View360;
 import com.hadesvault.radar.client.RadarContract;
-import com.hadesvault.radar.client.RadarPanel;
+import com.hadesvault.radar.ui.RadarPages;
 
 /**
- * The live panel of the separate app NexusRadar. Radar opens the cameras and draws; this card only lends it a surface
- * while it can be seen. Without Radar there is neither a surface nor a connection; the card then only looks now and
- * then whether Radar has come.
+ * The live picture of the built-in Radar. Radar runs in a process of its own (see RadarProcess); the card binds the panel of
+ * this app and lends it a surface while it can be seen. Radar opens the cameras and draws; the card draws nothing itself.
+ * While there is nothing to show, the connection is let go, so that the process of Radar can end and free its memory;
+ * RadarMemory knows what stands in the card then.
  */
 final class RadarWidget extends Panel {
-    private static final String PAGE = "https://github.com/NexusSmartAI/nexus-radar/releases";
+    /** Radar may start by itself some time after home. Later than this only a tap or its own word brings it back. */
+    static final long REST_MS = 120_000;
+    /** After Radar has said that it starts, some news must come. */
+    private static final long NEWS_MS = 5000;
 
     /** Null while a message stands in the card. */
     private RadarView view;
     private Retry again;
+    private Cancel rest = Cancel.NONE;
+    /** Listens for the start of Radar while the card has let the connection go. */
+    private BroadcastReceiver started;
     /** The message that stays while the card tries again without being asked, or null. */
     private RadarSign quiet;
-
-    static boolean installed(Context c) {
-        return absent(c) == null;
-    }
-
-    /** Why Radar cannot be asked, or null when it is there. */
-    private static RadarSign absent(Context c) {
-        try {
-            return c.getPackageManager().getApplicationInfo(RadarContract.PACKAGE, 0).enabled
-                    ? null : RadarSign.DISABLED;
-        } catch (PackageManager.NameNotFoundException e) {
-            return RadarSign.MISSING;
-        }
-    }
+    /** Radar was asked since the card came into view whether it wants to start by itself. */
+    private boolean asked;
+    /** The user has tapped "Start" while there was no connection. */
+    private boolean startWanted;
+    /** Radar has answered on this connection. */
+    private boolean answered;
 
     @Override
     void start() {
         if (again == null) again = new Retry(core().exec()::later, 5000, 15000, 30000, 60000);
         again.reset();
         quiet = null;
-        look();
+        asked = false;
+        startWanted = false;
+        RadarMemory.ONE.shown();
+        if (RadarProcess.otherRadar(host.context()) != null) {
+            letGo(RadarSign.OTHER_APP);
+        } else if (!RadarMemory.ONE.mustAsk(mayReadFiles())) {
+            letGo(RadarMemory.ONE.known());
+        } else {
+            startWanted = RadarMemory.ONE.filesCame(mayReadFiles());
+            quiet = startWanted ? null : RadarMemory.ONE.known();
+            look();
+        }
     }
 
-    /** Asks Radar, if it is there. */
+    /** Radar reads the recorded video of the 360 app; a new permission is a reason to ask it at once. */
+    private boolean mayReadFiles() {
+        return core().app().checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** The one rule of Radar for "reads the video of a 360 app". From Android 13 on there is no such permission. */
+    private boolean filesMissing() {
+        return Build.VERSION.SDK_INT < 33 && !mayReadFiles() && View360.present(host.context());
+    }
+
+    /** Binds the panel and lends it the surface. */
     private void look() {
         if (!visible) return;
-        RadarSign absent = absent(core().app());
-        if (absent != null) {
-            finish(absent);
-            return;
-        }
-        // It has just been installed or enabled: the old message would be wrong.
-        if (quiet == RadarSign.MISSING || quiet == RadarSign.DISABLED) quiet = null;
+        listen(false);
+        answered = false;
         RadarSign cover = quiet == null ? RadarSign.CONNECTING : quiet;
         live(cover.status, cover.code);
         view.begin(cover);
@@ -72,6 +94,9 @@ final class RadarWidget extends Panel {
     @Override
     void stop() {
         if (again != null) again.cancel();
+        rest.cancel();
+        rest = Cancel.NONE;
+        listen(false);
         if (view != null) view.end();
     }
 
@@ -79,6 +104,11 @@ final class RadarWidget extends Panel {
     View content(Context c) {
         view = new RadarView(c, palette, state -> host.guard(() -> onState(state)).run(), this::tapped);
         return view;
+    }
+
+    @Override
+    View message(Context c, String sentence, String button, Runnable onTap) {
+        return new RadarCover(c, sentence, button, onTap);
     }
 
     @Override
@@ -97,78 +127,132 @@ final class RadarWidget extends Panel {
 
     private void onState(int state) {
         if (!visible || view == null) return;
-        // Asked only when the helper could not connect, not with each state.
-        RadarSign absent = state == RadarPanel.STATE_NOT_INSTALLED ? absent(core().app()) : null;
-        RadarSign sign = absent != null ? absent : RadarSign.of(state, true);
+        RadarSign sign = RadarSign.of(state, view.setUp(), filesMissing());
         if (sign == RadarSign.CONNECTING && quiet != null) return;
-        if (sign.link == RadarSign.Link.END) {
-            finish(sign);
+        answered = sign != RadarSign.CONNECTING && sign != RadarSign.ENDED;
+        // Android has ended the process of Radar, or it was updated. When it was running it may come back, see StartOnce.
+        if (sign == RadarSign.ENDED) asked = false;
+        rest.cancel();
+        rest = Cancel.NONE;
+        if (!startWanted && RadarMemory.ONE.endsQuietly(sign)) {
+            letGo(RadarSign.STOPPED);
             return;
         }
-        quiet = null;
+        if (answered) RadarMemory.ONE.files(mayReadFiles());
+        RadarMemory.ONE.heard(sign);
+        if (sign.link == RadarSign.Link.END) {
+            letGo(sign);
+            quiet = sign;
+            again.soon(host.guard(this::look));
+            return;
+        }
+        if (sign.link == RadarSign.Link.REST) {
+            boolean wanted = startWanted;
+            letGo(sign);
+            if (wanted) tapped(sign);
+            return;
+        }
+        // The reason stands until Radar answers again; "connecting" in between would only flicker.
+        quiet = sign == RadarSign.ENDED ? sign : null;
+        if (sign.link == RadarSign.Link.PICTURE) startWanted = false;
         if (sign == RadarSign.LIVE) again.reset();
         state(sign.status, sign.code);
         view.show(sign);
-        startOnce(sign);
+        if (sign == RadarSign.STOPPED) stopped();
     }
 
-    /** Saved before the start, so that a new process of the launcher does not start Radar again. */
-    private void startOnce(RadarSign sign) {
-        if (!RadarStart.counts(sign)) return;
-        long boot = FreeWindow.bootCount(core().app());
-        long last = core().settings().get(InfoKeys.RADAR_BOOT);
-        if (boot == last) return;
-        core().settings().set(InfoKeys.RADAR_BOOT, boot);
-        if (RadarStart.now(sign, boot, last)) startRadar(false);
+    private void stopped() {
+        if (startWanted) {
+            startWanted = false;
+            startNow();
+        } else if (!asked) {
+            asked = true;
+            view.startWithCar();
+        }
+        rest = core().exec().later(RadarMemory.ONE.rest(Core.elapsed(), REST_MS),
+                host.guard(() -> letGo(RadarSign.STOPPED)));
     }
 
-    /** Lets Radar go and leaves only a message. After a pause the card looks again, behind the same message. */
-    private void finish(RadarSign sign) {
+    /** Ends the connection and leaves only a message. */
+    private void letGo(RadarSign sign) {
         stop();
         view = null;
-        quiet = sign;
+        quiet = null;
+        startWanted = false;
         say(sign.status, sign.code, sign.text, sign.button, () -> tapped(sign));
-        again.soon(host.guard(this::look));
+        if (sign.link != RadarSign.Link.END) listen(true);
     }
 
     private void tapped(RadarSign sign) {
         if (!visible) return;
         switch (sign.tap) {
-            case GET:
-                if (!host.start(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE)))) {
-                    Toast.makeText(host.context(), PAGE, Toast.LENGTH_LONG).show();
+            case START:
+                if (view != null && answered) {
+                    startNow();
+                    break;
                 }
+                startWanted = true;
+                quiet = null;
+                if (view == null) look();
+                else view.show(RadarSign.CONNECTING);
                 break;
-            case ENABLE:
+            case SET_UP:
+                open(true);
+                break;
+            case FILES:
+                host.requestPermissions(Manifest.permission.READ_EXTERNAL_STORAGE);
+                break;
+            case OTHER_APP:
                 host.start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.fromParts("package", RadarContract.PACKAGE, null)));
                 break;
-            case APPROVE:
-                // Home hides and shows this card after the answer, and that asks Radar again.
-                if (!host.startAndReturn(RadarPanel.approveIntent())) start();
-                break;
-            case START:
-                startRadar(true);
-                break;
             default:
-                openRadar();
-                break;
+                open(false);
         }
     }
 
-    /** Radar itself decides; its owner must have switched on "Start with the car" there. */
-    private void startRadar(boolean tapped) {
-        RadarView asked = view;
-        if (asked == null) return;
-        asked.startRadar(started -> host.guard(() -> {
-            if (!started && tapped && visible && view == asked) openRadar();
+    /** When something is missing, such as a permission, the pages of Radar say so and ask for it. */
+    private void startNow() {
+        RadarView from = view;
+        RadarMemory.ONE.starts();
+        from.startNow(done -> host.guard(() -> {
+            if (!visible || view != from) return;
+            if (!done) {
+                open(false);
+            } else if (from.shown() == RadarSign.STOPPED) {
+                // Any news ends this wait. Without news the panel is dead, so open it again.
+                rest.cancel();
+                rest = core().exec().later(NEWS_MS, host.guard(() -> {
+                    from.end();
+                    look();
+                }));
+            }
         }).run());
     }
 
-    private void openRadar() {
-        Intent radar = RadarPanel.radarIntent(core().app());
-        if (radar != null && host.start(radar)) return;
-        RadarSign absent = absent(core().app());
-        finish(absent == null ? RadarSign.UNAVAILABLE : absent);
+    private void open(boolean setUp) {
+        RadarMemory.ONE.opensPages();
+        host.start(RadarPages.intent(host.context(), palette.night, setUp));
+    }
+
+    /** The flag is unknown before Android 13. There another app could send this too; the card would only look once. */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private void listen(boolean on) {
+        Context c = core().app();
+        if (!on) {
+            if (started != null) c.unregisterReceiver(started);
+            started = null;
+            return;
+        }
+        if (started != null) return;
+        started = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (started == this) host.guard(RadarWidget.this::look).run();
+            }
+        };
+        IntentFilter f = new IntentFilter(RadarProcess.STARTED);
+        if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(started, f, Context.RECEIVER_NOT_EXPORTED);
+        else c.registerReceiver(started, f);
     }
 }

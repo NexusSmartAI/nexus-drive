@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shown by Android until the activity has chosen day or night. -->
-    <style name="NexusDrive.Start" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/core_start_background</item>
-        <item name="android:statusBarColor">@color/core_start_background</item>
-        <item name="android:navigationBarColor">@color/core_start_background</item>
+    <!-- Shown by Android until the activity has chosen its colours. Always dark: a white flash would blind at night. -->
+    <style name="NexusDrive.Start" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/core_night_background</item>
+        <item name="android:statusBarColor">@color/core_night_background</item>
+        <item name="android:navigationBarColor">@color/core_night_background</item>
     </style>
 
     <style name="NexusDrive.Day" parent="android:Theme.Material.Light.NoActionBar">
@@ -19,5 +19,11 @@
         <item name="android:statusBarColor">@color/core_night_background</item>
         <item name="android:navigationBarColor">@color/core_night_background</item>
         <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- The pages of the built-in Radar. They draw their own background; this one is seen for a moment before. The rest
+         follows dark or light as chosen for these pages, see RadarPages. -->
+    <style name="NexusDrive.Radar" parent="Radar">
+        <item name="android:windowBackground">@color/core_night_background</item>
     </style>
 </resources>

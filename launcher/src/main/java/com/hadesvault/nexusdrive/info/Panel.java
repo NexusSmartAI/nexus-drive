@@ -130,8 +130,12 @@ abstract class Panel implements Widget {
     private void drawMessage() {
         Context c = host.context();
         box.removeAllViews();
-        place(Ui.message(c, palette, c.getString(textRes), buttonRes == 0 ? null : c.getString(buttonRes),
-                this::tapped));
+        place(message(c, c.getString(textRes), buttonRes == 0 ? null : c.getString(buttonRes), this::tapped));
+    }
+
+    /** The look of a message. @param button null for none */
+    View message(Context c, String sentence, String button, Runnable onTap) {
+        return Ui.message(c, palette, sentence, button, onTap);
     }
 
     private void tapped() {

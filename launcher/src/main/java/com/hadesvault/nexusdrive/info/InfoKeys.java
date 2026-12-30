@@ -32,8 +32,12 @@ final class InfoKeys {
     static final Key<Long> CAMERA_AUTO_AT = Key.number("info.camera_auto_at", -1, -1, Long.MAX_VALUE);
     /** Boot count of the last automatic opening. */
     static final Key<Long> CAMERA_AUTO_BOOT = Key.number("info.camera_auto_boot", -1, -1, Integer.MAX_VALUE);
-    /** Boot count in which the card has seen Radar running or has started it without a tap. */
-    static final Key<Long> RADAR_BOOT = Key.number("info.radar_boot", -1, -1, Integer.MAX_VALUE);
+    /** The line on the camera card that asks to move the window of the 360 app there. */
+    static final Key<Boolean> CAMERA_PLACE_HINT = Key.bool("info.camera_place_hint", true);
+    /** The 360 app of the player has once been chosen by itself. After that only the user decides. */
+    static final Key<Boolean> CAMERA_APP_FOUND = Key.bool("info.camera_app_found", false);
+    /** Flattened component name of the app for the phone, or "" for the known one that is installed. */
+    static final Key<String> PHONE_APP = Key.text("info.phone_app", "", 300);
     static final Key<Boolean> WEATHER_ON = Key.bool("info.weather_on", true);
 
     private InfoKeys() {

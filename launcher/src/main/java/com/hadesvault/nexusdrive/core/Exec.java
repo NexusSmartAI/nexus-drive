@@ -25,6 +25,10 @@ public final class Exec {
     static final int NET_THREADS = 3;
     static final int NET_QUEUE = 8;
     private static final long IDLE_SECONDS = 15;
+    /** Somebody waits on the screen for a list, an icon or a piece of the map. Below the screen itself in any case. */
+    private static final int SHORT_WORK = Thread.NORM_PRIORITY - 1;
+    /** The internet is slower than any processor, and a map transfer must disturb nothing. */
+    private static final int LONG_WORK = Thread.MIN_PRIORITY + 1;
 
     /** The main thread, as an interface so that logic can be tested without Android. */
     public interface Main {
@@ -44,8 +48,8 @@ public final class Exec {
     public Exec(Main main, Consumer<Throwable> errors) {
         this.main = main;
         this.errors = errors;
-        this.io = pool("nexusdrive-io", THREADS, QUEUE);
-        this.net = pool("nexusdrive-net", NET_THREADS, NET_QUEUE);
+        this.io = pool("nexusdrive-io", THREADS, QUEUE, SHORT_WORK);
+        this.net = pool("nexusdrive-net", NET_THREADS, NET_QUEUE, LONG_WORK);
     }
 
     /** Runs on the main thread, soon. */
@@ -115,7 +119,7 @@ public final class Exec {
      * (map drawing, the OBD link). At most one per package. The thread ends when idle.
      */
     public Lane lane(String name, int queue) {
-        return new Lane(pool("nexusdrive-" + name, 1, queue));
+        return new Lane(pool("nexusdrive-" + name, 1, queue, SHORT_WORK));
     }
 
     /** One background thread that runs its work in order. */
@@ -191,11 +195,11 @@ public final class Exec {
         }
     }
 
-    private static ThreadPoolExecutor pool(String name, int threads, int queue) {
+    private static ThreadPoolExecutor pool(String name, int threads, int queue, int priority) {
         ThreadPoolExecutor p = new ThreadPoolExecutor(threads, threads, IDLE_SECONDS, TimeUnit.SECONDS,
                 new LinkedBlockingQueue<>(queue), r -> {
             Thread t = new Thread(r, name);
-            t.setPriority(Thread.MIN_PRIORITY + 1);
+            t.setPriority(priority);
             t.setDaemon(true);
             return t;
         });

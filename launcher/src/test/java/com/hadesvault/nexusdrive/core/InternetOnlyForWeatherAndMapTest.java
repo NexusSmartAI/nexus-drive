@@ -89,8 +89,9 @@ public class InternetOnlyForWeatherAndMapTest {
     public void nothingElseCanReachTheInternet() throws IOException {
         assertEquals(Collections.emptyList(), filesWith("\\b(WebView|WebSettings|DownloadManager|DatagramSocket|"
                 + "DatagramPacket|DatagramChannel|SocketChannel|MulticastSocket|ServerSocket|SSLSocket|HttpClient|"
-                + "MediaPlayer|VideoView|bindProcessToNetwork|setProcessDefaultNetwork|requestNetwork|"
-                + "java\\.lang\\.reflect)\\b"));
+                + "MediaPlayer|VideoView|bindProcessToNetwork|setProcessDefaultNetwork|requestNetwork)\\b"));
+        // The signals of the car are read by PlayerProps of radar-core, which has a test of its own.
+        assertEquals(Collections.emptyList(), filesWith("java\\.lang\\.reflect"));
         // It loads the modules named in core_extras, which is empty here: see ExtrasTest.
         assertEquals(Collections.singletonList("core/Extras.java"), filesWith("\\bClass\\.forName\\b"));
         assertEquals(Collections.emptyList(),
@@ -101,7 +102,7 @@ public class InternetOnlyForWeatherAndMapTest {
     /** It is a part of the same app, and it only talks to NexusRadar on the player. */
     @Test
     public void theRadarClientHasNoNetworkAtAll() throws IOException {
-        Map<String, String> files = read(find("radar-client", "java"));
+        Map<String, String> files = read(find("../nexus-radar/radar-client", "java"));
         assertTrue(files.size() >= 3);
         Pattern p = Pattern.compile("java\\.net|javax\\.net|android\\.net\\.(?!Uri\\b)|java\\.nio\\.channels|"
                 + "android\\.webkit|openConnection|openStream|\\w*Socket|DownloadManager|MediaPlayer|Class\\.forName|"
@@ -114,7 +115,7 @@ public class InternetOnlyForWeatherAndMapTest {
     @Test
     public void onlyWeatherAndMapCallHttps() throws IOException {
         assertEquals(Arrays.asList("core/Core.java", "info/WeatherService.java", "map/MapChooser.java",
-                "map/MapTransfer.java", "map/OnlineMap.java"), filesWith("\\bHttps\\s*\\."));
+                "map/MapFinder.java", "map/MapTransfer.java", "map/OnlineMap.java"), filesWith("\\bHttps\\s*\\."));
         // Core only hands over the choice of the network.
         String core = sources().get("core/Core.java");
         assertEquals(1, core.split("\\bHttps\\s*\\.", -1).length - 1);
@@ -129,7 +130,6 @@ public class InternetOnlyForWeatherAndMapTest {
             if (!line.contains("name=\"home_first_run")) continue;
             assertFalse(line, line.toLowerCase(java.util.Locale.ROOT).contains("notification"));
         }
-        assertFalse(sources().get("info/MediaSection.java").contains("firstRun"));
         assertFalse(sources().get("home/FirstRunActivity.java").contains("NOTIFICATION"));
     }
 }

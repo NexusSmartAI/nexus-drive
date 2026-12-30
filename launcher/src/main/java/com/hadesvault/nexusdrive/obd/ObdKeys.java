@@ -14,7 +14,9 @@ import java.util.List;
 
 /** The settings of this package. */
 final class ObdKeys {
-    static final Key<AdapterAddress.Kind> KIND = Key.choice("obd.adapter_kind", AdapterAddress.Kind.NONE);
+    static final Key<AdapterAddress.Kind> KIND = Key.choice("obd.adapter_kind", AdapterAddress.Kind.AUTO);
+    /** AUTO: the device that has worked last, or "". */
+    static final Key<String> FOUND = Key.text("obd.found", "", 17);
     /** Address of the paired device; empty until chosen. */
     static final Key<String> BLUETOOTH = Key.text("obd.bluetooth", "", 17);
     /** Most adapters with their own Wi-Fi use this address. */
@@ -30,6 +32,12 @@ final class ObdKeys {
     static final Key<Boolean> HYBRID = Key.bool("obd.hybrid", false);
 
     private ObdKeys() {
+    }
+
+    /** Whether the user has named an adapter. Only then does the card speak of what is wrong with it. */
+    static boolean named(Settings settings) {
+        AdapterAddress.Kind k = settings.get(KIND);
+        return k == AdapterAddress.Kind.BLUETOOTH || k == AdapterAddress.Kind.WIFI;
     }
 
     /** The chosen adapter, or null when none is chosen or its address is not allowed. */

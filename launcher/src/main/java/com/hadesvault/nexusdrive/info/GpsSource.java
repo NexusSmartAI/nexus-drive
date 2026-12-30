@@ -24,11 +24,9 @@ import com.hadesvault.nexusdrive.core.StatusBoard;
 /** The GPS receiver behind PositionHub. Positions stay in memory and are never written anywhere. */
 final class GpsSource implements PositionSource {
     private static final long INTERVAL_MS = 1000;
-    private static final long THEME_MS = 60000;
 
     private final Registry registry;
     private PositionHub hub;
-    private long themeAt = Long.MIN_VALUE;
 
     GpsSource(Registry registry) {
         this.registry = registry;
@@ -71,16 +69,9 @@ final class GpsSource implements PositionSource {
     private PositionHub hub() {
         if (hub == null) {
             Core core = registry.core();
-            hub = new PositionHub(new Gps(core), s -> core.status().set(StatusBoard.Light.GPS, light(s)),
-                    fix -> tellTheme(core, fix));
+            hub = new PositionHub(new Gps(core), s -> core.status().set(StatusBoard.Light.GPS, light(s)));
         }
         return hub;
-    }
-
-    private void tellTheme(Core core, Fix fix) {
-        if (themeAt != Long.MIN_VALUE && fix.elapsedMs - themeAt < THEME_MS) return;
-        themeAt = fix.elapsedMs;
-        core.theme().setPosition(fix.latitude, fix.longitude, fix.utcMs, fix.elapsedMs);
     }
 
     private static StatusBoard.Level light(State s) {

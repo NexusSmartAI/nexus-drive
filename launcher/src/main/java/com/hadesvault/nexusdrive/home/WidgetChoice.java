@@ -6,49 +6,57 @@ package com.hadesvault.nexusdrive.home;
 
 import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
+import com.hadesvault.nexusdrive.home.HomePlan.Place;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-/** Which widgets are on the home screen, in which order, and which one is large. */
+/**
+ * Which widgets stand at which place of the home screen: one, and in the big place Radar and the map as its pages.
+ * Radar is always there; the others can be switched off.
+ */
 final class WidgetChoice {
-    /** Null when no widget is large. */
-    final WidgetSpec large;
-    final List<WidgetSpec> small;
-
-    private WidgetChoice(WidgetSpec large, List<WidgetSpec> small) {
-        this.large = large;
-        this.small = small;
+    private WidgetChoice() {
     }
 
-    static WidgetChoice of(Settings settings, Collection<WidgetSpec> registered) {
-        String wanted = settings.get(HomeKeys.LARGE);
-        WidgetSpec large = null;
-        List<WidgetSpec> small = new ArrayList<>();
-        for (WidgetSpec w : ordered(settings, registered)) {
-            if (!settings.get(HomeKeys.shown(w.id))) continue;
-            if (w.canBeLarge && w.id.equals(wanted)) large = w;
-            else small.add(w);
-        }
-        return new WidgetChoice(large, small);
-    }
-
-    /** All registered widgets in the user's order; ones that are missing in the saved order come last. */
-    static List<WidgetSpec> ordered(Settings settings, Collection<WidgetSpec> registered) {
-        Map<String, WidgetSpec> byId = new LinkedHashMap<>();
-        for (WidgetSpec w : registered) byId.put(w.id, w);
-        Set<String> ids = new LinkedHashSet<>(settings.get(HomeKeys.ORDER));
-        ids.addAll(byId.keySet());
-        List<WidgetSpec> out = new ArrayList<>();
-        for (String id : ids) {
-            WidgetSpec w = byId.get(id);
-            if (w != null) out.add(w);
+    /** In the order of the places. Those without a widget are left out. */
+    static Map<Place, List<WidgetSpec>> of(Settings settings, Collection<WidgetSpec> registered) {
+        Map<Place, List<WidgetSpec>> out = new EnumMap<>(Place.class);
+        for (Place p : Place.values()) {
+            List<WidgetSpec> here = new ArrayList<>();
+            for (String id : ids(p, settings)) {
+                for (WidgetSpec w : registered) {
+                    if (w.id.equals(id) && shown(w.id, settings)) here.add(w);
+                }
+            }
+            if (!here.isEmpty()) out.put(p, here);
         }
         return out;
+    }
+
+    private static boolean shown(String id, Settings settings) {
+        return id.equals(WidgetSpec.RADAR) || settings.get(HomeKeys.shown(id));
+    }
+
+    private static String[] ids(Place place, Settings settings) {
+        switch (place) {
+            case WEATHER:
+                // Now playing takes this place when it is wanted.
+                return new String[]{settings.get(HomeKeys.shown(WidgetSpec.MEDIA)) ? WidgetSpec.MEDIA : WidgetSpec.WEATHER};
+            case SPEED:
+                return new String[]{WidgetSpec.SPEED};
+            case OBD:
+                return new String[]{WidgetSpec.OBD};
+            case BIG:
+                // The first page comes first after each start of the player.
+                return new String[]{WidgetSpec.RADAR, WidgetSpec.MAP};
+            case PHONE:
+                return new String[]{WidgetSpec.PHONE};
+            default:
+                return new String[]{WidgetSpec.CAMERA};
+        }
     }
 }

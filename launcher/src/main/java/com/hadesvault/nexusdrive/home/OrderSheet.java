@@ -26,17 +26,15 @@ final class OrderSheet {
     private final Sheet sheet;
     private final List<String> ids;
     private final List<String> names;
-    private final boolean canRemove;
     private final Consumer<List<String>> changed;
 
     /** @param changed gets the IDs after each change */
-    OrderSheet(Activity a, Palette p, CharSequence title, List<String> ids, List<String> names, boolean canRemove,
+    OrderSheet(Activity a, Palette p, CharSequence title, List<String> ids, List<String> names,
                Consumer<List<String>> changed) {
         this.activity = a;
         this.palette = p;
         this.ids = new ArrayList<>(ids);
         this.names = new ArrayList<>(names);
-        this.canRemove = canRemove;
         this.changed = changed;
         sheet = new Sheet(a, p, title);
         draw();
@@ -66,9 +64,7 @@ final class OrderSheet {
         row.addView(button(R.drawable.home_up, R.string.home_move_up_name, name, at > 0, () -> move(at, -1)));
         row.addView(button(R.drawable.home_down, R.string.home_move_down_name, name, at < ids.size() - 1,
                 () -> move(at, 1)));
-        if (canRemove) {
-            row.addView(button(R.drawable.home_remove, R.string.home_remove_name, name, true, () -> remove(at)));
-        }
+        row.addView(button(R.drawable.home_remove, R.string.home_remove_name, name, true, () -> remove(at)));
         return row;
     }
 

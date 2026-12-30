@@ -4,7 +4,7 @@
 ## Checks
 
 - [ ] One subject, and tests for each new rule
-- [ ] `gradle :launcher:testDebugUnitTest :radar-client:testDebugUnitTest :launcher:assembleRelease` succeeds
+- [ ] `./gradlew :launcher:testDebugUnitTest :launcher:assembleRelease` succeeds
 - [ ] The car is still only read
 - [ ] No new library; a new permission or web address is explained in `docs/PRIVACY.md`
 - [ ] No location, licence plates, vehicle numbers, names, keys or local paths in files, pictures or logs

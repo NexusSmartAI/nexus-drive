@@ -9,7 +9,7 @@ Thank you for helping. All changes come in as **pull requests** from your own fo
 4. Add tests for each new rule. Do not weaken existing tests to make a change pass.
 5. Run the tests and the release build:
    ```sh
-   gradle :launcher:testDebugUnitTest :radar-client:testDebugUnitTest :launcher:assembleRelease
+   ./gradlew :launcher:testDebugUnitTest :launcher:assembleRelease
    ```
 6. Open a pull request. Say what changes and why, and what you tried on a real player. "Not tried" is a fine answer; a wrong one is not.
 
@@ -20,7 +20,7 @@ Thank you for helping. All changes come in as **pull requests** from your own fo
 - No work while nothing is visible.
 - Java 17, no Kotlin, no new libraries. Files below about 600 lines. The app starts at Android 8.0 (API 26).
 - Texts for users go into the string resources, in plain English. Icons are drawn for this project.
-- `radar-client` is a copy. Change it in [NexusRadar](https://github.com/NexusSmartAI/nexus-radar), not here.
+- Radar comes from [NexusRadar](https://github.com/NexusSmartAI/nexus-radar), cloned beside this folder. Change it there.
 - No location, licence plates, vehicle numbers, names, keys or local paths in the repository.
 
 ## Licence

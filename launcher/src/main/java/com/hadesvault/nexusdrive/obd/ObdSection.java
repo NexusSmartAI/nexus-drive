@@ -45,13 +45,18 @@ final class ObdSection implements SettingsSection {
     }
 
     @Override
+    public boolean everyday() {
+        return false;
+    }
+
+    @Override
     public List<Row> rows(RowHost host) {
         Activity a = host.activity();
         List<Row> rows = new ArrayList<>();
         rows.add(Row.info(a.getString(R.string.obd_read_only_title), a.getString(R.string.obd_read_only_text)));
         rows.add(Row.choice(a.getString(R.string.obd_adapter), a.getString(R.string.obd_adapter_hint), ObdKeys.KIND,
                 Arrays.asList(AdapterAddress.Kind.values()),
-                Arrays.asList(a.getString(R.string.obd_adapter_none), a.getString(R.string.obd_adapter_bluetooth),
+                Arrays.asList(a.getString(R.string.obd_adapter_auto), a.getString(R.string.obd_adapter_none), a.getString(R.string.obd_adapter_bluetooth),
                         a.getString(R.string.obd_adapter_wifi))).onChanged(host::refresh));
         switch (host.core().settings().get(ObdKeys.KIND)) {
             case BLUETOOTH:

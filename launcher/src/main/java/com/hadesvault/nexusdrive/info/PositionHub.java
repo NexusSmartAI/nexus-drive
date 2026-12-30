@@ -52,9 +52,8 @@ final class PositionHub implements PositionSource {
     }
 
     private final Receiver receiver;
-    /** Hears every state and fix, for the status light and the theme. */
+    /** Hears every state, for the status light. */
     private final Consumer<State> onState;
-    private final Consumer<Fix> onFix;
     private final SpeedFilter filter = new SpeedFilter();
     private final List<Entry> entries = new ArrayList<>();
     private State state = State.SEARCHING;
@@ -66,11 +65,10 @@ final class PositionHub implements PositionSource {
     private long accepted;
     private long rejected;
 
-    PositionHub(Receiver receiver, Consumer<State> onState, Consumer<Fix> onFix) {
+    PositionHub(Receiver receiver, Consumer<State> onState) {
         this.receiver = receiver;
         this.again = new Retry(receiver::later, 5000, 10000, 30000, 60000);
         this.onState = onState;
-        this.onFix = onFix;
         this.state = idleState();
     }
 
@@ -131,7 +129,6 @@ final class PositionHub implements PositionSource {
         stale.cancel();
         stale = receiver.later(Fix.STALE_MS - (now - fix.elapsedMs) + 1, () -> change(State.SEARCHING));
         change(State.FIXED);
-        onFix.accept(fix);
         for (Entry e : entries.toArray(new Entry[0])) tell(e, () -> e.listener.onFix(heard));
     }
 

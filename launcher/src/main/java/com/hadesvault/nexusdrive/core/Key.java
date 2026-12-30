@@ -37,6 +37,15 @@ public abstract class Key<T> {
         return value == null ? fallback : value;
     }
 
+    /** Without control characters. Runs each time a text is read, and nearly every text is clean already. */
+    static String clean(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c < ' ' || c == 0x7F) return text.replaceAll("\\p{Cntrl}", "");
+        }
+        return text;
+    }
+
     public static Key<Boolean> bool(String name, boolean fallback) {
         return new Key<>(name, fallback) {
             @Override
@@ -82,7 +91,7 @@ public abstract class Key<T> {
 
             @Override
             String format(String value) {
-                String clean = value.replaceAll("\\p{Cntrl}", "");
+                String clean = clean(value);
                 return clean.length() > maxLength ? clean.substring(0, maxLength) : clean;
             }
         };
@@ -123,7 +132,7 @@ public abstract class Key<T> {
                 StringBuilder b = new StringBuilder();
                 int n = 0;
                 for (String item : value) {
-                    String clean = item.replaceAll("\\p{Cntrl}", "");
+                    String clean = clean(item);
                     if (clean.isEmpty() || n == maxItems) continue;
                     if (b.length() + clean.length() + 1 > MAX_STORED) break;
                     if (n++ > 0) b.append('\n');

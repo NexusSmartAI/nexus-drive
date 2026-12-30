@@ -86,6 +86,7 @@ public class CameraRulesTest {
             assertEquals(code, code.equals("taken") ? 60000 : 15 * 60000, last);
         }
         assertEquals(-1, CameraRules.retryPause("refused", 1));
+        assertEquals("looks again soon", 2000, CameraRules.retryPause("reversing", 1));
         assertEquals("only waits for a free camera", 60000, CameraRules.retryPause("busy", 1000));
         assertEquals(5000, CameraRules.retryPause("busy", 1));
     }

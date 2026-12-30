@@ -15,8 +15,6 @@
     <!-- Home screen -->
     <string name="home_all_apps">All apps</string>
     <string name="home_widget_failed">%1$s has stopped working. The rest of the home screen is not affected.</string>
-    <string name="home_no_widgets">No widgets are chosen.</string>
-    <string name="home_choose_widgets">Choose widgets</string>
     <string name="home_status_gps">GPS %1$s</string>
     <string name="home_status_obd">Car data %1$s</string>
     <string name="home_status_wifi">Wi-Fi connected</string>
@@ -68,28 +66,39 @@
     <!-- First run -->
     <string name="home_first_run_title">Welcome</string>
     <string name="home_first_run_heading">Welcome to NexusDrive</string>
-    <string name="home_first_run_text">NexusDrive is a home screen app (launcher). It does not replace the Android system of your player. Set up what you like now, or go straight to the home screen.</string>
+    <string name="home_first_run_asks">Android asks you: please allow</string>
+    <string name="home_first_run_asks_nothing">Android has nothing to ask</string>
     <string name="home_first_run_position">Position</string>
-    <string name="home_first_run_position_text">Used for speed, the map, the weather and automatic night colours.</string>
-    <string name="home_first_run_position_button">Allow position</string>
-    <string name="home_first_run_position_ok">Position is allowed</string>
-    <string name="home_first_run_home">Home screen</string>
-    <string name="home_first_run_home_text">Choose NexusDrive in Android, so that it opens with the home key and at the start.</string>
-    <string name="home_first_run_home_button">Choose home app</string>
-    <string name="home_first_run_home_ok">NexusDrive is your home screen</string>
-    <string name="home_first_run_later">You can change all this later in Settings. The cards for car data and NexusRadar show their own first step.</string>
-    <string name="home_first_run_done">Go to the home screen</string>
+    <string name="home_first_run_position_text">For speed, map and weather. Radar needs your speed too.</string>
+    <string name="home_first_run_files">Photos, media and files</string>
+    <string name="home_first_run_files_text">For the newest video of your 360 app, which Radar looks at. It is only read, never changed.</string>
+    <string name="home_first_run_near">Devices nearby</string>
+    <string name="home_first_run_near_text">For an OBD adapter that is already paired.</string>
+    <string name="home_first_run_home">Home app</string>
+    <string name="home_first_run_home_text">Choose NexusDrive in Android\'s list. Then it opens with the car and with the home key.</string>
+    <string name="home_first_run_rest">Everything else comes by itself</string>
+    <string name="home_first_run_rest_text">Your 360 app, your phone app, a paired OBD adapter, and the map of your country when there is internet. Internet is used only for the weather and the map.</string>
+    <string name="home_first_run_radar">Read this about Radar</string>
+    <string name="home_first_run_aid">It is only an aid</string>
+    <string name="home_first_run_aid_text">It can miss people, animals and vehicles, react late or be wrong.</string>
+    <string name="home_first_run_look">Always look around yourself</string>
+    <string name="home_first_run_look_text">It never tells you that the way is clear. Do not set it up while driving.</string>
+    <string name="home_first_run_reads">What it reads</string>
+    <string name="home_first_run_reads_text">The newest video of your player\'s own recorder, only on this player and only while Radar runs. It starts with the car. It opens no camera, and it writes, copies and sends nothing of the video. The recorder must be on, with its stick in if it needs one.</string>
+    <string name="home_first_run_cameras">What it looks at</string>
+    <string name="home_first_run_cameras_text">Only cameras or a part of the screen that you choose later in Radar, and only on this player. Nothing is saved or sent. Test your reversing camera then: if its picture is late or missing while Radar runs, do not use Radar with that camera.</string>
+    <string name="home_choose_hint">Tap NexusDrive here</string>
+    <string name="home_set_up">Finish the set-up</string>
+    <string name="home_set_up_text">Something is still missing. One tap on the welcome page does the rest.</string>
 
     <!-- Settings -->
     <string name="home_settings_title">Settings</string>
     <string name="home_section_failed">This page could not be shown completely.</string>
     <string name="home_section_general">General</string>
-    <string name="home_car_name">Car name</string>
-    <string name="home_car_name_hint">Optional</string>
     <string name="home_speed_unit">Speed</string>
     <string name="home_temperature_unit">Temperature</string>
     <string name="home_driver_side">Driver\'s side</string>
-    <string name="home_driver_side_text">In landscape the dock stands on this side, within easy reach.</string>
+    <string name="home_driver_side_text">In landscape the menu stands on this side, within easy reach. With Right the whole home screen is mirrored.</string>
     <string name="home_side_right">Right</string>
     <string name="home_side_left">Left</string>
     <string name="home_default_home">Choose home app</string>
@@ -98,10 +107,12 @@
 
     <string name="home_section_look">Look</string>
     <string name="home_theme">Colours</string>
-    <string name="home_theme_text">Automatic follows sunrise and sunset at your position.</string>
-    <string name="home_theme_auto">Automatic</string>
-    <string name="home_theme_day">Day</string>
-    <string name="home_theme_night">Night</string>
+    <string name="home_theme_text">Dark is easier on the eyes in a car. Light is meant for very bright places.</string>
+    <string name="home_theme_light">Light</string>
+    <string name="home_theme_dark">Dark</string>
+    <string name="home_theme_lamps">With the headlamps</string>
+    <string name="home_theme_lamps_text">Light, and dark while the headlamps are on. It changes about 5 seconds after them.</string>
+    <string name="home_theme_lamps_unknown">Dark for now: this player has not shown yet that it tells apps about the headlamps. While parked, switch them on and off again, each for 10 seconds. If the colours still stay dark, it does not tell.</string>
     <string name="home_accent">Accent colour</string>
     <string name="home_accent_blue">Blue</string>
     <string name="home_accent_teal">Teal</string>
@@ -110,12 +121,11 @@
     <string name="home_accent_violet">Violet</string>
 
     <string name="home_section_widgets">Home screen</string>
-    <string name="home_large">Large widget</string>
-    <string name="home_large_text">Has to be switched on below.</string>
-    <string name="home_large_none">None, all the same size</string>
-    <string name="home_radar_note">Shows the picture of our separate app NexusRadar. It is only an aid and can miss people, animals and vehicles.</string>
-    <string name="home_order">Order of widgets</string>
-    <string name="home_order_text">The first small widget may get more room.</string>
+    <string name="home_radar_fixed">Radar is always on the home screen</string>
+    <string name="home_map_note">The second page of the big place, beside Radar. Swipe there, or tap the name of the page.</string>
+    <string name="home_radar_note">Shows your car from above and what Radar has found around it. The settings of Radar can show the camera pictures instead. It is only an aid and can miss people, animals and vehicles.</string>
+    <string name="home_media_note">Takes the place of the weather while it is on.</string>
+    <string name="home_weather_covered">Now playing has its place at the moment.</string>
     <string name="home_dock">Dock</string>
     <string name="home_dock_text">Add, remove and sort your favourite apps.</string>
     <string name="home_add_app">Add app</string>
@@ -145,24 +155,24 @@
     <string name="home_internet_carplay">iPhone with wireless CarPlay</string>
     <string name="home_internet_carplay_text">CarPlay may use the Wi-Fi between iPhone and player for itself. Then share the internet by Bluetooth or by cable.</string>
     <string name="home_internet_use">What uses it</string>
-    <string name="home_internet_use_text">Only the weather and the map. When the internet comes back, both refresh by themselves.</string>
+    <string name="home_internet_use_text">Only the weather and the map. When the internet comes back, both refresh by themselves, and a map that was not finished goes on where it stopped.</string>
 
     <!-- Privacy -->
     <string name="home_section_privacy">Privacy</string>
     <string name="home_privacy_summary">In short</string>
     <string name="home_privacy_summary_text">No account, no advertising, no usage statistics. Nothing is sent to the makers of this app.</string>
     <string name="home_privacy_position">Position</string>
-    <string name="home_privacy_position_text">Used on this player for speed, map and night colours, only while something on the screen needs it. The weather service gets it rounded to about one kilometre. The map remembers the last place it showed. Google Maps gets the place on the map only when you tap its button.</string>
+    <string name="home_privacy_position_text">Used on this player for speed, map and the distance of the trip, while the home screen or the map is visible. It also tells in which country you are; that is worked out on this player and is not sent. The weather service gets it rounded to about one kilometre. The map remembers the last place it showed. Google Maps gets the place on the map only when you tap its button.</string>
     <string name="home_privacy_internet">Internet</string>
-    <string name="home_privacy_internet_text">Used only for the weather and the map. The weather comes from Open-Meteo. The online map comes from openstreetmap.org: that server sees which area is shown and the internet address of the player. You can switch both off. A map file comes from download.mapsforge.org when you ask for it.</string>
+    <string name="home_privacy_internet_text">Used only for the weather and the map. The weather comes from Open-Meteo. The online map comes from openstreetmap.org: that server sees which area is shown and the internet address of the player. The map file of your country comes by itself from download.mapsforge.org: that server sees which map is loaded, and the internet address, but not your position. You can switch off each of them.</string>
     <string name="home_privacy_car">Car data</string>
-    <string name="home_privacy_car_text">Only read, never written. The connection goes to the adapter that you choose, by Bluetooth or inside the local network, never over mobile data. The vehicle number is shown only when you tap it and is not stored.</string>
+    <string name="home_privacy_car_text">Only read, never written. The connection goes to the adapter that you choose. Without a choice, only devices that are already paired in Android and have a usual name of an OBD adapter are tried. It goes by Bluetooth or inside the local network, never over mobile data. The vehicle number is shown only when you tap it and is not stored.</string>
     <string name="home_privacy_camera">Camera</string>
-    <string name="home_privacy_camera_text">Used only if you switch on the direct preview. No picture is stored or sent.</string>
-    <string name="home_privacy_radar">NexusRadar</string>
-    <string name="home_privacy_radar_text">Used only if its card is on, you have the separate app NexusRadar and allow it there. Radar then draws its camera pictures into the card. If \"Start with the car\" is on in NexusRadar, the card also starts Radar by itself, once after each start of the player. NexusDrive does not store or send them.</string>
+    <string name="home_privacy_camera_text">Used only if you switch on the direct preview, or by Radar when it needs a camera. Beside the 360 app of the player this app never opens a camera for the preview. No picture is stored or sent.</string>
+    <string name="home_privacy_radar">Radar</string>
+    <string name="home_privacy_radar_text">Looks at camera pictures, at a part of the screen that you choose, or at the video that the 360 app of the player records, and uses the speed from GPS; a notification says so while it runs. All this happens on this player. Radar only reads that video and never changes it. No picture is stored or sent.</string>
     <string name="home_privacy_media">Now playing</string>
-    <string name="home_privacy_media_text">Off until you switch on the card. Android calls this notification access. The app uses it only to show and control the music, and does not read your notifications.</string>
+    <string name="home_privacy_media_text">Off until you allow it in Android, which calls this notification access. The cards for the music and for CarPlay / Android Auto use it only to show and control what is playing. The app does not read your notifications.</string>
     <string name="home_privacy_diagnostics">Diagnostics</string>
     <string name="home_privacy_diagnostics_text">Stay on the player until you save the file and pass it on yourself. They hold no position, vehicle number or song names.</string>
 
@@ -174,13 +184,13 @@
     <string name="home_what">What it is</string>
     <string name="home_what_text">A home screen app (launcher) for Android car players. It does not replace the operating system. You can change back to the other home app at any time.</string>
     <string name="home_notice_safety">While driving</string>
-    <string name="home_notice_safety_text">Your eyes belong on the road. Speed comes from GPS and may be late or wrong; the instruments of the car are what counts. The NexusRadar card is only an aid: no alert does not mean that the way is clear.</string>
+    <string name="home_notice_safety_text">Your eyes belong on the road. Speed comes from GPS and may be late or wrong; the instruments of the car are what counts. Radar is only an aid: no alert does not mean that the way is clear.</string>
     <string name="home_notice_map">Map</string>
     <string name="home_notice_map_text">Map data © OpenStreetMap contributors, available under the Open Database License. See openstreetmap.org/copyright. The online map is drawn and offered by OpenStreetMap. Map files use the open format of the mapsforge project.</string>
     <string name="home_notice_weather">Weather</string>
     <string name="home_notice_weather_text">Weather data by Open-Meteo.com, available under the licence CC BY 4.0. Values are rounded for display.</string>
     <string name="home_notice_software">Software</string>
-    <string name="home_notice_software_text">This app contains no software libraries of others. It uses the functions of Android.</string>
+    <string name="home_notice_software_text">Radar uses ONNX Runtime from Microsoft (MIT License) and the detection model YOLOX-Nano from Megvii (Apache License 2.0). The licences can be read in Radar, under Settings, About. Everything else is our own and uses the functions of Android.</string>
     <string name="home_notice_names">Names</string>
     <string name="home_notice_names_text">Names of cars, services and products belong to their owners. This app is not made or approved by them.</string>
 
@@ -197,4 +207,9 @@
     <string name="home_diagnostics_clear_text">The stored crash traces are deleted. Save the file first if somebody is to look at them.</string>
     <string name="home_diagnostics_preview">What the file holds</string>
     <string name="home_diagnostics_loading">Collecting…</string>
+    <string name="home_side_auto">As usual in the country</string>
+    <string name="home_first_run_agree">Agree and set up</string>
+    <string name="home_first_run_skip">Skip</string>
+    <string name="home_more">More</string>
+    <string name="home_less">Less</string>
 </resources>

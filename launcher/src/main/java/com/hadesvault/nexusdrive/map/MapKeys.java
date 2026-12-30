@@ -10,7 +10,7 @@ import com.hadesvault.nexusdrive.core.Key;
 final class MapKeys {
     enum Source {
         NONE,
-        /** Loaded from the map server, in the app's own folder. */
+        /** Loaded from the map server, in the app's own folder. There may be several; REGION is the one in use. */
         DOWNLOADED,
         /** Copied from a place that cannot be read directly, in the app's own folder. */
         COPIED,
@@ -23,6 +23,12 @@ final class MapKeys {
     static final Key<Source> SOURCE = Key.choice("map.source", Source.NONE);
     /** Path of the downloaded map on the server, for its name in the settings. */
     static final Key<String> REGION = Key.text("map.region", "", 200);
+    /** Load the map of the country by itself. */
+    static final Key<Boolean> AUTO = Key.bool("map.auto", true);
+    /** The map that the user has stopped or deleted: it does not come again by itself. */
+    static final Key<String> NOT_WANTED = Key.text("map.not_wanted", "", 200);
+    /** PendingMap.mark() of the file that came complete and could not be used. */
+    static final Key<String> UNREADABLE = Key.text("map.unreadable", "", 240);
     static final Key<String> PICKED_URI = Key.text("map.picked_uri", "", 4000);
     /** Load missing parts of the map from openstreetmap.org. Off: only what is already saved is shown. */
     static final Key<Boolean> ONLINE = Key.bool("map.online", true);

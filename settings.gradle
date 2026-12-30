@@ -13,4 +13,17 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "nexus-drive"
-include ":launcher", ":radar-client"
+include ":launcher"
+
+// The radar engine and the shared radar host come from the sibling project as a composite build, so the launcher runs
+// Radar by itself while NexusRadar stays a separate app. This build then needs ../nexus-radar present on the same machine.
+// Its outputs go below our own build folder, so that a build of the trial edition or of NexusRadar at the same time cannot
+// break this one; nexus-radar/build.gradle reads this.
+gradle.ext.radarBuildDir = new File(rootDir, providers.gradleProperty("nexusdriveBuildDir").getOrElse("build") + "/nexus-radar")
+includeBuild("../nexus-radar") {
+    dependencySubstitution {
+        substitute module("com.hadesvault.radar:radar-core") using project(":radar-core")
+        substitute module("com.hadesvault.radar:radar-host") using project(":radar-host")
+        substitute module("com.hadesvault.radar:radar-client") using project(":radar-client")
+    }
+}

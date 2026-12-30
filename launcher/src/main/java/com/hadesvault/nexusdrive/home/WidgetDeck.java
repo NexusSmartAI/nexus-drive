@@ -15,11 +15,14 @@ import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.WidgetHost;
 import com.hadesvault.nexusdrive.core.WidgetRunner;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
+import com.hadesvault.nexusdrive.home.HomePlan.Place;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -30,8 +33,7 @@ import java.util.Set;
 final class WidgetDeck {
     private final HomeActivity activity;
     private final Core core;
-    private WidgetCard large;
-    private List<WidgetCard> small = Collections.emptyList();
+    private Map<Place, List<WidgetCard>> cards = new EnumMap<>(Place.class);
     private boolean ready;
     private boolean started;
     private boolean covered;
@@ -44,31 +46,34 @@ final class WidgetDeck {
         this.core = core;
     }
 
-    WidgetCard large() {
-        return large;
-    }
-
-    List<WidgetCard> small() {
-        return small;
-    }
-
-    boolean isEmpty() {
-        return large == null && small.isEmpty();
+    /** The cards at their places; more than one are pages. The map does not change afterwards. */
+    Map<Place, List<WidgetCard>> cards() {
+        return cards;
     }
 
     /** Reads the settings and keeps every card that stays as it is. New cards are empty until their turn comes. */
     void sync(Palette p) {
-        WidgetChoice choice = WidgetChoice.of(core.settings(), core.registry().widgets());
-        List<WidgetCard> old = all();
-        List<WidgetCard> cards = new ArrayList<>();
-        for (WidgetSpec s : choice.small) cards.add(card(old, s, false, p));
-        large = choice.large == null ? null : card(old, choice.large, true, p);
-        small = cards;
-        List<WidgetCard> now = all();
-        for (WidgetCard c : old) {
-            if (!now.contains(c)) drop(c);
+        Map<Place, List<WidgetCard>> now = new EnumMap<>(Place.class);
+        List<WidgetCard> gone = all();
+        for (Map.Entry<Place, List<WidgetSpec>> e : WidgetChoice.of(core.settings(), core.registry().widgets()).entrySet()) {
+            List<WidgetCard> here = new ArrayList<>();
+            for (WidgetSpec spec : e.getValue()) {
+                WidgetCard c = card(spec);
+                here.add(c != null ? c : new WidgetCard(activity, p, spec, this::viewFault));
+            }
+            gone.removeAll(here);
+            now.put(e.getKey(), here);
         }
+        for (WidgetCard c : gone) drop(c);
+        cards = now;
         update();
+    }
+
+    private WidgetCard card(WidgetSpec spec) {
+        for (WidgetCard c : all()) {
+            if (c.spec == spec) return c;
+        }
+        return null;
     }
 
     /** The first frame has been drawn: widgets may be created from now on. */
@@ -126,8 +131,7 @@ final class WidgetDeck {
     void destroy() {
         next.cancel();
         for (WidgetCard c : all()) drop(c);
-        large = null;
-        small = Collections.emptyList();
+        cards = new EnumMap<>(Place.class);
     }
 
     private void update() {
@@ -152,11 +156,14 @@ final class WidgetDeck {
         update();
     }
 
-    /** The next card without a widget: first the small ones' leader (normally speed), then the large one. */
+    /** The next card without a widget: first speed and the big place, then the others. A hidden page waits until it is seen. */
     private WidgetCard waiting() {
-        if (!small.isEmpty() && needsWidget(small.get(0))) return small.get(0);
-        if (large != null && needsWidget(large)) return large;
-        for (WidgetCard c : small) {
+        for (Place p : new Place[]{Place.SPEED, Place.BIG}) {
+            for (WidgetCard c : cards.getOrDefault(p, Collections.emptyList())) {
+                if (needsWidget(c)) return c;
+            }
+        }
+        for (WidgetCard c : all()) {
             if (needsWidget(c)) return c;
         }
         return null;
@@ -220,13 +227,6 @@ final class WidgetDeck {
         keepBars(c, false);
     }
 
-    private WidgetCard card(List<WidgetCard> old, WidgetSpec spec, boolean isLarge, Palette p) {
-        for (WidgetCard c : old) {
-            if (c.spec == spec && c.large == isLarge) return c;
-        }
-        return new WidgetCard(activity, p, spec, isLarge, this::viewFault);
-    }
-
     private void viewFault(WidgetCard c, Throwable e) {
         if (c.runner == null) return;
         c.runner.fail(e);
@@ -239,9 +239,10 @@ final class WidgetDeck {
         activity.keepBars(!keepBars.isEmpty());
     }
 
+    /** A copy, because a broken widget may change the cards. */
     private List<WidgetCard> all() {
-        List<WidgetCard> out = new ArrayList<>(small);
-        if (large != null) out.add(large);
+        List<WidgetCard> out = new ArrayList<>();
+        for (List<WidgetCard> here : cards.values()) out.addAll(here);
         return out;
     }
 
@@ -277,13 +278,13 @@ final class WidgetDeck {
         }
 
         @Override
-        public boolean large() {
-            return card.large;
+        public void keepBars(boolean on) {
+            WidgetDeck.this.keepBars(card, on && card.runner == runner);
         }
 
         @Override
-        public void keepBars(boolean on) {
-            WidgetDeck.this.keepBars(card, on && card.runner == runner);
+        public boolean keepsPlace() {
+            return activity.keepsPlace();
         }
 
         @Override

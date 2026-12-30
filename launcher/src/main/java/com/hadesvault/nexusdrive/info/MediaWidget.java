@@ -82,11 +82,8 @@ final class MediaWidget extends Panel {
     private void fill() {
         if (link == null || view == null || !link.active()) return;
         MediaMetadata m = link.metadata();
-        String title = m == null ? "" : MediaPick.text(m.getText(MediaMetadata.METADATA_KEY_TITLE),
-                m.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE));
-        String artist = m == null ? "" : MediaPick.text(m.getText(MediaMetadata.METADATA_KEY_ARTIST),
-                m.getText(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
-                m.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE), m.getText(MediaMetadata.METADATA_KEY_ALBUM));
+        String title = link.title();
+        String artist = link.artist();
         view.set(title.isEmpty() ? host.context().getString(R.string.info_media_untitled) : title, artist,
                 link.playing());
         Bitmap cover = m == null ? null : cover(m);

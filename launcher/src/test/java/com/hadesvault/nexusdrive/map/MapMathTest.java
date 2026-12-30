@@ -73,6 +73,26 @@ public class MapMathTest {
         assertEquals("keeps the direction when standing", 90, c.bearing, 0.5);
     }
 
+    /** A place that wanders by a metre while the car stands must not keep the map drawing all the time. */
+    @Test
+    public void cameraRestsBetweenFixesOfAStandingCar() {
+        MapCamera c = new MapCamera();
+        c.fix(fix(LAT, LON, 0, Float.NaN, 0));
+        c.step(0);
+        int pictures = 0;
+        for (int second = 1; second <= 60; second++) {
+            double wander = (second % 2) / 111_200.0;
+            c.fix(fix(LAT + wander, LON, 0, Float.NaN, second * 1000));
+            long t = second * 1000;
+            pictures++;
+            while (c.step(t) && t < second * 1000 + 900) {
+                t += 100;
+                pictures++;
+            }
+        }
+        assertTrue("pictures in a minute: " + pictures, pictures <= 60 * 6);
+    }
+
     @Test
     public void cameraDoesNotRunAwayWithoutFixes() {
         MapCamera c = new MapCamera();
@@ -145,6 +165,38 @@ public class MapMathTest {
                 for (int sy = 0; sy <= 480; sy += 80) assertTrue(covered(p, c, sx - 400, sy - 316));
             }
         }
+    }
+
+    /** Zooming out over a small country without internet must not take the map away, together with the way back. */
+    @Test
+    public void aSmallCountryStaysAMapWhenZoomedOut() {
+        int minZoom = 5;
+        // About 2.4 by 4 degrees, invented.
+        Cover cover = new Cover(5_900_000, 79_500_000, 9_900_000, 81_900_000, minZoom);
+        TilePlan p = new TilePlan();
+        MapCamera c = new MapCamera();
+        for (double lon : new double[]{79.55, 80.7, 81.85}) {
+            for (double lat : new double[]{5.95, 7.9, 9.85}) {
+                for (double zoom = 18; zoom >= minZoom - 1; zoom -= 0.5) {
+                    c.look(Mercator.x(lon), Mercator.y(lat), zoom);
+                    p.compute(c, 540, 487, 270, 321, 256, 60, minZoom, true);
+                    int blank = 0;
+                    boolean middleBlank = false;
+                    for (int i = 0; i < p.count; i++) {
+                        if (cover.of(TileKey.zoom(p.keys[i]), TileKey.x(p.keys[i]), TileKey.y(p.keys[i])) != Cover.NONE) continue;
+                        blank++;
+                        middleBlank |= i == p.under(c);
+                    }
+                    assertTrue(p.under(c) >= 0);
+                    assertFalse(lon + " " + lat + " " + zoom, TilePlan.nothing(blank, p.count, middleBlank));
+                    if (zoom > minZoom - 1) assertFalse(cover.tooFar(zoom, c.x, c.y));
+                }
+            }
+        }
+        assertTrue("then only zooming in helps", cover.tooFar(3, Mercator.x(80), Mercator.y(7)));
+        assertFalse("another country", cover.tooFar(3, Mercator.x(10), Mercator.y(50)));
+        assertTrue(TilePlan.nothing(9, 9, true));
+        assertFalse("half of the picture is still a map", TilePlan.nothing(4, 9, true));
     }
 
     private static boolean covered(TilePlan p, MapCamera c, double dx, double dy) {
@@ -238,10 +290,11 @@ public class MapMathTest {
     @Test
     public void transferRules() {
         long mb = TransferRules.MB;
-        assertNull(TransferRules.refuse(138 * mb, 1000 * mb));
-        assertEquals("no_space", TransferRules.refuse(138 * mb, 200 * mb));
-        assertEquals("no_size", TransferRules.refuse(-1, 1000 * mb));
-        assertEquals("too_large", TransferRules.refuse(TransferRules.MAX_BYTES + 1, Long.MAX_VALUE));
+        assertNull(TransferRules.refuse(138 * mb, 1000 * mb, TransferRules.RESERVE));
+        assertEquals("no_space", TransferRules.refuse(138 * mb, 200 * mb, TransferRules.RESERVE));
+        assertEquals("no_size", TransferRules.refuse(-1, 1000 * mb, TransferRules.RESERVE));
+        assertEquals("too_large", TransferRules.refuse(TransferRules.MAX_BYTES + 1, Long.MAX_VALUE,
+                TransferRules.RESERVE));
         assertEquals(50, TransferRules.percent(69 * mb, 138 * mb));
         assertEquals(100, TransferRules.percent(200, 100));
         assertEquals(-1, TransferRules.percent(5, -1));

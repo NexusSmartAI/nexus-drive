@@ -26,24 +26,43 @@ import java.util.regex.Pattern;
 public class RadarSignTest {
     private static final int[] STATES = {RadarContract.STATE_NOT_APPROVED, RadarContract.STATE_STOPPED,
             RadarContract.STATE_LIVE, RadarContract.STATE_NO_PICTURE, RadarContract.STATE_CLOSED,
-            RadarPanel.STATE_CONNECTING, RadarPanel.STATE_NOT_INSTALLED};
+            RadarPanel.STATE_CONNECTING, RadarPanel.STATE_ENDED, RadarPanel.STATE_NOT_INSTALLED};
 
     @Test
     public void eachStateHasItsSign() {
-        RadarSign[] wanted = {RadarSign.NOT_APPROVED, RadarSign.STOPPED, RadarSign.LIVE, RadarSign.NO_PICTURE,
-                RadarSign.CLOSED, RadarSign.CONNECTING, RadarSign.UNAVAILABLE};
-        for (int i = 0; i < STATES.length; i++) assertEquals(wanted[i], RadarSign.of(STATES[i], true));
+        RadarSign[] wanted = {RadarSign.UNAVAILABLE, RadarSign.STOPPED, RadarSign.LIVE, RadarSign.NO_PICTURE,
+                RadarSign.CLOSED, RadarSign.CONNECTING, RadarSign.ENDED, RadarSign.UNAVAILABLE};
+        for (int i = 0; i < STATES.length; i++) assertEquals(wanted[i], RadarSign.of(STATES[i], RadarContract.SET_UP_DONE));
     }
 
+    /** Only "stopped" is explained by it. A running Radar is never hidden behind it. */
     @Test
-    public void withoutRadarItIsMissingInEveryState() {
-        for (int state : STATES) assertEquals(RadarSign.MISSING, RadarSign.of(state, false));
+    public void nothingSetUpIsSaidOnlyWhileRadarIsStopped() {
+        for (int state : STATES) {
+            RadarSign without = RadarSign.of(state, RadarContract.SET_UP_DONE);
+            boolean stopped = without == RadarSign.STOPPED;
+            assertEquals(stopped ? RadarSign.NOT_SET_UP : without, RadarSign.of(state, RadarContract.SET_UP_NEEDED));
+            assertEquals(stopped ? RadarSign.NOTICE : without, RadarSign.of(state, RadarContract.SET_UP_NOTICE));
+            assertEquals("a newer Radar", without, RadarSign.of(state, 99));
+        }
+    }
+
+    /** The notice comes first; a picture of another kind is never hidden. */
+    @Test
+    public void missingFilesAreSaidWithTheirOwnButton() {
+        for (int state : STATES) {
+            RadarSign with = RadarSign.of(state, RadarContract.SET_UP_DONE);
+            boolean hides = with == RadarSign.STOPPED || with == RadarSign.NO_PICTURE;
+            assertEquals(hides ? RadarSign.FILES : with, RadarSign.of(state, RadarContract.SET_UP_DONE, true));
+        }
+        assertEquals(RadarSign.NOTICE, RadarSign.of(RadarContract.STATE_STOPPED, RadarContract.SET_UP_NOTICE, true));
+        assertEquals(RadarSign.Link.REST, RadarSign.FILES.link);
     }
 
     @Test
     public void aStateOfANewerRadarIsNeverTakenForAPicture() {
-        for (int state : new int[]{-1, 5, 6, 99, 102, Integer.MAX_VALUE}) {
-            assertEquals(RadarSign.UNAVAILABLE, RadarSign.of(state, true));
+        for (int state : new int[]{-1, 5, 6, 99, 103, Integer.MAX_VALUE}) {
+            assertEquals(RadarSign.UNAVAILABLE, RadarSign.of(state, RadarContract.SET_UP_DONE));
         }
     }
 
@@ -57,26 +76,28 @@ public class RadarSignTest {
 
     /** Nothing may run on while the user has to act first; but Radar may start by itself after home. */
     @Test
-    public void theConnectionEndsWhenOnlyTheUserCanGoOn() {
-        assertEquals(RadarSign.Link.END, RadarSign.MISSING.link);
-        assertEquals(RadarSign.Link.END, RadarSign.DISABLED.link);
-        assertEquals(RadarSign.Link.END, RadarSign.NOT_APPROVED.link);
+    public void theConnectionIsLetGoWhenOnlyTheUserCanGoOn() {
+        assertEquals(RadarSign.Link.REST, RadarSign.OTHER_APP.link);
+        assertEquals(RadarSign.Link.REST, RadarSign.NOT_SET_UP.link);
+        assertEquals(RadarSign.Link.REST, RadarSign.NOTICE.link);
         assertEquals(RadarSign.Link.END, RadarSign.UNAVAILABLE.link);
         assertEquals(RadarSign.Link.COVERED, RadarSign.STOPPED.link);
         assertEquals(RadarSign.Link.COVERED, RadarSign.CLOSED.link);
+        // The helper itself lets go and comes back.
+        assertEquals(RadarSign.Link.COVERED, RadarSign.ENDED.link);
     }
 
     @Test
     public void eachMessageLeadsToTheNextStep() {
         for (RadarSign s : RadarSign.values()) {
-            RadarSign.Tap wanted = s == RadarSign.MISSING ? RadarSign.Tap.GET
-                    : s == RadarSign.DISABLED ? RadarSign.Tap.ENABLE
-                    : s == RadarSign.STOPPED ? RadarSign.Tap.START
-                    : s == RadarSign.NOT_APPROVED ? RadarSign.Tap.APPROVE : RadarSign.Tap.OPEN;
+            RadarSign.Tap wanted = s == RadarSign.OTHER_APP ? RadarSign.Tap.OTHER_APP
+                    : s == RadarSign.NOT_SET_UP ? RadarSign.Tap.SET_UP
+                    : s == RadarSign.FILES ? RadarSign.Tap.FILES
+                    : s == RadarSign.STOPPED ? RadarSign.Tap.START : RadarSign.Tap.OPEN;
             assertEquals(s.name(), wanted, s.tap);
             assertNotEquals(s.name(), 0, s.text);
             // A message without a connection is a dead end without a button.
-            if (s.link == RadarSign.Link.END) assertNotEquals(s.name(), 0, s.button);
+            if (s.link == RadarSign.Link.END || s.link == RadarSign.Link.REST) assertNotEquals(s.name(), 0, s.button);
         }
     }
 

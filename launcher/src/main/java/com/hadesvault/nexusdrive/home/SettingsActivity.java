@@ -38,6 +38,7 @@ import java.util.function.Consumer;
 /** All settings. Wide screens show the list of sections and one section side by side. */
 public final class SettingsActivity extends NexusActivity {
     private static final String SECTION = "section";
+    private static final String MORE = "more";
     private static final String WAITING_RESULT = "waiting_result";
     private static final String WAITING_PERMISSION = "waiting_permission";
     private static final int WIDE_DP = 720;
@@ -45,6 +46,8 @@ public final class SettingsActivity extends NexusActivity {
     private final RowHost host = new Host();
     private final PermissionAsk permissions = new PermissionAsk();
     private boolean wide;
+    /** All sections stand in the list, not only the ones for every day. */
+    private boolean more;
     /** The section on the screen, or null for the list alone. */
     private String open;
     /** The list was skipped, so back leaves the settings. */
@@ -54,6 +57,9 @@ public final class SettingsActivity extends NexusActivity {
     private String waitingPermission;
     private LinearLayout root;
     private ScrollView page;
+    /** The list of sections and the chosen line in it; null when they are not on the screen. */
+    private ScrollView list;
+    private View chosenLine;
     private boolean started;
     private Cancel apps = Cancel.NONE;
 
@@ -77,9 +83,12 @@ public final class SettingsActivity extends NexusActivity {
             waitingPermission = saved.getString(WAITING_PERMISSION);
         }
         if (!known(open)) open = null;
+        more = saved != null && saved.getBoolean(MORE)
+                || open != null && !core().registry().section(open).everyday();
         wide = getResources().getConfiguration().screenWidthDp >= WIDE_DP;
         if (wide && open == null) {
             List<SettingsSection> all = core().registry().sections();
+            // The first one is for every day.
             if (!all.isEmpty()) open = all.get(0).id();
         }
         root = new LinearLayout(this);
@@ -114,6 +123,7 @@ public final class SettingsActivity extends NexusActivity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString(SECTION, open);
+        out.putBoolean(MORE, more);
         out.putString(WAITING_RESULT, waitingResult);
         out.putString(WAITING_PERMISSION, waitingPermission);
     }
@@ -157,8 +167,11 @@ public final class SettingsActivity extends NexusActivity {
 
     private void draw(boolean keepPlace) {
         int y = keepPlace && page != null ? page.getScrollY() : 0;
+        int listY = list == null ? 0 : list.getScrollY();
         root.removeAllViews();
         page = null;
+        list = null;
+        chosenLine = null;
         if (wide) {
             root.addView(sectionList(), new LinearLayout.LayoutParams(Ui.dp(this, 280),
                     ViewGroup.LayoutParams.MATCH_PARENT));
@@ -170,36 +183,68 @@ public final class SettingsActivity extends NexusActivity {
             ScrollView p = page;
             p.post(() -> p.scrollTo(0, y));
         }
+        if (list != null) {
+            ScrollView l = list;
+            View line = chosenLine;
+            l.post(() -> l.scrollTo(0, line == null ? listY : see(listY, line.getTop(), line.getBottom(), l.getHeight())));
+        }
+    }
+
+    /** The list stays where it is while the chosen line can be seen. Else it moves by whole lines, which are all equally high. */
+    static int see(int y, int top, int bottom, int height) {
+        int line = Math.max(1, bottom - top);
+        int least = Math.max(0, bottom - height);
+        return Math.min(top, y >= least ? y : (least + line - 1) / line * line);
     }
 
     private View sectionList() {
-        Palette p = palette();
         LinearLayout list = column();
-        for (SettingsSection s : core().registry().sections()) {
-            boolean chosen = wide && s.id().equals(open);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(Ui.dp(this, Ui.TOUCH));
-            int pad = Ui.dp(this, 16);
-            row.setPadding(pad, 0, pad, 0);
-            row.setBackground(Ui.touchArea(this, chosen ? p.raised : 0, p.text));
-            row.setSelected(chosen);
-            row.setFocusable(true);
-            row.setOnClickListener(v -> go(s.id()));
-            ImageView icon = new ImageView(this);
-            if (s.iconRes() != 0) icon.setImageResource(s.iconRes());
-            icon.setImageTintList(ColorStateList.valueOf(chosen ? p.accent : p.textDim));
-            int size = Ui.dp(this, 28);
-            row.addView(icon, new LinearLayout.LayoutParams(size, size));
-            TextView t = Ui.text(this, p.text, 20);
-            t.setText(s.titleRes());
-            t.setSingleLine();
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            t.setPadding(pad, 0, 0, 0);
-            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            list.addView(row);
+        for (boolean everyday : new boolean[]{true, false}) {
+            if (!everyday) {
+                list.addView(line(getString(more ? R.string.home_less : R.string.home_more),
+                        more ? R.drawable.home_up : R.drawable.home_down, false, this::more));
+                if (!more) break;
+            }
+            for (SettingsSection s : core().registry().sections()) {
+                if (s.everyday() != everyday) continue;
+                boolean chosen = wide && s.id().equals(open);
+                View row = line(getString(s.titleRes()), s.iconRes(), chosen, () -> go(s.id()));
+                if (chosen) chosenLine = row;
+                list.addView(row);
+            }
         }
         return screen(getString(R.string.home_settings_title), this::finish, list, false);
+    }
+
+    /** The open page stays where it is, also when its line is not in the list any more. */
+    private void more() {
+        more = !more;
+        refresh();
+    }
+
+    private View line(CharSequence title, int iconRes, boolean chosen, Runnable tap) {
+        Palette p = palette();
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(this, Ui.TOUCH));
+        int pad = Ui.dp(this, 16);
+        row.setPadding(pad, 0, pad, 0);
+        row.setBackground(Ui.touchArea(this, chosen ? p.raised : 0, p.text));
+        row.setSelected(chosen);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> tap.run());
+        ImageView icon = new ImageView(this);
+        if (iconRes != 0) icon.setImageResource(iconRes);
+        icon.setImageTintList(ColorStateList.valueOf(chosen ? p.accent : p.textDim));
+        int size = Ui.dp(this, 28);
+        row.addView(icon, new LinearLayout.LayoutParams(size, size));
+        TextView t = Ui.text(this, p.text, 20);
+        t.setText(title);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(pad, 0, 0, 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return row;
     }
 
     private View sectionPage(SettingsSection section) {
@@ -239,6 +284,7 @@ public final class SettingsActivity extends NexusActivity {
         scroll.addView(content);
         out.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         if (isPage) page = scroll;
+        else list = scroll;
         return out;
     }
 

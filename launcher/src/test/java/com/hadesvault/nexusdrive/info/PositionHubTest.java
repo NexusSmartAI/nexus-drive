@@ -23,8 +23,7 @@ public class PositionHubTest {
     private final FakeClock clock = new FakeClock();
     private final Gps gps = new Gps();
     private final List<State> light = new ArrayList<>();
-    private final List<Fix> fixes = new ArrayList<>();
-    private final PositionHub hub = new PositionHub(gps, light::add, fixes::add);
+    private final PositionHub hub = new PositionHub(gps, light::add);
 
     private final class Gps implements PositionHub.Receiver {
         boolean present = true;

@@ -10,34 +10,105 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.nexusdrive.home.HomePlan.Box;
+import com.hadesvault.nexusdrive.home.HomePlan.Place;
+
 import org.junit.Test;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 public class HomePlanTest {
+    private static final Set<Place> ALL = EnumSet.allOf(Place.class);
     /** Width and height in pixels, density times 100. */
     private static final int[][] SCREENS = {
-            {800, 480, 100}, {800, 480, 133}, {800, 480, 150}, {1024, 600, 100}, {1024, 600, 133}, {1280, 480, 100},
-            {1280, 720, 100}, {1280, 720, 150}, {1280, 720, 200}, {1280, 800, 133}, {1560, 720, 150},
-            {1920, 720, 150}, {1920, 1080, 100}, {1920, 1080, 200}, {1920, 1080, 300}, {2000, 1200, 200},
-            {480, 800, 100}, {600, 1024, 100}, {720, 1280, 150}, {768, 1024, 100}, {1080, 1920, 200},
-            {1080, 1920, 150}, {1200, 1920, 200},
+            {800, 480, 100}, {800, 480, 133}, {800, 480, 150}, {1024, 600, 100}, {1024, 600, 133}, {1024, 600, 200},
+            {1280, 480, 100}, {1280, 720, 100}, {1280, 720, 150}, {1280, 720, 200}, {1280, 612, 100}, {1280, 800, 133},
+            {1560, 720, 150}, {1920, 720, 150}, {1920, 1080, 100}, {1920, 1080, 200}, {1920, 1080, 300},
+            {2000, 1200, 200}, {480, 800, 100}, {600, 1024, 100}, {720, 1280, 150}, {768, 1024, 100}, {1080, 1920, 200},
+            {1080, 1920, 150}, {1200, 1920, 200}, {480, 480, 150},
     };
 
+    private static HomePlan plan(int w, int h, float density, Set<Place> shown, boolean right, boolean window) {
+        return HomePlan.of(w, h, density, shown, right, window ? View360.WINDOW_WIDTH : 0,
+                window ? View360.WINDOW_HEIGHT : 0);
+    }
+
+    /** All choices of the five places that can be switched off. */
+    private static Set<Place> choice(int bits) {
+        Set<Place> out = EnumSet.of(Place.BIG);
+        for (Place p : Place.values()) {
+            if (p != Place.BIG && (bits & 1 << p.ordinal()) != 0) out.add(p);
+        }
+        return out;
+    }
+
     @Test
-    public void everyScreenIsFilledWithoutOverlap() {
+    public void theDrawingOn1280x720() {
+        HomePlan p = plan(1280, 720, 1, ALL, false, false);
+        assertBox(p.dock, 0, 0, 84, 720);
+        assertBox(p.strip, 84, 0, 1184, 62);
+        assertBox(p.content, 84, 62, 1184, 646);
+        assertBox(p.box(Place.WEATHER), 0, 0, 287, 147);
+        assertBox(p.box(Place.SPEED), 299, 0, 287, 147);
+        assertBox(p.box(Place.OBD), 598, 0, 586, 147);
+        assertBox(p.box(Place.BIG), 0, 159, 586, 487);
+        assertBox(p.box(Place.PHONE), 598, 159, 287, 487);
+        assertBox(p.box(Place.CAMERA), 897, 159, 287, 487);
+        assertFalse(p.windowFits);
+    }
+
+    @Test
+    public void roomForTheWindowOfThe360App() {
+        HomePlan p = plan(1280, 720, 1, ALL, false, true);
+        assertBox(p.box(Place.WEATHER), 0, 0, 264, 147);
+        assertBox(p.box(Place.SPEED), 276, 0, 264, 147);
+        assertBox(p.box(Place.OBD), 552, 0, 632, 147);
+        assertBox(p.box(Place.BIG), 0, 159, 540, 487);
+        assertBox(p.box(Place.PHONE), 552, 159, 256, 487);
+        assertBox(p.box(Place.CAMERA), 820, 159, 364, 487);
+        assertTrue(p.windowFits);
+        // On the screen the window ends inside the card, and both can be moved over each other.
+        assertEquals(904, p.content.left + p.box(Place.CAMERA).left);
+        assertEquals(1268, p.content.left + p.box(Place.CAMERA).right());
+        assertEquals(221, p.content.top + p.box(Place.CAMERA).top);
+        assertEquals(708, p.content.top + p.box(Place.CAMERA).bottom());
+    }
+
+    /** With the bars of Android there is no room for it; then the drawing counts. */
+    @Test
+    public void withoutRoomForTheWindowTheDrawingCounts() {
+        for (int[] s : new int[][]{{1280, 612, 100}, {1280, 720, 200}, {1024, 600, 100}, {800, 480, 100}}) {
+            HomePlan with = plan(s[0], s[1], s[2] / 100f, ALL, false, true);
+            HomePlan without = plan(s[0], s[1], s[2] / 100f, ALL, false, false);
+            for (Place p : ALL) same(with.box(p), without.box(p));
+            assertFalse(with.windowFits);
+        }
+        // On a big screen it fits without any change.
+        assertTrue(plan(1920, 1080, 1, ALL, false, true).windowFits);
+        same(plan(1920, 1080, 1, ALL, false, true).box(Place.BIG), plan(1920, 1080, 1, ALL, false, false).box(Place.BIG));
+        // Portrait never has it.
+        assertFalse(plan(720, 1280, 1, EnumSet.of(Place.OBD), false, true).windowFits);
+    }
+
+    @Test
+    public void everyScreenAndChoiceIsFilledWithoutOverlap() {
         for (int[] s : SCREENS) {
-            for (int count = 0; count <= 6; count++) {
-                for (boolean large : new boolean[]{true, false}) {
-                    for (boolean right : new boolean[]{true, false}) check(s, count, large, right);
+            for (int bits = 0; bits < 64; bits++) {
+                if ((bits & 1 << Place.BIG.ordinal()) != 0) continue;
+                for (boolean right : new boolean[]{true, false}) {
+                    for (boolean window : new boolean[]{true, false}) check(s, choice(bits), right, window);
                 }
             }
         }
     }
 
-    private static void check(int[] s, int count, boolean hasLarge, boolean right) {
+    private static void check(int[] s, Set<Place> shown, boolean right, boolean window) {
         float d = s[2] / 100f;
-        String name = s[0] + "x" + s[1] + "@" + d + " n=" + count + " large=" + hasLarge + " right=" + right;
-        HomePlan p = HomePlan.of(s[0], s[1], d, count, hasLarge, right);
-        HomePlan.Box screen = new HomePlan.Box(0, 0, s[0], s[1]);
+        String name = s[0] + "x" + s[1] + "@" + d + " " + shown + " right=" + right + " window=" + window;
+        HomePlan p = plan(s[0], s[1], d, shown, right, window);
+        Box screen = new Box(0, 0, s[0], s[1]);
         inside(name, p.dock, screen);
         inside(name, p.strip, screen);
         inside(name, p.content, screen);
@@ -45,131 +116,173 @@ public class HomePlanTest {
         apart(name, p.dock, p.content);
         apart(name, p.strip, p.content);
         assertTrue(name, Math.min(p.dock.width, p.dock.height) >= 64 * d);
-        if (hasLarge) {
-            inside(name, p.large, p.content);
-            assertTrue(name, p.large.width >= 200 * d && p.large.height >= 120 * d);
-        } else {
-            assertNull(name, p.large);
-        }
-        if (count == 0) {
-            assertNull(name, p.side);
-            return;
-        }
-        inside(name, p.side, p.content);
-        if (hasLarge) apart(name, p.side, p.large);
-        assertFalse(name + ": compact cards must save the scrolling", p.compact && p.scrolls());
-        HomePlan.Box grid = new HomePlan.Box(0, 0, p.side.width, p.gridHeight);
-        for (int i = 0; i < count; i++) {
-            inside(name, p.small[i], grid);
+        Box grid = new Box(0, 0, p.content.width, p.gridHeight);
+        assertTrue(name, p.gridHeight >= p.content.height);
+        for (Place a : Place.values()) {
+            Box b = p.box(a);
+            if (!shown.contains(a)) {
+                assertNull(name, b);
+                continue;
+            }
+            inside(name + " " + a, b, grid);
             // One pixel for rounding.
-            assertTrue(name + " width " + p.small[i].width, p.small[i].width >= (p.compact ? 160 : 200) * d - 1);
-            assertTrue(name + " height " + p.small[i].height, p.small[i].height >= (p.compact ? 84 : 120) * d - 1);
-            for (int j = 0; j < i; j++) apart(name, p.small[i], p.small[j]);
+            assertTrue(name + " " + a + " width " + b.width, b.width >= HomePlan.LEAST_WIDTH * d - 1);
+            int least = a == Place.BIG ? HomePlan.LEAST_BIG_HEIGHT : HomePlan.LEAST_HEIGHT;
+            assertTrue(name + " " + a + " height " + b.height, b.height >= least * d - 1);
+            for (Place o : Place.values()) {
+                if (o != a && shown.contains(o)) apart(name + " " + a + " " + o, b, p.box(o));
+            }
         }
+        Box last = p.box(shown.contains(Place.CAMERA) ? Place.CAMERA : shown.contains(Place.PHONE) ? Place.PHONE : Place.BIG);
+        assertEquals(name, p.gridHeight, last.bottom());
+        // Together the cards fill everything except the gaps.
+        assertEquals(name + " area", area(p, shown), (long) p.content.width * p.gridHeight, gaps(p));
+    }
+
+    private static long area(HomePlan p, Set<Place> shown) {
+        long sum = 0;
+        for (Place a : shown) sum += (long) p.box(a).width * p.box(a).height;
+        return sum;
+    }
+
+    /** At most three gaps across and five down, of 12 dp at a density of 3. */
+    private static double gaps(HomePlan p) {
+        return 36.0 * (3 * p.gridHeight + 5 * p.content.width);
     }
 
     @Test
-    public void commonPlayersShowEverythingWithoutScrolling() {
-        for (int[] s : new int[][]{{800, 480, 100}, {1024, 600, 100}, {1280, 720, 100}, {1280, 720, 150},
-                {1280, 480, 100}, {1920, 1080, 200}, {600, 1024, 100}, {1080, 1920, 200}}) {
-            HomePlan p = HomePlan.of(s[0], s[1], s[2] / 100f, 5, true, true);
-            assertFalse(s[0] + "x" + s[1], p.scrolls());
-            assertFalse(s[0] + "x" + s[1], p.compact);
-            assertTrue(s[0] + "x" + s[1], area(p.large) > 1.5 * area(p.small[1]));
-        }
-    }
-
-    /** The six cards of the default home screen, with hidden bars and with the bars of a floating window. */
-    @Test
-    public void sixCardsAreVisibleAtOnceOnUsualPlayers() {
-        for (int[] s : new int[][]{{1024, 600}, {1280, 720}, {1920, 1080}}) {
-            for (int density : new int[]{100, 133, 150, 200}) {
-                for (int bars : new int[]{0, 24, 48, 72}) {
-                    if (s[0] == 1024 && density == 200) continue;
-                    // 320 dpi on 720 lines is large print; the bars leave too little room there.
-                    if (s[0] == 1280 && density == 200 && bars > 0) continue;
-                    float d = density / 100f;
-                    HomePlan p = HomePlan.of(s[0], s[1] - Math.round(bars * d), d, 5, true, true);
-                    String name = s[0] + "x" + s[1] + "@" + d + " bars " + bars;
-                    assertFalse(name, p.scrolls());
-                    for (int i = 0; i < 5; i++) assertTrue(name, p.onScreen(i, 0));
-                    assertTrue(name, area(p.large) > 1.5 * area(p.small[1]));
+    public void bothRowsAreInLine() {
+        for (int[] s : new int[][]{{800, 480, 100}, {1024, 600, 100}, {1280, 720, 100}, {1280, 720, 150}, {1920, 1080, 150}}) {
+            for (boolean right : new boolean[]{true, false}) {
+                for (boolean window : new boolean[]{true, false}) {
+                    HomePlan p = plan(s[0], s[1], s[2] / 100f, ALL, right, window);
+                    Box big = p.box(Place.BIG);
+                    Box obd = p.box(Place.OBD);
+                    Box first = p.box(right ? Place.SPEED : Place.WEATHER);
+                    Box last = p.box(right ? Place.WEATHER : Place.SPEED);
+                    assertEquals(big.left, first.left);
+                    assertEquals(big.right(), last.right());
+                    assertEquals(obd.left, p.box(right ? Place.CAMERA : Place.PHONE).left);
+                    assertEquals(obd.right(), p.box(right ? Place.PHONE : Place.CAMERA).right());
+                    assertFalse(p.scrolls());
                 }
             }
         }
     }
 
     @Test
-    public void compactCardsSaveTheScrollingWhenItIsTight() {
-        // Bars that the player does not let us hide (24 + 48 dp), and 1024x600 at 240 dpi with and without them.
-        for (int[] s : new int[][]{{800, 408, 100}, {1024, 600, 150}, {1024, 492, 120}}) {
-            String name = s[0] + "x" + s[1] + "@" + s[2];
-            HomePlan p = HomePlan.of(s[0], s[1], s[2] / 100f, 5, true, true);
-            assertTrue(name, p.compact);
-            assertFalse(name, p.scrolls());
-            for (int i = 0; i < 5; i++) assertTrue(name, p.onScreen(i, 0));
-            assertTrue(name, area(p.large) > 1.5 * area(p.small[1]));
+    public void aNeighbourTakesTheRoom() {
+        int w = 1184;
+        assertEquals(586, without(Place.WEATHER).box(Place.SPEED).width);
+        assertEquals(586, without(Place.SPEED).box(Place.WEATHER).width);
+        assertEquals(w, without(Place.SPEED, Place.WEATHER).box(Place.OBD).width);
+        assertEquals(586, without(Place.OBD).box(Place.WEATHER).width);
+        assertEquals(586, without(Place.OBD).box(Place.SPEED).width);
+        assertEquals(w, without(Place.OBD, Place.SPEED).box(Place.WEATHER).width);
+        assertEquals(646, without(Place.OBD, Place.SPEED, Place.WEATHER).box(Place.BIG).height);
+        assertEquals(586, without(Place.CAMERA).box(Place.PHONE).width);
+        assertEquals(586, without(Place.PHONE).box(Place.CAMERA).width);
+        assertEquals(586, without(Place.PHONE).box(Place.BIG).width);
+        assertEquals(w, without(Place.CAMERA, Place.PHONE).box(Place.BIG).width);
+        // The big place is fixed, whatever the choice says.
+        assertBox(plan(1280, 720, 1, EnumSet.noneOf(Place.class), false, true).box(Place.BIG), 0, 0, w, 646);
+    }
+
+    /** The window of the 360 app is parked by hand, so the place under it must not move when another card is hidden. */
+    @Test
+    public void thePlaceOfTheWindowStaysWhateverIsHidden() {
+        for (int bits = 0; bits < 64; bits++) {
+            Set<Place> shown = choice(bits);
+            shown.add(Place.CAMERA);
+            for (boolean right : new boolean[]{true, false}) {
+                HomePlan p = plan(1280, 720, 1, shown, right, true);
+                Box camera = p.box(Place.CAMERA);
+                assertTrue(p.windowFits);
+                assertEquals(right ? 0 : 820, camera.left);
+                assertEquals(364, camera.width);
+                assertEquals(646, camera.bottom());
+                boolean low = shown.contains(Place.WEATHER) || shown.contains(Place.SPEED) || shown.contains(Place.OBD);
+                assertEquals(low ? 487 : 646, camera.height);
+            }
+        }
+        Set<Place> noPhone = EnumSet.complementOf(EnumSet.of(Place.PHONE));
+        HomePlan p = plan(1280, 720, 1, noPhone, false, true);
+        assertBox(p.box(Place.BIG), 0, 159, 808, 487);
+        assertBox(p.box(Place.OBD), 552, 0, 632, 147);
+    }
+
+    private static HomePlan without(Place... hidden) {
+        Set<Place> shown = EnumSet.allOf(Place.class);
+        for (Place p : hidden) shown.remove(p);
+        return plan(1280, 720, 1, shown, false, false);
+    }
+
+    @Test
+    public void theMenuIsOnTheSideOfTheDriver() {
+        HomePlan left = plan(1280, 720, 1, ALL, false, false);
+        HomePlan right = plan(1280, 720, 1, ALL, true, false);
+        assertEquals(1280, right.dock.right());
+        assertEquals(0, left.dock.left);
+        // Mirrored: the big place stays beside the menu.
+        assertEquals(right.content.width, right.box(Place.BIG).right());
+        assertEquals(0, right.box(Place.CAMERA).left);
+        assertEquals(left.box(Place.BIG).width, right.box(Place.BIG).width);
+    }
+
+    @Test
+    public void portraitKeepsTheOrder() {
+        for (int[] s : new int[][]{{600, 1024, 100}, {1080, 1920, 200}, {480, 800, 100}}) {
+            HomePlan p = plan(s[0], s[1], s[2] / 100f, ALL, false, true);
+            assertFalse(p.landscape);
+            assertFalse(p.scrolls());
+            assertEquals(s[1], p.dock.bottom());
+            assertEquals(p.box(Place.WEATHER).top, p.box(Place.SPEED).top);
+            assertTrue(p.box(Place.WEATHER).bottom() < p.box(Place.OBD).top);
+            assertTrue(p.box(Place.OBD).bottom() < p.box(Place.BIG).top);
+            assertTrue(p.box(Place.BIG).bottom() < p.box(Place.PHONE).top);
+            assertEquals(p.box(Place.PHONE).top, p.box(Place.CAMERA).top);
         }
     }
 
     @Test
     public void aSmallScreenScrollsAndKnowsWhatIsVisible() {
-        HomePlan p = HomePlan.of(800, 480, 1.5f, 5, true, true);
+        HomePlan p = plan(800, 480, 1.5f, ALL, false, false);
         assertTrue(p.scrolls());
-        assertTrue(p.onScreen(0, 0));
-        assertFalse(p.onScreen(4, 0));
-        int end = p.gridHeight - p.side.height;
-        assertTrue(p.onScreen(4, end));
-        assertFalse(p.onScreen(0, end));
-    }
-
-    @Test
-    public void theDockIsOnTheSideOfTheDriver() {
-        HomePlan right = HomePlan.of(1024, 600, 1, 5, true, true);
-        HomePlan left = HomePlan.of(1024, 600, 1, 5, true, false);
-        assertEquals(1024, right.dock.right());
-        assertEquals(0, left.dock.left);
-        assertTrue(right.large.left < right.side.left);
-        assertTrue(left.large.left > left.side.left);
-    }
-
-    @Test
-    public void portraitHasTheDockBelow() {
-        HomePlan p = HomePlan.of(600, 1024, 1, 5, true, true);
-        assertFalse(p.landscape);
-        assertEquals(1024, p.dock.bottom());
-        assertTrue(p.large.bottom() <= p.side.top);
-    }
-
-    @Test
-    public void oddPlacesGoToTheFirstCard() {
-        HomePlan p = HomePlan.of(1024, 600, 1, 5, true, true);
-        assertTrue(p.small[0].width > p.small[1].width);
-        assertEquals(p.side.width, p.small[0].width);
+        assertTrue(p.onScreen(Place.WEATHER, 0));
+        assertFalse(p.onScreen(Place.CAMERA, 0));
+        int end = p.gridHeight - p.content.height;
+        assertTrue(p.onScreen(Place.CAMERA, end));
+        assertFalse(p.onScreen(Place.WEATHER, end));
+        assertFalse(without(Place.PHONE).onScreen(Place.PHONE, 0));
     }
 
     @Test
     public void strangeSizesDoNotFail() {
         for (int w : new int[]{0, 1, 90, 200, 5000}) {
             for (int h : new int[]{0, 1, 90, 200, 5000}) {
-                HomePlan p = HomePlan.of(w, h, 2, 6, true, true);
-                assertNotNull(p.side);
-                assertTrue(p.gridHeight >= 0);
-                for (HomePlan.Box b : p.small) assertTrue(b.width >= 0 && b.height > 0);
+                HomePlan p = plan(w, h, 2, ALL, true, true);
+                for (Place a : ALL) {
+                    assertNotNull(p.box(a));
+                    assertTrue(p.box(a).width >= 0 && p.box(a).height > 0);
+                }
             }
         }
     }
 
-    private static long area(HomePlan.Box b) {
-        return (long) b.width * b.height;
+    private static void assertBox(Box b, int left, int top, int width, int height) {
+        assertEquals(left + " " + top + " " + width + " " + height, b.left + " " + b.top + " " + b.width + " " + b.height);
     }
 
-    private static void inside(String name, HomePlan.Box in, HomePlan.Box out) {
+    private static void same(Box a, Box b) {
+        assertBox(a, b.left, b.top, b.width, b.height);
+    }
+
+    private static void inside(String name, Box in, Box out) {
         assertTrue(name, in.left >= out.left && in.top >= out.top && in.right() <= out.right()
                 && in.bottom() <= out.bottom());
     }
 
-    private static void apart(String name, HomePlan.Box a, HomePlan.Box b) {
+    private static void apart(String name, Box a, Box b) {
         assertTrue(name, a.right() <= b.left || b.right() <= a.left || a.bottom() <= b.top || b.bottom() <= a.top);
     }
 }

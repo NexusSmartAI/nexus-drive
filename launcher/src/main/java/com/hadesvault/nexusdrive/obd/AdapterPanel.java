@@ -104,6 +104,10 @@ final class AdapterPanel extends ListPanel {
             }
         });
 
+        if (kind != AdapterAddress.Kind.AUTO) {
+            heading(string(R.string.obd_adapter_auto));
+            button(string(R.string.obd_adapter_auto_use), false, () -> choose(AdapterAddress.Kind.AUTO));
+        }
         if (kind != AdapterAddress.Kind.NONE) {
             heading(string(R.string.obd_disconnect_title));
             button(string(R.string.obd_disconnect), false, () -> choose(AdapterAddress.Kind.NONE));

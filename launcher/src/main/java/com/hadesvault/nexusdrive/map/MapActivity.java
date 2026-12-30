@@ -47,7 +47,7 @@ public final class MapActivity extends NexusActivity implements MapPanel.Owner {
 
     @Override
     protected void onPalette(Palette palette) {
-        panel.setBackgroundColor(palette.background);
+        background(palette);
         getWindow().setStatusBarColor(palette.background);
         getWindow().setNavigationBarColor(palette.background);
         panel.theme(palette);

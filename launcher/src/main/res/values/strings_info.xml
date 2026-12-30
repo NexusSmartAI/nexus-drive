@@ -48,7 +48,7 @@
     <string name="info_no_browser">No browser is installed.</string>
 
     <string name="info_media_title">Now playing</string>
-    <string name="info_media_access">To show the song, allow notification access. Notifications are not read.</string>
+    <string name="info_media_access">To show the song, allow notification access.</string>
     <string name="info_media_none">Nothing is playing.</string>
     <string name="info_media_untitled">Unknown title</string>
     <string name="info_media_play">Play</string>
@@ -76,6 +76,10 @@
     <string name="info_camera_busy">Another app uses the camera.</string>
     <string name="info_camera_stopped">The camera preview has stopped.</string>
     <string name="info_camera_paused">The preview is off while the camera app is open.</string>
+    <string name="info_camera_reversing">The camera preview is off while the car drives backwards.</string>
+    <string name="info_camera_place">Move the 360 window here</string>
+    <string name="info_camera_place_row">Note about the 360 window</string>
+    <string name="info_camera_place_note">In landscape the camera card is as big as the floating window of the 360 app, if the screen has room for that. The app draws the window itself, so you move it there with your finger. This switch shows or hides the line \"Move the 360 window here\".</string>
     <string name="info_camera_gone">This camera is not available.</string>
     <string name="info_camera_app">Camera app</string>
     <string name="info_camera_app_note">The app for your 360, front or reversing camera, often part of the player.</string>
@@ -87,15 +91,15 @@
     <string name="info_camera_no_windows">Floating windows are not available</string>
     <string name="info_camera_no_windows_note">Some players offer them in Developer options as \"Enable freeform windows\". Restart the player after switching it on.</string>
     <string name="info_camera_auto">Open the window by itself</string>
-    <string name="info_camera_auto_note">Once when home opens, and only while no camera is in use. So it does not open by itself while NexusRadar runs with its cameras. Android does not tell NexusDrive when you drive backwards.</string>
+    <string name="info_camera_auto_note">Once when home opens, and only while no camera is in use. So it does not open by itself while Radar runs with its cameras. On some players NexusDrive also sees that you drive backwards, and waits. Android itself does not tell it.</string>
     <string name="info_camera_covers">Try the window again</string>
     <string name="info_camera_covers_note">Twice the home screen disappeared soon after the window had opened. Probably the camera app covers the whole screen. So it does not open by itself any more; a tap on the card opens it.</string>
     <string name="info_camera_warning">Check your reversing camera</string>
-    <string name="info_camera_warning_note">A direct preview may disturb the factory reversing view. Test it while parked. If anything is wrong, choose another way to show the camera.</string>
+    <string name="info_camera_warning_note">A direct preview may disturb the factory reversing view. Test it while parked. If anything is wrong, choose another way to show the camera. NexusDrive closes the camera when the player tells it that you drive backwards, but not every player does.</string>
     <string name="info_camera_allow">Allow camera</string>
     <string name="info_camera_refused">Without the permission the camera cannot be shown.</string>
     <string name="info_camera_id">Camera</string>
-    <string name="info_camera_id_note">Only cameras that the player offers to apps are listed.</string>
+    <string name="info_camera_id_note">Only cameras that the player offers to apps are listed. Do not choose one that Radar uses; another one can be shown while Radar runs.</string>
     <string name="info_camera_id_none">None</string>
     <string name="info_camera_looking">Looking for cameras</string>
     <string name="info_camera_none">This player offers no camera to apps. The direct preview cannot work here.</string>
@@ -104,16 +108,39 @@
     <string name="info_camera_external">Camera %1$s, external</string>
     <string name="info_camera_other">Camera %1$s</string>
 
-    <string name="info_radar_title">NexusRadar</string>
-    <string name="info_radar_missing">NexusRadar is not installed yet.</string>
-    <string name="info_radar_get">Get NexusRadar</string>
-    <string name="info_radar_disabled">NexusRadar is switched off in the settings of Android.</string>
-    <string name="info_radar_approve">NexusRadar asks you before it shows its cameras here.</string>
-    <string name="info_radar_stopped">NexusRadar is stopped.</string>
-    <string name="info_radar_connecting">Connecting to NexusRadar</string>
-    <string name="info_radar_closed">NexusRadar cannot show its picture here now. Trying again.</string>
-    <string name="info_radar_unavailable">This NexusRadar does not offer its picture.</string>
-    <string name="info_radar_no_picture">No live picture from NexusRadar</string>
+    <string name="info_phone_title">CarPlay / Android Auto</string>
+    <string name="info_phone_choose">Choose the app that connects your phone.</string>
+    <string name="info_phone_choose_button">Choose app</string>
+    <string name="info_phone_missing">The app for your phone cannot be opened.</string>
+    <string name="info_phone_app">App for the phone</string>
+    <string name="info_phone_app_note">The app of your player for CarPlay or Android Auto. If you choose none, the card takes an app that it knows, such as ZLINK, when it is installed.</string>
+    <string name="info_phone_found">Found by itself</string>
+    <string name="info_phone_how">What the card can do</string>
+    <string name="info_phone_how_note">A tap opens the app full screen. Android does not let one app show another app inside its own screen, and it does not say whether a phone is connected. If you have allowed notification access under Now playing, and the app tells Android what it plays, the card also shows the title and buttons for it.</string>
+
+    <!-- The words on the pages of Radar are in strings_radar.xml and in NexusRadar. -->
+    <string name="info_radar_title">Radar</string>
+    <string name="info_radar_other">The separate app NexusRadar is installed too, and only one of the two can use the cameras. Uninstall that app to use Radar here.</string>
+    <string name="info_radar_other_show">Show that app</string>
+    <string name="info_radar_not_set_up">Radar has nothing to look at yet. Set it up once, while parked.</string>
+    <string name="info_radar_notice">Radar has a short notice to read first. After that it starts by itself with the car.</string>
+    <string name="info_radar_read">Read and start</string>
+    <string name="info_radar_files">Radar is not allowed to read the video of your 360 app yet.</string>
+    <string name="info_radar_stopped">Radar is stopped.</string>
+    <string name="info_radar_connecting">Connecting to Radar</string>
+    <string name="info_radar_ended">Radar has ended by itself. It is called again in a moment.</string>
+    <string name="info_radar_closed">Radar cannot show its picture here now. Trying again.</string>
+    <string name="info_radar_unavailable">Radar does not answer.</string>
+    <string name="info_radar_no_picture">No live picture from Radar</string>
     <string name="info_radar_start">Start Radar</string>
+    <string name="info_radar_set_up">Set up Radar</string>
+    <string name="info_radar_set_up_note">Not needed beside a 360 app that records: Radar uses its video by itself. Else choose cameras or a part of the screen, and tell Radar where they look. Only while parked.</string>
     <string name="info_radar_open">Open Radar</string>
+    <string name="info_radar_open_note">Live picture, alerts, features, start with the car, small floating window.</string>
+    <string name="info_radar_aid">Only an aid</string>
+    <string name="info_radar_aid_note">Radar can miss things, react late or be wrong. No alert does not mean that nothing is there. Always look around yourself.</string>
+    <!-- In the fault report of Radar, after the word NexusRadar. -->
+    <string name="info_radar_version" translatable="false">in NexusDrive %1$s</string>
+    <string name="info_camera_maker">NexusDrive opens no camera here</string>
+    <string name="info_camera_maker_note">The 360 app of this player uses the cameras all the time. A second app at the cameras can disturb it and the reversing picture.</string>
 </resources>

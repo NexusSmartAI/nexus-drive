@@ -19,7 +19,16 @@ final class CameraRules {
     static final long PROOF_MS = 20000;
     /** Until then such a proof can still be taken back. */
     static final long LATE_MS = 60000;
+    static final long REVERSING_MS = 2000;
     private static final int MAX_PIXELS = 1280 * 720;
+
+    /**
+     * Beside the 360 app of the maker the card is only the way into that app, and the place for its window, whatever was
+     * chosen before: no camera is ever opened there; see View360.
+     */
+    static InfoKeys.CameraMode mode(InfoKeys.CameraMode chosen, boolean makerApp) {
+        return makerApp ? InfoKeys.CameraMode.SHORTCUT : chosen;
+    }
 
     private CameraRules() {
     }
@@ -89,6 +98,9 @@ final class CameraRules {
             case "no_camera":
                 pauses = new long[]{10000, 30000, 60000, 60000, 60000, 5 * 60000, 15 * 60000};
                 break;
+            case "reversing":
+                // Only looks again. The camera stays closed until the car goes forward.
+                return REVERSING_MS;
             case "refused":
                 return -1;
             default:

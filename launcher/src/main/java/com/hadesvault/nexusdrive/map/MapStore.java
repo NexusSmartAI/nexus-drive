@@ -38,6 +38,7 @@ final class MapStore {
     private static final int SMALL = 128;
     /** After a lack of memory a tile stays empty for so long; then it is drawn again if it is still needed. */
     private static final long EMPTY_MS = 30000;
+    private static final int TRIM_LOW = 10;
     private static final int TRIM_CRITICAL = 15;
     private static final int TRIM_BACKGROUND = 40;
     private static MapStore instance;
@@ -154,6 +155,11 @@ final class MapStore {
                 : cover.of(TileKey.zoom(key), TileKey.x(key), TileKey.y(key));
     }
 
+    /** The open file would show this place after zooming in. */
+    boolean tooFar(MapCamera camera) {
+        return cover != null && state == State.READY && cover.tooFar(camera.zoom, camera.x, camera.y);
+    }
+
     Cancel listen(Runnable r) {
         return changed.add(r);
     }
@@ -189,14 +195,24 @@ final class MapStore {
         cache.clear();
         openName = "";
         File folder = MapTransfer.folder(core);
+        String region = core.settings().get(MapKeys.REGION);
         lane.run(() -> {
-            // Maps are large: keep only the one in use.
-            for (MapKeys.Source s : new MapKeys.Source[]{MapKeys.Source.DOWNLOADED, MapKeys.Source.COPIED}) {
-                if (s != source) MapTransfer.file(folder, s).delete();
+            // Maps are large: a file of the user's own takes the place of all others.
+            if (source != MapKeys.Source.COPIED) MapTransfer.own(folder).delete();
+            if (source == MapKeys.Source.DOWNLOADED) return;
+            MapTransfer.downloaded(folder, region);
+            for (MapShelf.Item i : MapShelf.items(folder)) {
+                if (source != MapKeys.Source.NONE || i.path.equals(region)) i.file.delete();
             }
         });
         if (users > 0) open(false);
         changed.fire();
+    }
+
+    /** Another of the downloaded maps from now on. */
+    void use(String path) {
+        core.settings().set(MapKeys.REGION, path);
+        choose(MapKeys.Source.DOWNLOADED, "");
     }
 
     private void forget(String uri) {
@@ -283,7 +299,12 @@ final class MapStore {
         if (source == MapKeys.Source.PICKED) {
             laneBytes = open(core.app().getContentResolver(), Uri.parse(uri));
         } else {
-            laneBytes = open(MapTransfer.file(MapTransfer.folder(core), source));
+            File folder = MapTransfer.folder(core);
+            File file = source == MapKeys.Source.COPIED ? MapTransfer.own(folder)
+                    : MapTransfer.downloaded(folder, core.settings().get(MapKeys.REGION));
+            if (file == null) throw new IOException("no file");
+            laneBytes = open(file);
+            MapShelf.used(file, System.currentTimeMillis());
         }
         laneFile = new MapFile(laneBytes);
         laneScene = new Scene(laneFile.header, "en");
@@ -462,10 +483,11 @@ final class MapStore {
 
     /** Levels of ComponentCallbacks2.onTrimMemory. */
     private void trim(int level) {
-        if (level >= TRIM_BACKGROUND || level == TRIM_CRITICAL) {
+        if (level >= TRIM_BACKGROUND || level == TRIM_CRITICAL || level == TRIM_LOW) {
             cache.clear();
             lane.run(() -> {
                 if (laneFile != null) laneFile.trim();
+                lanePainter = null;
             });
         } else {
             cache.shrink(cache.bytes() / 2);

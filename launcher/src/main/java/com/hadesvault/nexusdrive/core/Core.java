@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 
@@ -26,6 +27,8 @@ import java.util.Map;
 /** The shared parts of the launcher. One object for the whole process. */
 public final class Core {
     private static final long FREE_PAUSE_MS = 30000;
+    private final long born = elapsed();
+    private final WorkCount work = new WorkCount();
     private final Context app;
     private final CrashLog crashLog;
     private final boolean safeMode;
@@ -41,16 +44,18 @@ public final class Core {
     Core(Context app, CrashLog crashLog) {
         this.app = app;
         this.crashLog = crashLog;
-        this.safeMode = crashLog.takeSafeMode();
-        this.exec = new Exec(new MainThread(), e -> report("background", e));
+        // First, because Android reads the file on a thread of its own in the meantime.
         this.settings = new Settings(new PrefsStore(app));
-        this.theme = new ThemeControl(settings, System::currentTimeMillis, Core::elapsed);
+        this.safeMode = crashLog.takeSafeMode();
+        this.exec = new Exec(new MainThread(work), e -> report("background", e));
+        this.theme = new ThemeControl(settings, new Headlamps(app, settings, exec));
         this.internet = new Internet(app, exec, registry::localAdapter, this::report);
         Https.use(internet);
     }
 
     void registerModules() {
         registry.attach(this);
+        registry.diagnostics("work", out -> work.collect(elapsed(), out));
         registry.add("home", new HomeModule());
         registry.add("map", new MapModule());
         registry.add("info", new InfoModule());
@@ -86,6 +91,16 @@ public final class Core {
 
     public StatusBoard status() {
         return status;
+    }
+
+    /** What the home screen costs; for the diagnostics. */
+    public WorkCount work() {
+        return work;
+    }
+
+    /** When our own code has begun, on the time scale of elapsed(). */
+    public long born() {
+        return born;
     }
 
     /** Which network has internet, and when one appears. */
@@ -170,7 +185,17 @@ public final class Core {
     }
 
     private static final class MainThread implements Exec.Main {
-        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final Handler handler;
+
+        MainThread(WorkCount work) {
+            handler = new Handler(Looper.getMainLooper()) {
+                @Override
+                public void dispatchMessage(Message m) {
+                    work.call();
+                    super.dispatchMessage(m);
+                }
+            };
+        }
 
         @Override
         public void post(Runnable r) {

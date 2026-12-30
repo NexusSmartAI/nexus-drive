@@ -4,244 +4,176 @@
  */
 package com.hadesvault.nexusdrive.home;
 
-import android.Manifest;
-import android.app.Activity;
-import android.content.Intent;
-import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Bundle;
-import android.util.TypedValue;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
 
-import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
-import com.hadesvault.nexusdrive.core.Core;
-import com.hadesvault.nexusdrive.core.CoreKeys;
-import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.NexusActivity;
-import com.hadesvault.nexusdrive.core.Row;
-import com.hadesvault.nexusdrive.core.RowHost;
-import com.hadesvault.nexusdrive.core.SettingsSection;
-import com.hadesvault.nexusdrive.core.Ui;
+import com.hadesvault.nexusdrive.core.Reversing;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-/** One short page at the first start. Everything on it is optional. The packages add the few rows they need. */
+/**
+ * The welcome page: one screen to read and one tap. After it Android asks its own questions, then its choice of the home app
+ * opens, and the page closes itself. SetUpChain knows the steps, also after the page was gone in between. Everything else
+ * finds itself later: map, 360 app, phone app, OBD adapter, side of the driver and Radar.
+ */
 public final class FirstRunActivity extends NexusActivity {
-    private static final int ASK_POSITION = 1;
+    private static final int ASK_ALL = 1;
+    private static final String ASKING = "asking";
+    /** Android gives its answer before the page is in front again. This much later there is none. */
+    private static final long NO_ANSWER_MS = 1500;
+    private static final long LOOK_MS = 1000;
+    /** So often the page looks whether NexusDrive was chosen in Android's settings. */
+    private static final int LOOKS = 180;
 
+    private SetUpChain chain;
+    /** Android's questions are open, maybe above an older instance of this page. */
+    private boolean asking;
+    /** Android has taken its questions back. They come again when the page does, or after a tap. */
+    private boolean interrupted;
+    private boolean choosing;
+    /** The page says that Android does not ask any more, with the way to its settings. */
+    private boolean explaining;
     private final PermissionAsk permissions = new PermissionAsk();
-    private EditText carName;
-    private TextView position;
-    private TextView home;
-    /** Answers for a package have its place in the list and its own code: 100 * (place + 1) + code. */
-    private static final int PER_SECTION = 100;
-    private final List<SettingsSection> sections = new ArrayList<>();
-    private LinearLayout setup;
-    private boolean started;
-    private Cancel apps = Cancel.NONE;
+    private Cancel later = Cancel.NONE;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        PageView page = new PageView(this, palette(), getString(R.string.home_first_run_heading), false);
-        page.text(getString(R.string.home_first_run_text));
+        chain = SetUp.chain(core());
+        asking = saved != null && saved.getBoolean(ASKING);
+        show();
+    }
 
-        page.heading(getString(R.string.home_car_name));
-        carName = new EditText(this);
-        carName.setText(core().settings().get(CoreKeys.CAR_NAME));
-        carName.setSingleLine();
-        carName.setTextColor(palette().text);
-        carName.setHint(R.string.home_car_name_hint);
-        carName.setHintTextColor(palette().textDim);
-        carName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        carName.setBackground(Ui.area(this, palette().raised));
-        carName.setMinHeight(Ui.dp(this, Ui.TOUCH));
-        carName.setContentDescription(getString(R.string.home_car_name));
-        int pad = Ui.dp(this, 16);
-        carName.setPadding(pad, 0, pad, 0);
-        int widest = getResources().getDisplayMetrics().widthPixels - 3 * pad;
-        page.view(carName, Ui.GAP, Math.min(Ui.dp(this, 420), widest));
+    private void show() {
+        setContent(new WelcomeView(this, palette(), SetUp.missing(this), HomeApps.isDefault(this), this::agree, this::skip));
+    }
 
-        page.heading(getString(R.string.home_first_run_position));
-        page.text(getString(R.string.home_first_run_position_text));
-        position = page.button(getString(R.string.home_first_run_position_button), false, () -> permissions.ask(this,
-                ASK_POSITION, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION));
+    /** The page stays the same one, because Android's questions may be open above it. */
+    @Override
+    public void onConfigurationChanged(Configuration now) {
+        super.onConfigurationChanged(now);
+        show();
+    }
 
-        page.heading(getString(R.string.home_first_run_home));
-        page.text(getString(R.string.home_first_run_home_text));
-        home = page.button(getString(R.string.home_first_run_home_button), false, () -> HomeApps.openHomeChoice(this));
-
-        setup = new LinearLayout(this);
-        setup.setOrientation(LinearLayout.VERTICAL);
-        page.view(setup, 0, LinearLayout.LayoutParams.MATCH_PARENT);
-        sections.addAll(core().registry().sections());
-
-        page.text(getString(R.string.home_first_run_later));
-        page.button(getString(R.string.home_first_run_done), true, this::finish);
-        setContent(page);
-        // Otherwise the keyboard opens at once and covers half of the page.
-        page.setFocusableInTouchMode(true);
-        page.requestFocus();
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(ASKING, asking);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        started = true;
-        AppRepo repo = AppRepo.get(core());
-        apps = repo.listen(this::drawSetup);
-        repo.start();
-    }
-
-    @Override
-    protected void onStop() {
-        started = false;
-        apps.cancel();
-        super.onStop();
-    }
-
-    private void drawSetup() {
-        if (!started) return;
-        setup.removeAllViews();
-        RowViews views = new RowViews(this, core(), palette(), this::drawSetup, this::fault);
-        for (int i = 0; i < sections.size(); i++) {
-            SettingsSection s = sections.get(i);
-            RowHost host = new Host(i);
-            guard(() -> {
-                List<Row> rows = s.firstRun(host);
-                if (rows.isEmpty()) return;
-                TextView heading = Ui.text(this, palette().text, 22);
-                heading.setText(s.titleRes());
-                heading.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 6));
-                setup.addView(heading);
-                for (Row r : rows) setup.addView(views.view(r));
-            });
-        }
-    }
-
-    /** A fault in one package must not close this page. */
-    private void guard(Runnable r) {
-        try {
-            r.run();
-        } catch (RuntimeException e) {
-            fault(e);
-        }
-    }
-
-    private void fault(RuntimeException e) {
-        core().report("first_run", e);
+        interrupted = false;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        drawSetup();
-        boolean granted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED;
-        done(position, granted, R.string.home_first_run_position_ok);
-        done(home, HomeApps.isDefault(this), R.string.home_first_run_home_ok);
+        choosing = false;
+        after(0, null);
+        if (asking) {
+            after(NO_ANSWER_MS, () -> {
+                asking = false;
+                goOn(false);
+            });
+        } else if (!interrupted) {
+            goOn(false);
+        }
     }
 
     @Override
     protected void onPause() {
-        // Here and not in onStop(): that would come after the settings have opened the same section.
-        for (SettingsSection s : sections) guard(s::onLeave);
-        String name = carName.getText().toString().trim();
-        if (!name.isEmpty()) core().settings().set(CoreKeys.CAR_NAME, name);
+        after(0, null);
         super.onPause();
     }
 
-    /** Leaving in any way counts as done: this page never comes twice. */
     @Override
-    public void finish() {
-        core().settings().set(HomeKeys.FIRST_RUN_DONE, true);
-        super.finish();
+    protected void onStop() {
+        super.onStop();
+        if (choosing) look(LOOKS);
     }
 
     @Override
     protected void onDestroy() {
-        // The home key ends this page without calling finish().
-        if (isFinishing()) core().settings().set(HomeKeys.FIRST_RUN_DONE, true);
-        Sheet.closeAll(this);
+        after(0, null);
         super.onDestroy();
+    }
+
+    /** As "Skip": the notice about Radar stays unread. */
+    @Override
+    public void onBackPressed() {
+        skip();
+    }
+
+    private void agree() {
+        asking = false;
+        chain.agreed();
+        goOn(true);
+    }
+
+    private void skip() {
+        chain.skipped(SetUp.missing(this));
+        finish();
+    }
+
+    /** The next step, without a tap. @param tapped the user has just tapped, so nothing important covers this page */
+    private void goOn(boolean tapped) {
+        after(0, null);
+        if (!chain.running() || explaining) return;
+        SetUp.tellRadar(core());
+        List<String> missing = SetUp.missing(this);
+        SetUpChain.Step next = chain.next(missing, HomeApps.isDefault(this));
+        if (next == SetUpChain.Step.END) {
+            chain.ended();
+            finish();
+        } else if (!tapped && Reversing.now() == Reversing.State.YES) {
+            // Nothing new comes up over the reversing view.
+            after(LOOK_MS, () -> goOn(false));
+        } else if (next == SetUpChain.Step.PERMISSIONS) {
+            asking = true;
+            permissions.ask(this, ASK_ALL, missing.toArray(new String[0]));
+        } else {
+            chain.homeAppAsked();
+            choosing = HomeApps.askForHome(this);
+            // A player without that page: the chain has nothing left to do.
+            if (!choosing) goOn(tapped);
+        }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] wanted, int[] results) {
         super.onRequestPermissionsResult(code, wanted, results);
-        boolean granted = permissions.answered(this, palette(), wanted, results);
+        asking = false;
+        interrupted = results.length == 0;
+        if (interrupted) return;
+        // Yes or no, both go on. The card that misses something says so and has the button for it.
+        chain.asked(Arrays.asList(wanted));
         core().position().permissionChanged();
-        int at = code / PER_SECTION - 1;
-        if (at >= 0 && at < sections.size()) {
-            guard(() -> sections.get(at).onPermissions(new Host(at), code % PER_SECTION, granted));
+        explaining = permissions.explained(this, palette(), wanted, results, () -> {
+            explaining = false;
+            // With Android's settings open, onResume() goes on. It comes a moment after the tap.
+            if (!isFinishing() && !isDestroyed()) after(LOOK_MS, () -> goOn(false));
+        });
+        // onResume() comes next.
+    }
+
+    /** Android's page stays open after the choice, so home comes back from here. */
+    private void look(int more) {
+        if (HomeApps.isDefault(this) && Reversing.now() != Reversing.State.YES) {
+            chain.ended();
+            HomeApps.openOwn(this);
+        } else if (more > 0) {
+            after(LOOK_MS, () -> look(more - 1));
         }
     }
 
-    @Override
-    protected void onActivityResult(int code, int result, Intent data) {
-        super.onActivityResult(code, result, data);
-        int at = code / PER_SECTION - 1;
-        if (at >= 0 && at < sections.size()) {
-            guard(() -> sections.get(at).onResult(new Host(at), code % PER_SECTION, result, data));
-        }
-    }
-
-    private static void done(TextView button, boolean done, int text) {
-        if (!done) return;
-        button.setText(text);
-        button.setEnabled(false);
-    }
-
-    /** What a package sees of this page. */
-    private final class Host implements RowHost {
-        private final int code;
-
-        Host(int section) {
-            code = PER_SECTION * (section + 1);
-        }
-
-        @Override
-        public Activity activity() {
-            return FirstRunActivity.this;
-        }
-
-        @Override
-        public Core core() {
-            return FirstRunActivity.this.core();
-        }
-
-        @Override
-        public void refresh() {
-            drawSetup();
-        }
-
-        @Override
-        public void startForResult(Intent intent, int own) {
-            if (!Launch.forResult(FirstRunActivity.this, intent, code + own)) {
-                message(getString(R.string.home_not_available));
-            }
-        }
-
-        @Override
-        public void requestPermissions(int own, String... wanted) {
-            permissions.ask(FirstRunActivity.this, code + own, wanted);
-        }
-
-        @Override
-        public void message(CharSequence text) {
-            Toast.makeText(FirstRunActivity.this, text, Toast.LENGTH_LONG).show();
-        }
-
-        @Override
-        public void confirm(CharSequence title, CharSequence text, CharSequence yesLabel, Runnable yes) {
-            new Sheet(FirstRunActivity.this, palette(), title).text(text)
-                    .button(getString(R.string.home_cancel), false, true, () -> { })
-                    .button(yesLabel, true, true, yes)
-                    .show();
-        }
+    /** One thing waits at a time. @param r null to wait for nothing */
+    private void after(long ms, Runnable r) {
+        later.cancel();
+        later = r == null ? Cancel.NONE : core().exec().later(ms, r);
     }
 }

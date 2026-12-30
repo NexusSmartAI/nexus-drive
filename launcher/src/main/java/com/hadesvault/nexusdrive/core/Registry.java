@@ -5,6 +5,7 @@
 package com.hadesvault.nexusdrive.core;
 
 import android.app.Activity;
+import android.view.KeyEvent;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -109,6 +110,11 @@ public final class Registry {
     /** Called by home. */
     public void homeHidden(Activity home) {
         for (HomeListener l : homeListeners) tell(() -> l.hidden(home));
+    }
+
+    /** Called by home, before the key does what it always does. */
+    public void homeKey(KeyEvent event) {
+        for (HomeListener l : homeListeners) tell(() -> l.key(event));
     }
 
     private void tell(Runnable call) {

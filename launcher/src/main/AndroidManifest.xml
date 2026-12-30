@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Speed, map, weather position, automatic day and night. -->
+    <!-- Speed, map and the place of the weather. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Weather and map, and the OBD adapter in the local Wi-Fi. Nothing else opens a connection (tested). -->
@@ -10,8 +10,22 @@
     <!-- OBD adapter that is already paired in Android. No scanning. -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- Direct camera preview, off by default. -->
+    <!-- Direct camera preview, off by default, and Radar. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- The video that the 360 app of the player records: Radar reads it instead of opening a camera. Only read. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- The built-in Radar, in its own process. The first three also come with the library; they stand here so that this file
+         shows all of them. Camera, place and notification are asked for on its pages when Radar is set up or started. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- To watch a part of the screen. Android asks each time. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The floating window of Radar; off until the user switches it on and allows it in the Android settings. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- "Start with the car" of Radar; its receiver is off until that is on: by the user, or by Radar beside a maker's 360 app. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Opens the system's own uninstall question from the app drawer. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
@@ -24,10 +38,12 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- Installed apps for the drawer, other home apps, navigation apps, Google Maps, the file picker, NexusRadar. -->
+    <!-- Installed apps for the drawer, other home apps, navigation apps, Google Maps, the file picker, and the 360 app that
+         gets room for its window on the home screen. The query for the
+         separate app NexusRadar comes from radar-client: while that app is installed, the built-in Radar does not start. -->
     <queries>
-        <package android:name="com.hadesvault.radar" />
         <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.baony.avm360" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -97,8 +113,10 @@
         </activity>
         <activity
             android:name=".home.FirstRunActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="false"
-            android:label="@string/home_first_run_title" />
+            android:label="@string/home_first_run_title"
+            android:launchMode="singleTop" />
         <activity
             android:name=".home.SettingsActivity"
             android:exported="false"
@@ -146,5 +164,53 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- The built-in Radar, from the library radar-host. All of it runs in the process ":radar", so that a fault or a
+             lack of memory there cannot take the home screen down; see info/RadarProcess. Nothing of it is exported. -->
+        <service
+            android:name="com.hadesvault.radar.outside.RadarService"
+            android:exported="false"
+            android:foregroundServiceType="camera|location|mediaProjection"
+            android:process=":radar" />
+        <!-- The home screen binds it for the card. -->
+        <service
+            android:name="com.hadesvault.radar.outside.PanelService"
+            android:exported="false"
+            android:process=":radar">
+            <intent-filter>
+                <action android:name="com.hadesvault.radar.action.PANEL" />
+            </intent-filter>
+        </service>
+        <activity
+            android:name="com.hadesvault.radar.ui.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/info_radar_title"
+            android:launchMode="singleTask"
+            android:process=":radar"
+            android:taskAffinity="com.hadesvault.nexusdrive.radar"
+            android:theme="@style/NexusDrive.Radar" />
+        <!-- Only for the Stop button in the notification; it is not offered as a widget. -->
+        <receiver
+            android:name="com.hadesvault.radar.outside.StatusWidget"
+            android:exported="false"
+            android:process=":radar" />
+        <!-- The welcome page says here that the notice of Radar was read; see info/RadarSetUp. -->
+        <receiver
+            android:name="com.hadesvault.radar.outside.SetUpReceiver"
+            android:exported="false"
+            android:process=":radar" />
+        <!-- Switched on at run time together with "Start with the car" (RadarProcess), so that otherwise no second process starts
+             with the player. The card on the home screen starts Radar too, so nothing is lost before that. -->
+        <receiver
+            android:name="com.hadesvault.radar.outside.StartReceiver"
+            android:enabled="false"
+            android:exported="false"
+            android:process=":radar">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

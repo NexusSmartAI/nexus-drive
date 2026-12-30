@@ -1,36 +1,13 @@
 plugins {
-    id "com.android.application" version "8.7.3" apply false
+    alias libs.plugins.android.application apply false
 }
 
 // Optional separate output folder, so that several builds can run side by side:
-//   -PnexusdriveBuildDir=.tools/tmp/map/build
+//   -PnexusdriveBuildDir=build/<task>
 def otherBuildDir = providers.gradleProperty("nexusdriveBuildDir").orNull
 if (otherBuildDir != null) {
     allprojects {
         layout.buildDirectory = new File(rootProject.file(otherBuildDir), it.name)
-    }
-}
-
-// Settings of the library module: radar-client, a copy from NexusRadar.
-subprojects {
-    plugins.withId("com.android.library") {
-        android {
-            compileSdk 35
-            buildToolsVersion "34.0.0"
-            defaultConfig {
-                minSdk 26
-            }
-            compileOptions {
-                sourceCompatibility JavaVersion.VERSION_17
-                targetCompatibility JavaVersion.VERSION_17
-            }
-            testOptions {
-                unitTests.returnDefaultValues = true
-            }
-        }
-        dependencies {
-            testImplementation "junit:junit:4.13.2"
-        }
     }
 }
 
@@ -92,7 +69,7 @@ subprojects {
             }
         }
         dependencies {
-            testImplementation "junit:junit:4.13.2"
+            testImplementation libs.junit
         }
     }
 }

@@ -198,7 +198,7 @@ public final class Internet {
         return wifi ? Way.WIFI : bluetooth ? Way.BLUETOOTH : mobile ? Way.MOBILE : cable ? Way.CABLE : Way.OTHER;
     }
 
-    /** Listens to Android only while somebody listens here. Call it only while something is visible. */
+    /** Listens to Android only while somebody listens here. Call it only while something waits for it. */
     public Cancel listen(Listener l) {
         listeners.add(l);
         if (listeners.size() == 1) begin();

@@ -14,60 +14,52 @@ import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** What stands on the home screen: widgets, the large place, the dock, and hidden apps. */
+/** What stands on the home screen: which widgets, the dock, and hidden apps. Every widget has its fixed place. */
 final class WidgetsSection extends HomeSection {
     static final String ID = "widgets";
+    /** In the order of the home screen. Radar is not here: it always stays. */
+    private static final List<String> HIDEABLE = Arrays.asList(WidgetSpec.WEATHER, WidgetSpec.SPEED, WidgetSpec.OBD,
+            WidgetSpec.MAP, WidgetSpec.PHONE, WidgetSpec.CAMERA, WidgetSpec.MEDIA);
 
     WidgetsSection() {
         super(ID, R.string.home_section_widgets, R.drawable.home_widgets, 20);
     }
 
     @Override
+    public boolean everyday() {
+        return false;
+    }
+
+    @Override
     public List<Row> rows(RowHost host) {
         Activity a = host.activity();
         Settings settings = host.core().settings();
-        List<WidgetSpec> widgets = WidgetChoice.ordered(settings, host.core().registry().widgets());
+        Map<String, WidgetSpec> widgets = new HashMap<>();
+        for (WidgetSpec w : host.core().registry().widgets()) widgets.put(w.id, w);
         List<Row> rows = new ArrayList<>();
 
-        List<String> largeIds = new ArrayList<>();
-        List<String> largeNames = new ArrayList<>();
-        for (WidgetSpec w : widgets) {
-            if (!w.canBeLarge) continue;
-            largeIds.add(w.id);
-            largeNames.add(a.getString(w.titleRes));
+        rows.add(Row.info(a.getString(R.string.home_radar_fixed), a.getString(R.string.home_radar_note)));
+        for (String id : HIDEABLE) {
+            WidgetSpec w = widgets.get(id);
+            if (w == null) continue;
+            String note = id.equals(WidgetSpec.MEDIA) ? a.getString(R.string.home_media_note)
+                    : id.equals(WidgetSpec.MAP) ? a.getString(R.string.home_map_note)
+                    : id.equals(WidgetSpec.WEATHER) && settings.get(HomeKeys.shown(WidgetSpec.MEDIA))
+                    ? a.getString(R.string.home_weather_covered) : "";
+            Row row = Row.toggle(a.getString(w.titleRes), note, HomeKeys.shown(id));
+            rows.add(id.equals(WidgetSpec.MEDIA) ? row.onChanged(host::refresh) : row);
         }
-        largeIds.add("");
-        largeNames.add(a.getString(R.string.home_large_none));
-        rows.add(Row.choice(a.getString(R.string.home_large), a.getString(R.string.home_large_text),
-                HomeKeys.LARGE, largeIds, largeNames));
-        for (WidgetSpec w : widgets) {
-            String note = w.id.equals(WidgetSpec.RADAR) ? a.getString(R.string.home_radar_note) : "";
-            rows.add(Row.toggle(a.getString(w.titleRes), note, HomeKeys.shown(w.id)));
-        }
-        rows.add(Row.action(a.getString(R.string.home_order), a.getString(R.string.home_order_text),
-                () -> order(host, widgets)));
         rows.add(Row.action(a.getString(R.string.home_dock), a.getString(R.string.home_dock_text), () -> dock(host)));
         int hidden = settings.get(HomeKeys.HIDDEN).size();
         rows.add(Row.action(a.getString(R.string.home_hidden_apps), hidden == 0 ? a.getString(R.string.home_hidden_none)
                 : a.getResources().getQuantityString(R.plurals.home_hidden_count, hidden, hidden),
                 () -> hidden(host)).enabled(hidden > 0));
         return rows;
-    }
-
-    private static void order(RowHost host, List<WidgetSpec> widgets) {
-        Activity a = host.activity();
-        List<String> ids = new ArrayList<>();
-        List<String> names = new ArrayList<>();
-        for (WidgetSpec w : widgets) {
-            ids.add(w.id);
-            names.add(a.getString(w.titleRes));
-        }
-        new OrderSheet(a, palette(host), a.getString(R.string.home_order), ids, names, false, list -> {
-            host.core().settings().set(HomeKeys.ORDER, list);
-            host.refresh();
-        }).sheet().button(a.getString(R.string.home_done), true, true, () -> { }).show();
     }
 
     private static void dock(RowHost host) {
@@ -82,7 +74,7 @@ final class WidgetsSection extends HomeSection {
         List<AppEntry> apps = Favourites.current(settings, repo.apps());
         List<String> names = new ArrayList<>();
         for (AppEntry e : apps) names.add(e.label);
-        new OrderSheet(a, palette(host), a.getString(R.string.home_dock), Favourites.components(apps), names, true,
+        new OrderSheet(a, palette(host), a.getString(R.string.home_dock), Favourites.components(apps), names,
                 list -> Favourites.save(settings, list)).sheet()
                 .button(a.getString(R.string.home_add_app), false, true, () -> addToDock(host))
                 .button(a.getString(R.string.home_done), true, true, () -> { })

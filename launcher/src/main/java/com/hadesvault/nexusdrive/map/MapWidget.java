@@ -83,11 +83,14 @@ final class MapWidget implements Widget, MapPanel.Owner {
         if (host != null) host.start(new Intent(host.context(), MapActivity.class));
     }
 
-    /** A window over this card where the player can do that, or else the full screen. */
+    /**
+     * A window over this card where the player can do that, or else the full screen. Also the full screen when the window of
+     * the 360 app has its place on home: the bars that come with a window would move all cards away from under it.
+     */
     @Override
     public boolean openApp(Intent intent) {
         if (host == null) return true;
-        if (!FreeWindow.supported(host.context())) return host.start(intent);
+        if (host.keepsPlace() || !FreeWindow.supported(host.context())) return host.start(intent);
         // The window brings the bars of Android back; they must not push the cards away from under it.
         host.keepBars(true);
         opening.cancel();
@@ -98,6 +101,14 @@ final class MapWidget implements Widget, MapPanel.Owner {
             if (!host.start(intent)) setup();
         }));
         return true;
+    }
+
+    /** The window was closed, or the user has gone back to home beside it: home takes its whole room again. */
+    @Override
+    public void focused() {
+        if (host == null) return;
+        opening.cancel();
+        host.keepBars(false);
     }
 
     @Override

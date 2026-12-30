@@ -28,6 +28,8 @@ import java.util.concurrent.RejectedExecutionException;
 final class AppIcons {
     static final int SIZE_DP = 52;
     private static final int AT_ONCE = 2;
+    /** About a hundred icons at one pixel for each dp; more than any screen shows. */
+    private static final int MOST_MB = 4;
     private static LruCache<String, Bitmap> cache;
     private static LoadQueue queue;
 
@@ -65,7 +67,7 @@ final class AppIcons {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
                 || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
             cache.evictAll();
-        } else if (level != ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             cache.trimToSize(cache.maxSize() / 2);
         }
     }
@@ -87,7 +89,7 @@ final class AppIcons {
         if (cache == null) {
             ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             int mb = am == null ? 64 : am.getMemoryClass();
-            cache = new LruCache<>(Math.max(1, Math.min(6, mb / 40)) << 20) {
+            cache = new LruCache<>(Math.max(1, Math.min(MOST_MB, mb / 40)) << 20) {
                 @Override
                 protected int sizeOf(String key, Bitmap value) {
                     return value.getByteCount();

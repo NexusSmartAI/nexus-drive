@@ -36,6 +36,30 @@ final class HomeApps {
         if (!Launch.start(a, new Intent(android.provider.Settings.ACTION_HOME_SETTINGS))) openAndroidSettings(a);
     }
 
+    /**
+     * The last step of the set-up. Android's own page needs one tap there. Without that page Android's question which home app
+     * to use, which comes only while none is fixed, and needs two.
+     *
+     * @return false when this player has neither
+     */
+    static boolean askForHome(Activity a) {
+        if (Launch.start(a, new Intent(android.provider.Settings.ACTION_HOME_SETTINGS))) {
+            tell(a, R.string.home_choose_hint);
+            return true;
+        }
+        ResolveInfo r = a.getPackageManager().resolveActivity(homeIntent(), PackageManager.MATCH_DEFAULT_ONLY);
+        return r != null && r.activityInfo != null && "android".equals(r.activityInfo.packageName)
+                && Launch.start(a, homeIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    /** Our home screen. */
+    static void openOwn(Activity a) {
+        Intent home = homeIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // As the home app we ask as the home key does; with a class name Android would make a second home screen.
+        if (!isDefault(a)) home.setClass(a, HomeActivity.class);
+        Launch.start(a, home);
+    }
+
     static void openAppInfo(Activity a, String packageName) {
         Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 android.net.Uri.fromParts("package", packageName, null));

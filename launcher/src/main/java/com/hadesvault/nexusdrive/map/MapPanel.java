@@ -38,6 +38,8 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private static final long NO_PICTURE_MS = 4000;
     private static final int EDGE_DP = 3;
 
+    private enum Ask { SET_UP, ALLOW, ZOOM_IN }
+
     /** What differs between the widget and the full screen. */
     interface Owner {
         /** Leads to the map settings. */
@@ -57,6 +59,10 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
 
         /** Leaves the full screen, or null in the widget. */
         Runnable back();
+
+        /** The screen with this map has the focus again, for example because the window of another app was closed. */
+        default void focused() {
+        }
     }
 
     private final Core core;
@@ -84,8 +90,10 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private String messageText = "";
     private boolean visible;
     private boolean googleMaps;
+    private int toldPercent = -2;
     private boolean noPicture;
-    private boolean asksForPermission;
+    /** What the action of the present message does. */
+    private Ask asks = Ask.SET_UP;
     private View navigation;
 
     /** @param guard gets the faults of everything that calls this panel directly */
@@ -243,7 +251,13 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
             build();
         }
         storeListener = store.listen(guard.guard(this::update));
-        transferListener = store.transfer.listen(guard.guard(this::update));
+        transferListener = store.transfer.listen(guard.guard(() -> {
+            // Once a second it tells its bytes; here only whole percent are shown.
+            int now = store.transfer.running() ? store.transfer.percent() : -2;
+            if (now == toldPercent) return;
+            toldPercent = now;
+            update();
+        }));
         orientationListener = core.settings().listen(MapKeys.ORIENTATION, guard.guard(this::orientationChanged));
         store.acquire(user(), map::invalidate);
         networkListener = core.internet().listen(came -> {
@@ -337,36 +351,48 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         post(guard.guard(this::update));
     }
 
+    /** On the home screen the map paints its whole card. */
+    @Override
+    public boolean isOpaque() {
+        // Android may ask before the constructor has ended.
+        return owner != null && owner.back() == null || super.isOpaque();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) guard.guard(owner::focused).run();
+    }
+
     /** Makes messages and buttons fit the present state. */
     private void update() {
         String sentence = sentence();
         boolean ok = sentence == null;
-        boolean asks = position == PositionSource.State.NO_PERMISSION;
-        if (!ok && (!sentence.equals(messageText) || asks != asksForPermission)) {
+        Ask ask = tooFar() ? Ask.ZOOM_IN : position == PositionSource.State.NO_PERMISSION ? Ask.ALLOW : Ask.SET_UP;
+        if (!ok && (!sentence.equals(messageText) || ask != asks)) {
             if (message != null) removeView(message);
-            asksForPermission = asks;
-            message = Ui.message(getContext(), palette, sentence,
-                    getContext().getString(asks ? R.string.map_allow : R.string.map_set_up),
-                    asks ? owner::askLocation : owner::setup);
-            message.setBackgroundColor(palette.surface);
-            message.setClickable(true);
-            int below = owner.back() == null ? 0 : Ui.dp(getContext(), Ui.TOUCH + Ui.GAP);
+            asks = ask;
+            message = Ui.message(getContext(), palette, sentence, getContext().getString(ask == Ask.ZOOM_IN
+                            ? R.string.map_zoom_in : ask == Ask.ALLOW ? R.string.map_allow : R.string.map_set_up),
+                    ask == Ask.ZOOM_IN ? this::zoomToFile : ask == Ask.ALLOW ? owner::askLocation : owner::setup);
             LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-            lp.topMargin = below;
-            addView(message, lp);
+            lp.topMargin = owner.back() == null ? 0 : Ui.dp(getContext(), Ui.TOUCH + Ui.GAP);
+            // The way to the navigation app stays, at the lower edge.
+            lp.bottomMargin = navigationSize(false) + Ui.dp(getContext(), Ui.GAP);
+            addView(message, 1, lp);
         } else if (ok && message != null) {
             removeView(message);
             message = null;
         }
         messageText = ok ? "" : sentence;
-        // Behind a message nothing has to be drawn.
-        map.setVisibility(ok ? VISIBLE : INVISIBLE);
+        map.setQuiet(!ok);
         if (ok && store.header() != null && !map.isPlaceKnown()) startView(store.header());
         boolean tall = getHeight() >= Ui.dp(getContext(), 2 * (Ui.TOUCH + 2 * EDGE_DP) + 2 * EDGE_DP
                 + 2 * Ui.GAP) + navigationSize(false);
-        zoomIn.setVisibility(tall ? VISIBLE : GONE);
-        zoomOut.setVisibility(tall ? VISIBLE : GONE);
-        centre.setVisibility(ok && map.camera.hasCar && !map.camera.following ? VISIBLE : GONE);
+        zoomIn.setVisibility(ok && tall ? VISIBLE : GONE);
+        zoomOut.setVisibility(ok && tall ? VISIBLE : GONE);
+        // Also beside a message: the user may have moved the map to where there is none.
+        centre.setVisibility((ok || noPicture) && map.camera.hasCar && !map.camera.following ? VISIBLE : GONE);
         if (centrePlace.bottomMargin != aboveCredit()) {
             centrePlace.bottomMargin = aboveCredit();
             centre.setLayoutParams(centrePlace);
@@ -375,9 +401,20 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         map.invalidate();
     }
 
-    /** Only while no place on earth is known. Otherwise there is always some map to show. */
+    /** What stands here instead of a map: while no place on earth is known, or while there is no map for the place. */
     private String sentence() {
         Context c = getContext();
+        if (map.isPlaceKnown() && noPicture) {
+            if (tooFar()) return c.getString(R.string.map_too_far);
+            if (position == PositionSource.State.NO_PERMISSION) return c.getString(R.string.map_first_permission);
+            if (store.transfer.running()) {
+                int p = store.transfer.percent();
+                return p < 0 ? c.getString(R.string.map_loading) : c.getString(R.string.map_loading_percent, p);
+            }
+            if (store.state() == MapStore.State.FAILED) return c.getString(MapTexts.open(store.fault()));
+            return c.getString(core.settings().get(MapKeys.ONLINE) ? R.string.map_no_picture
+                    : R.string.map_no_picture_off);
+        }
         if (map.isPlaceKnown() || store.header() != null || store.state() == MapStore.State.OPENING) return null;
         switch (position) {
             case NO_RECEIVER:
@@ -389,6 +426,19 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
             default:
                 return c.getString(R.string.map_first_searching);
         }
+    }
+
+    /** The map file has this place, but not so far out. */
+    private boolean tooFar() {
+        return noPicture && map.isPlaceKnown() && store.tooFar(map.camera);
+    }
+
+    /** At once: a view without a picture draws no further frames, so a smooth zoom would stop after the first one. */
+    private void zoomToFile() {
+        MapCamera c = map.camera;
+        double levels = store.header() == null ? 1 : Math.max(1, store.header().minZoom + 1 - c.zoom);
+        c.look(c.x, c.y, c.zoom + levels);
+        map.invalidate();
     }
 
     private void picture(boolean there) {
@@ -437,9 +487,6 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
             line = p < 0 ? text(R.string.map_loading) : getContext().getString(R.string.map_loading_percent, p);
         } else if (tap == null && store.state() == MapStore.State.FAILED) {
             line = text(MapTexts.open(store.fault()));
-            tap = owner::setup;
-        } else if (tap == null && noPicture) {
-            line = text(core.settings().get(MapKeys.ONLINE) ? R.string.map_no_picture : R.string.map_no_picture_off);
             tap = owner::setup;
         }
         chip.setVisibility(line == null || message != null ? GONE : VISIBLE);

@@ -27,6 +27,11 @@ final class InternetSection extends HomeSection {
     }
 
     @Override
+    public boolean everyday() {
+        return false;
+    }
+
+    @Override
     public List<Row> rows(RowHost host) {
         if (listening == null) listening = host.core().internet().listen(came -> host.refresh());
         Activity a = host.activity();

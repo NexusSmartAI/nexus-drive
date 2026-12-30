@@ -39,8 +39,11 @@ final class DockView extends LinearLayout {
     private final Core core;
     private final Actions actions;
     private final List<Cancel> loading = new ArrayList<>();
+    private final List<ImageView> icons = new ArrayList<>();
     private Palette palette;
     private List<AppEntry> apps = Collections.emptyList();
+    /** The apps come from DockMemory. */
+    private boolean remembered;
     private boolean built;
 
     DockView(Context c, Core core, Palette p, Actions actions) {
@@ -56,9 +59,26 @@ final class DockView extends LinearLayout {
         build();
     }
 
-    void apps(List<AppEntry> list) {
+    /**
+     * Home calls this at each return, so nothing is built again for the same apps. The apps of a new look at the player are new
+     * objects: then the icons may be new too.
+     *
+     * @param remembered they come from DockMemory, and the real ones will follow
+     */
+    void apps(List<AppEntry> list, boolean remembered) {
+        boolean same = this.remembered ? DockMemory.same(list, apps) : list.equals(apps) && iconsShown();
         apps = list;
-        build();
+        this.remembered = remembered;
+        // Before the first layout the direction is not known yet; vertical() builds then.
+        if (built && !same) build();
+    }
+
+    /** False when an icon could not be read, for example for lack of memory: the next return to home tries it again. */
+    private boolean iconsShown() {
+        for (ImageView v : icons) {
+            if (v.getImageTintList() != null) return false;
+        }
+        return true;
     }
 
     void vertical(boolean vertical) {
@@ -72,6 +92,7 @@ final class DockView extends LinearLayout {
         built = true;
         for (Cancel c : loading) c.cancel();
         loading.clear();
+        icons.clear();
         removeAllViews();
         Context c = getContext();
         boolean vertical = getOrientation() == VERTICAL;
@@ -119,6 +140,7 @@ final class DockView extends LinearLayout {
             actions.menu(app);
             return true;
         });
+        icons.add(v);
         loading.add(AppIcons.into(v, app.component, core, palette));
         return v;
     }

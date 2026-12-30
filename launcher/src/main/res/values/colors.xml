@@ -3,6 +3,5 @@
 <resources>
     <color name="core_day_background">#EDEFF0</color>
     <color name="core_night_background">#0E1113</color>
-    <color name="core_start_background">@color/core_day_background</color>
     <color name="core_icon_background">#14202B</color>
 </resources>

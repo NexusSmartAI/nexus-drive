@@ -14,7 +14,7 @@ public final class ObdModule implements FeatureModule {
     @Override
     public void register(Registry registry) {
         registry.facts("obd", new ObdFacts(registry));
-        registry.widget(new WidgetSpec(WidgetSpec.OBD, R.string.obd_app_name, R.drawable.obd_gauge, true,
+        registry.widget(new WidgetSpec(WidgetSpec.OBD, R.string.obd_app_name, R.drawable.obd_gauge,
                 ObdWidget::new));
         registry.settings(new ObdSection());
         registry.diagnostics("obd", ObdLink::diagnose);

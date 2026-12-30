@@ -5,10 +5,7 @@
 package com.hadesvault.nexusdrive.core;
 
 import android.app.Activity;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -16,20 +13,15 @@ import android.view.WindowInsets;
 
 import com.hadesvault.nexusdrive.R;
 
-/**
- * Base of all activities: day or night theme, colours, and room for the system bars.
- * Each minute, while the activity is visible, it looks whether day has become night.
- */
+/** Base of all activities: dark or light theme, colours, and room for the system bars. */
 public abstract class NexusActivity extends Activity {
     private Core core;
     private Palette palette;
     private Cancel themeListener = Cancel.NONE;
-    private BroadcastReceiver clock;
 
     @Override
     protected void onCreate(Bundle saved) {
         core = Core.get(this);
-        core.theme().refresh();
         palette = core.theme().palette();
         setTheme(palette.night ? R.style.NexusDrive_Night : R.style.NexusDrive_Day);
         super.onCreate(saved);
@@ -39,37 +31,13 @@ public abstract class NexusActivity extends Activity {
     protected void onStart() {
         super.onStart();
         themeListener = core.theme().listen(this::checkTheme);
-        core.theme().refresh();
         checkTheme();
-        watchClock();
     }
 
     @Override
     protected void onStop() {
         themeListener.cancel();
-        if (clock != null) unregisterReceiver(clock);
-        clock = null;
         super.onStop();
-    }
-
-    /** Once a minute while visible, and when the clock was set. The colours are already up to date. */
-    protected void onMinute() {
-    }
-
-    /** Android sends this only while we listen, so there is no timer of our own. */
-    private void watchClock() {
-        clock = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                core.theme().refresh();
-                onMinute();
-            }
-        };
-        IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
-        f.addAction(Intent.ACTION_TIME_CHANGED);
-        f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(clock, f, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(clock, f);
     }
 
     protected final Core core() {
@@ -86,15 +54,22 @@ public abstract class NexusActivity extends Activity {
         recreate();
     }
 
-    /** Use this instead of setContentView(): it sets the background and keeps clear of bars and cut-outs. */
+    /**
+     * Use this instead of setContentView(): it keeps clear of bars and cut-outs. The background belongs to the window, so
+     * that it is painted only once.
+     */
     protected final void setContent(View view) {
-        view.setBackgroundColor(palette.background);
+        background(palette);
         view.setOnApplyWindowInsetsListener((v, insets) -> {
             pad(v, insets);
             return insets;
         });
         setContentView(view);
         view.requestApplyInsets();
+    }
+
+    protected final void background(Palette p) {
+        getWindow().setBackgroundDrawable(new ColorDrawable(p.background));
     }
 
     private void checkTheme() {

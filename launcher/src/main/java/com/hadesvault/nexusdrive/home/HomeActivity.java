@@ -9,21 +9,24 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.Process;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.FrameLayout;
 
-import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.CoreKeys;
+import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.NexusActivity;
 import com.hadesvault.nexusdrive.core.Palette;
-import com.hadesvault.nexusdrive.core.Ui;
+import com.hadesvault.nexusdrive.core.Reversing;
+import com.hadesvault.nexusdrive.core.View360;
+
+import java.util.List;
 
 /**
  * The home screen. The first frame holds clock and dock; widgets, apps and icons follow after it.
@@ -32,6 +35,7 @@ import com.hadesvault.nexusdrive.core.Ui;
 public final class HomeActivity extends NexusActivity {
     private static final int ASK_WIDGET = 1;
     private static final int ASK_APP = 2;
+    private static final long WELCOME_LATER_MS = 2000;
     @SuppressWarnings("deprecation") // The replacement exists only from Android 11 on; these still work there.
     private static final int NO_BARS = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
@@ -51,9 +55,10 @@ public final class HomeActivity extends NexusActivity {
     private Cancel apps = Cancel.NONE;
     private Cancel lights = Cancel.NONE;
     private Cancel afterFrame = Cancel.NONE;
+    private Cancel second = Cancel.NONE;
+    private Cancel welcome = Cancel.NONE;
     private boolean framed;
     private boolean started;
-    private boolean firstRunOffered;
     private boolean keepBars;
     private int density;
     private long touchedAt = -1;
@@ -63,18 +68,20 @@ public final class HomeActivity extends NexusActivity {
         super.onCreate(saved);
         // Android keeps a home screen opened by its icon apart from the one of the home key. One is enough.
         if (newest != null && newest != this) {
-            // The welcome page may still be open above the old one.
-            if (newest.firstRunOffered) core().settings().set(HomeKeys.FIRST_RUN_DONE, true);
+            // The welcome page may still be open above the old one. SetUpChain knows how far it has come.
             newest.finishAndRemoveTask();
         }
         newest = this;
+        HomeKeys.forgetOld(core().settings());
         density = getResources().getConfiguration().densityDpi;
         repo = AppRepo.get(core());
         menu = new AppMenu(this, core(), this::appsChanged);
         deck = new WidgetDeck(this, core());
         strip = new StripView(this, palette());
         dock = new DockView(this, core(), palette(), new DockActions());
-        pane = new HomePane(this, strip, dock, deck);
+        fillDock();
+        pane = new HomePane(this, palette(), strip, dock, deck,
+                id -> PageMemory.chosen(core().settings(), id, FreeWindow.bootCount(this), slept()));
         connections = new Connections(core(), this::showStatus);
         root = new FrameLayout(this);
         root.addView(pane);
@@ -87,25 +94,29 @@ public final class HomeActivity extends NexusActivity {
     protected void onStart() {
         super.onStart();
         started = true;
-        strip.name(core().settings().get(CoreKeys.CAR_NAME));
-        strip.tick();
         arrange();
+        pane.page(PageMemory.now(core().settings(), FreeWindow.bootCount(this), slept()));
+        tick();
         deck.started(true);
         lights = core().status().listen(this::showStatus);
+        core().work().shown(true, Core.elapsed());
         if (framed) {
             startServices();
-            offerFirstRun();
+            offerWelcome();
         }
     }
 
     @Override
     protected void onStop() {
         started = false;
+        second.cancel();
+        welcome.cancel();
         deck.started(false);
         apps.cancel();
         lights.cancel();
         connections.stop();
         core().registry().homeHidden(this);
+        core().work().shown(false, Core.elapsed());
         super.onStop();
     }
 
@@ -117,6 +128,16 @@ public final class HomeActivity extends NexusActivity {
         deck.destroy();
         if (newest == this) newest = null;
         super.onDestroy();
+    }
+
+    /** The app list is made again when it is opened the next time. */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (drawer == null || drawerOpen()) return;
+        if (level < TRIM_MEMORY_BACKGROUND && level != TRIM_MEMORY_RUNNING_CRITICAL) return;
+        root.removeView(drawer);
+        drawer = null;
     }
 
     /** A dialog or the keyboard may have brought the bars back. */
@@ -150,10 +171,11 @@ public final class HomeActivity extends NexusActivity {
 
     @Override
     protected void onPalette(Palette p) {
-        root.setBackgroundColor(p.background);
+        background(p);
         bars(p);
         strip.palette(p);
         dock.palette(p);
+        pane.palette(p);
         deck.theme(p);
         arrange();
         if (drawer != null) {
@@ -174,6 +196,8 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         touchedAt = Core.elapsed();
+        core().registry().homeKey(event);
+        // Home uses no key of the steering wheel. What nobody here takes, Android hands on to the app that plays.
         return super.dispatchKeyEvent(event);
     }
 
@@ -189,6 +213,11 @@ public final class HomeActivity extends NexusActivity {
         if (keepBars == on) return;
         keepBars = on;
         bars(palette());
+    }
+
+    /** See WidgetHost. */
+    boolean keepsPlace() {
+        return pane.windowFits();
     }
 
     /** For widgets that need a permission. */
@@ -217,19 +246,20 @@ public final class HomeActivity extends NexusActivity {
     }
 
     private void afterFirstFrame() {
-        ViewTreeObserver.OnDrawListener[] listener = new ViewTreeObserver.OnDrawListener[1];
-        listener[0] = () -> {
+        root.getViewTreeObserver().addOnDrawListener(() -> {
+            // It stays, to count the pictures.
+            core().work().frame();
             if (framed) return;
             framed = true;
-            // Runs after this frame; the listener must not be removed while it is being called.
+            long now = Core.elapsed();
+            core().work().first(now - Process.getStartElapsedRealtime(), now - core().born());
+            // Runs after this frame.
             afterFrame = core().exec().main(() -> {
-                root.getViewTreeObserver().removeOnDrawListener(listener[0]);
                 if (started) startServices();
                 deck.ready();
-                offerFirstRun();
+                offerWelcome();
             });
-        };
-        root.getViewTreeObserver().addOnDrawListener(listener[0]);
+        });
     }
 
     /** Everything that the first frame can do without. */
@@ -242,10 +272,24 @@ public final class HomeActivity extends NexusActivity {
         if (!core().safeMode()) core().registry().homeShown(this);
     }
 
-    private void offerFirstRun() {
-        if (!started || firstRunOffered || core().safeMode()) return;
-        firstRunOffered = true;
-        if (!core().settings().get(HomeKeys.FIRST_RUN_DONE)) startActivity(new Intent(this, FirstRunActivity.class));
+    /** The welcome page: once by itself, and again only to go on after its tap. Nothing comes up over a reversing view. */
+    private void offerWelcome() {
+        welcome.cancel();
+        if (!started || core().safeMode()) return;
+        if (Reversing.now() == Reversing.State.YES) {
+            welcome = core().exec().later(WELCOME_LATER_MS, this::offerWelcome);
+            return;
+        }
+        if (SetUp.chain(core()).offer(SetUp.missing(this), HomeApps.isDefault(this))) {
+            startActivity(new Intent(this, FirstRunActivity.class));
+        } else {
+            SetUp.tellRadar(core());
+        }
+    }
+
+    /** How long the player has slept since it was started. */
+    private static long slept() {
+        return SystemClock.elapsedRealtime() - SystemClock.uptimeMillis();
     }
 
     private void arrange() {
@@ -254,27 +298,39 @@ public final class HomeActivity extends NexusActivity {
             notice = SafeModeCard.create(this, palette(), this::restart);
         } else {
             deck.sync(palette());
-            if (deck.isEmpty()) {
-                notice = Ui.message(this, palette(), getString(R.string.home_no_widgets),
-                        getString(R.string.home_choose_widgets), () -> SettingsActivity.open(this, WidgetsSection.ID));
-            }
         }
-        pane.arrange(core().settings().get(HomeKeys.DRIVER_SIDE) == HomeKeys.Side.RIGHT, notice);
+        pane.arrange(HomeKeys.driverRight(core().settings().get(HomeKeys.DRIVER_SIDE),
+                core().settings().get(CoreKeys.TRAFFIC)), View360.installed(this), notice);
     }
 
     private void appsChanged() {
-        dock.apps(Favourites.current(core().settings(), repo.apps()));
+        fillDock();
         if (drawerOpen()) drawer.fill();
+    }
+
+    /** Until the apps have been read, the dock is as it was the last time. */
+    private void fillDock() {
+        if (repo.state() != AppRepo.State.READY) {
+            dock.apps(DockMemory.read(core().settings()), true);
+            return;
+        }
+        List<AppEntry> now = Favourites.current(core().settings(), repo.apps());
+        DockMemory.keep(core().settings(), now);
+        dock.apps(now, false);
     }
 
     private void showStatus() {
         strip.status(core().status(), connections);
     }
 
-    @Override
-    protected void onMinute() {
-        strip.tick();
-        deck.check();
+    /** The clock. Runs only while it can be seen, and asks the time again for each second, so it never drifts. */
+    private void tick() {
+        second.cancel();
+        second = Cancel.NONE;
+        if (!started || drawerOpen()) return;
+        long now = System.currentTimeMillis();
+        if (strip.tick(now)) deck.check();
+        second = core().exec().later(ClockText.pause(now), this::tick);
     }
 
     private boolean drawerOpen() {
@@ -293,6 +349,7 @@ public final class HomeActivity extends NexusActivity {
         drawer.opened();
         drawer.setAlpha(0);
         drawer.animate().alpha(1).setDuration(120);
+        second.cancel();
     }
 
     private void closeDrawer() {
@@ -301,6 +358,7 @@ public final class HomeActivity extends NexusActivity {
         drawer.setVisibility(View.GONE);
         pane.setVisibility(View.VISIBLE);
         deck.covered(false);
+        tick();
     }
 
     /** Ends safe mode. Android starts the home screen again by itself, in a new process. */
@@ -336,7 +394,8 @@ public final class HomeActivity extends NexusActivity {
 
         @Override
         public void menu(AppEntry app) {
-            menu.show(app, true);
+            // The menu changes the dock, and for that the real apps must be known.
+            if (repo.state() == AppRepo.State.READY) menu.show(app, true);
         }
     }
 

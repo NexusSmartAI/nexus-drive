@@ -13,9 +13,14 @@ import com.hadesvault.nexusdrive.core.WidgetSpec;
 public final class MapModule implements FeatureModule {
     @Override
     public void register(Registry registry) {
-        registry.widget(new WidgetSpec(WidgetSpec.MAP, R.string.map_title, R.drawable.map_icon, true, MapWidget::new));
-        registry.settings(new MapSection());
+        registry.widget(new WidgetSpec(WidgetSpec.MAP, R.string.map_title, R.drawable.map_icon, MapWidget::new));
+        AutoMap auto = new AutoMap(registry);
+        registry.home(auto);
+        registry.settings(new MapSection(auto));
         registry.cache(MapStore::trimIfUsed);
-        registry.diagnostics("map", MapStore::collectIfUsed);
+        registry.diagnostics("map", out -> {
+            auto.collect(out);
+            MapStore.collectIfUsed(out);
+        });
     }
 }

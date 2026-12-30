@@ -21,6 +21,9 @@ final class PairedDevices {
     /** What the user reads, in the same order. */
     final List<String> names = new ArrayList<>();
 
+    /** The bare names, in the same order. */
+    final List<String> plain = new ArrayList<>();
+
     private PairedDevices() {
     }
 
@@ -35,11 +38,14 @@ final class PairedDevices {
             for (BluetoothDevice d : radio.getBondedDevices()) {
                 if (out.names.size() == MAX || AdapterAddress.bluetooth(d.getAddress()) == null) continue;
                 out.addresses.add(d.getAddress());
-                out.names.add(label(d.getName(), d.getAddress()));
+                String name = d.getName();
+                out.names.add(label(name, d.getAddress()));
+                out.plain.add(name == null ? "" : name);
             }
         } catch (SecurityException e) {
             out.addresses.clear();
             out.names.clear();
+            out.plain.clear();
         }
         return out;
     }

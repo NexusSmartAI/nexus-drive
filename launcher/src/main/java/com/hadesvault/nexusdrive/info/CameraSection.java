@@ -15,6 +15,7 @@ import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Row;
 import com.hadesvault.nexusdrive.core.RowHost;
 import com.hadesvault.nexusdrive.core.SettingsSection;
+import com.hadesvault.nexusdrive.core.View360;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
 import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
 
@@ -50,10 +51,19 @@ final class CameraSection implements SettingsSection {
     }
 
     @Override
+    public boolean everyday() {
+        return false;
+    }
+
+    @Override
     public List<Row> rows(RowHost host) {
         Context c = host.activity();
-        List<Row> rows = firstRun(host);
-        if (host.core().settings().get(InfoKeys.CAMERA_MODE) != CameraMode.WINDOW
+        List<Row> rows = ways(host);
+        if (View360.installed(c)) {
+            rows.add(Row.toggle(c.getString(R.string.info_camera_place_row), c.getString(R.string.info_camera_place_note),
+                    InfoKeys.CAMERA_PLACE_HINT));
+        }
+        if (View360.present(c) || host.core().settings().get(InfoKeys.CAMERA_MODE) != CameraMode.WINDOW
                 || !FreeWindow.supported(c)) return rows;
         if (host.core().settings().get(InfoKeys.CAMERA_WINDOW) == WindowTrial.FULL_SCREEN) {
             rows.add(Row.action(c.getString(R.string.info_camera_covers), c.getString(R.string.info_camera_covers_note),
@@ -74,10 +84,10 @@ final class CameraSection implements SettingsSection {
     }
 
     /** Which app, and how to show it. */
-    @Override
-    public List<Row> firstRun(RowHost host) {
+    private List<Row> ways(RowHost host) {
         Context c = host.activity();
-        CameraMode mode = host.core().settings().get(InfoKeys.CAMERA_MODE);
+        boolean maker = View360.present(c);
+        CameraMode mode = CameraRules.mode(host.core().settings().get(InfoKeys.CAMERA_MODE), maker);
         boolean windows = FreeWindow.supported(c);
         List<Row> rows = new ArrayList<>();
         rows.add(Row.app(c.getString(R.string.info_camera_app), c.getString(R.string.info_camera_app_note),
@@ -87,17 +97,24 @@ final class CameraSection implements SettingsSection {
         List<String> labels = new ArrayList<>();
         values.add(CameraMode.SHORTCUT);
         labels.add(c.getString(R.string.info_camera_mode_shortcut));
-        if (windows || mode == CameraMode.WINDOW) {
+        if (!maker && (windows || mode == CameraMode.WINDOW)) {
             values.add(CameraMode.WINDOW);
             labels.add(c.getString(R.string.info_camera_mode_window));
         }
-        values.add(CameraMode.DIRECT);
-        labels.add(c.getString(R.string.info_camera_mode_direct));
-        rows.add(Row.choice(c.getString(R.string.info_camera_mode), c.getString(R.string.info_camera_mode_note),
-                InfoKeys.CAMERA_MODE, values, labels).onChanged(() -> modeChanged(host)));
-        if (!windows) {
+        if (!maker) {
+            values.add(CameraMode.DIRECT);
+            labels.add(c.getString(R.string.info_camera_mode_direct));
+        }
+        if (!maker) {
+            rows.add(Row.choice(c.getString(R.string.info_camera_mode), c.getString(R.string.info_camera_mode_note),
+                    InfoKeys.CAMERA_MODE, values, labels).onChanged(() -> modeChanged(host)));
+        }
+        if (!windows && !maker) {
             rows.add(Row.info(c.getString(R.string.info_camera_no_windows),
                     c.getString(R.string.info_camera_no_windows_note)));
+        }
+        if (maker) {
+            rows.add(Row.info(c.getString(R.string.info_camera_maker), c.getString(R.string.info_camera_maker_note)));
         }
         if (mode == CameraMode.DIRECT) directRows(host, rows);
         return rows;

@@ -38,6 +38,11 @@ final class MediaSection implements SettingsSection {
     }
 
     @Override
+    public boolean everyday() {
+        return false;
+    }
+
+    @Override
     public List<Row> rows(RowHost host) {
         Context c = host.activity();
         boolean on = MediaLink.allowed(c);

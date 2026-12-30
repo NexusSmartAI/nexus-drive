@@ -11,23 +11,34 @@ import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Https;
 import com.hadesvault.nexusdrive.core.Listeners;
+import com.hadesvault.nexusdrive.core.Reversing;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * Brings a map into the app's own folder, by download or by copy. One at a time. The new file gets its final
- * name only after it is complete and its header is valid; otherwise it is deleted. Methods: main thread only.
+ * name only after it is complete and its header is valid. A download that was interrupted stays, with a note about it,
+ * and can go on later; everything else that is not complete is deleted. Methods: main thread only.
  */
 final class MapTransfer {
     private static final long TELL_MS = 1000;
     private static final int BLOCK = 64 * 1024;
     private static final String INCOMING = "incoming.map";
+    private static final String COPY = "copy.map";
+    private static final String NOTE = "incoming.txt";
+    /** From versions that knew only one downloaded map. */
+    private static final String OLD_DOWNLOAD = "downloaded.map";
+    /** A half map that nobody has gone on with for so long is only in the way. */
+    private static final long NOTE_MS = 30L * 24 * 3600_000;
 
     private interface Body {
         void fetch(File target) throws IOException;
@@ -64,6 +75,11 @@ final class MapTransfer {
         return TransferRules.percent(done, total);
     }
 
+    /** Of the whole file, or -1. */
+    long totalBytes() {
+        return total;
+    }
+
     long doneBytes() {
         return done;
     }
@@ -73,33 +89,88 @@ final class MapTransfer {
         return listeners.add(r);
     }
 
-    static File file(File folder, MapKeys.Source source) {
-        return new File(folder, source == MapKeys.Source.DOWNLOADED ? "downloaded.map" : "own.map");
+    /** Path of the map that is being loaded or was loaded last; "" for a copy. */
+    String path() {
+        return region;
+    }
+
+    /** The user's own file that was copied into the app. */
+    static File own(File folder) {
+        return new File(folder, "own.map");
+    }
+
+    /** In the background. The file of a downloaded map, or null. Gives the file of an older version its new name. */
+    static File downloaded(File folder, String path) {
+        File old = new File(folder, OLD_DOWNLOAD);
+        if (old.isFile()) {
+            try {
+                if (path.isEmpty() || !old.renameTo(new File(folder, MapShelf.name(path, true)))) old.delete();
+            } catch (IllegalArgumentException e) {
+                old.delete();
+            }
+        }
+        return MapShelf.file(folder, path);
     }
 
     static File folder(Core core) {
         return new File(core.app().getFilesDir(), "maps");
     }
 
-    /** Starts only after the user has seen the size and agreed. The path is one of MapCatalog. */
-    void download(String path, long size) {
-        String url = MapCatalog.url(path);
+    /**
+     * Loads a map, or goes on with it when a part of it is there already.
+     *
+     * @param map what the user has agreed to after seeing the size, or what AutoMap has found
+     */
+    void download(PendingMap map) {
+        String url = MapCatalog.url(map.path);
         if (running) return;
-        region = path;
-        start(MapKeys.Source.DOWNLOADED, size, target -> {
-            String no = TransferRules.refuse(size, target.getParentFile().getUsableSpace());
+        region = map.path;
+        String inUse = core.settings().get(MapKeys.REGION);
+        start(MapKeys.Source.DOWNLOADED, INCOMING, map.size, target -> {
+            File folder = target.getParentFile();
+            PendingMap before = pending(folder);
+            if (before == null || !before.path.equals(map.path)) Https.forget(target);
+            for (MapShelf.Item i : MapShelf.tooMany(MapShelf.items(folder), inUse, map.size, MapShelf.MOST_BYTES)) {
+                i.file.delete();
+            }
+            long missing = Math.max(1, map.size - Https.waiting(target));
+            String no = TransferRules.refuse(map.size, folder.getUsableSpace() + map.size - missing,
+                    map.byHand ? TransferRules.RESERVE : TransferRules.AUTO_RESERVE);
             if (no != null) throw new MapFormatException(no);
+            write(folder, map);
+            Gentle gentle = new Gentle(Gentle.REAL, () -> Reversing.now() == Reversing.State.YES);
             // The server may have a slightly newer file by now, but not a much larger one.
-            Https.download(url, target, size + size / 10, this::progress);
-        });
+            Https.download(url, target, map.size + map.size / 10, bytes -> {
+                progress(bytes);
+                gentle.block();
+            });
+        }, folder -> new File(folder, MapShelf.name(map.path, map.byHand)));
+    }
+
+    /** In the background. The download that was interrupted, or null. */
+    static PendingMap pending(File folder) {
+        File note = new File(folder, NOTE);
+        if (!note.isFile() || note.length() > 1000) return null;
+        try {
+            return PendingMap.parse(new String(Files.readAllBytes(note.toPath()), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static void write(File folder, PendingMap map) throws IOException {
+        try (FileOutputStream out = new FileOutputStream(new File(folder, NOTE))) {
+            out.write(map.text().getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     /** @param size what the other app says, or -1 */
     void copy(Uri uri, long size) {
         ContentResolver resolver = core.app().getContentResolver();
-        start(MapKeys.Source.COPIED, size, target -> {
+        region = "";
+        start(MapKeys.Source.COPIED, COPY, size, target -> {
             if (size > 0) {
-                String no = TransferRules.refuse(size, target.getParentFile().getUsableSpace());
+                String no = TransferRules.refuse(size, target.getParentFile().getUsableSpace(), TransferRules.RESERVE);
                 if (no != null) throw new MapFormatException(no);
             }
             try (InputStream in = resolver.openInputStream(uri); FileOutputStream out = new FileOutputStream(target)) {
@@ -109,7 +180,7 @@ final class MapTransfer {
             } catch (SecurityException e) {
                 throw new IOException("no access");
             }
-        });
+        }, MapTransfer::own);
     }
 
     private void copy(InputStream in, FileOutputStream out, File folder) throws IOException {
@@ -135,7 +206,7 @@ final class MapTransfer {
         end(null);
     }
 
-    private void start(MapKeys.Source source, long size, Body body) {
+    private void start(MapKeys.Source source, String name, long size, Body body, UnaryOperator<File> place) {
         if (running) return;
         running = true;
         fault = null;
@@ -146,15 +217,24 @@ final class MapTransfer {
         job = core.exec().fetch(() -> {
             // A stopped transfer may need a moment to notice it.
             if (!busy.compareAndSet(false, true)) throw new MapFormatException("busy");
-            File incoming = new File(folder, INCOMING);
+            File incoming = new File(folder, name);
             try {
                 if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("folder");
                 clean(folder);
                 body.fetch(incoming);
                 check(incoming);
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-                if (!incoming.renameTo(file(folder, source))) throw new IOException("rename");
+                File target = place.apply(folder);
+                // The user may have asked for a map that the app had loaded by itself.
+                MapShelf.Item twin = MapShelf.item(target);
+                if (twin != null) new File(folder, MapShelf.name(twin.path, !twin.byHand)).delete();
+                if (!incoming.renameTo(target)) throw new IOException("rename");
+                if (source == MapKeys.Source.DOWNLOADED) new File(folder, NOTE).delete();
                 return source;
+            } catch (MapFormatException e) {
+                // Loading the same again would not help.
+                if (source == MapKeys.Source.DOWNLOADED && !e.code.equals("no_space")) drop(folder);
+                throw e;
             } finally {
                 clean(folder);
                 busy.set(false);
@@ -194,7 +274,10 @@ final class MapTransfer {
     void cleanUp() {
         if (!busy.compareAndSet(false, true)) return;
         try {
-            clean(folder(core));
+            File folder = folder(core);
+            clean(folder);
+            long age = System.currentTimeMillis() - new File(folder, NOTE).lastModified();
+            if (pending(folder) == null || age > NOTE_MS) drop(folder);
         } finally {
             busy.set(false);
         }
@@ -202,6 +285,12 @@ final class MapTransfer {
 
     private static void clean(File folder) {
         new File(folder, INCOMING).delete();
-        new File(folder, INCOMING + ".part").delete();
+        new File(folder, COPY).delete();
+    }
+
+    /** Deletes the interrupted download too. */
+    private static void drop(File folder) {
+        new File(folder, NOTE).delete();
+        Https.forget(new File(folder, INCOMING));
     }
 }

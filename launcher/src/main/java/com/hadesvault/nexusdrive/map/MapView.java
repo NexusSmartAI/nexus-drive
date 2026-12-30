@@ -30,7 +30,9 @@ import com.hadesvault.nexusdrive.core.Ui;
 @SuppressLint("ViewConstructor")
 final class MapView extends View {
     /** About 30 frames a second while something moves; none when the picture stands still. */
-    private static final long FRAME_MS = 30;
+    /** 20 pictures each second on the full screen, 10 on the card: there the road moves only a few pixels each second. */
+    private static final long FRAME_MS = 50;
+    private static final int CARD_FRAME_MS = 100;
     private static final int PARENT_LEVELS = 4;
     /** On the home screen the card has little room; the full screen uses the normal smallest size. */
     private static final int CREDIT_SMALL_SP = 14;
@@ -38,10 +40,10 @@ final class MapView extends View {
     private static final long SHOW_AGE_DAYS = 8;
 
     interface Listener {
-        /** The user has moved the map or let go of it. */
+        /** The user has put a finger on the map or let go of it. */
         void onTouch(boolean down);
 
-        /** Most of the visible area has a picture now, or has none. Called when that changes, not while drawing. */
+        /** There is a map to look at now, or none; see TilePlan.nothing(). Called when that changes, not while drawing. */
         void onPicture(boolean there);
     }
 
@@ -59,6 +61,9 @@ final class MapView extends View {
     private boolean wishWaits;
     private boolean wished;
     private int blank;
+    /** The tile under the middle of the camera, in most cases the place of the car; -1 for none. */
+    private int middle;
+    private boolean middleBlank;
     private boolean hasPicture = true;
     /** When the oldest visible piece that should be renewed was loaded; 0 when all are new. */
     private long oldest;
@@ -74,6 +79,8 @@ final class MapView extends View {
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint creditPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path arrow = new Path();
+    /** Only the full screen map is moved by a finger. On the home screen a swipe turns the page, and the map stays at the car. */
+    private final boolean moves;
     private final GestureDetector gestures;
     private final ScaleGestureDetector pinch;
     private final float unit;
@@ -85,6 +92,8 @@ final class MapView extends View {
     private float creditWidth;
     private boolean active;
     private boolean stale = true;
+    /** A sentence stands here instead of a map. */
+    private boolean quiet;
     private double cos;
     private double sin;
 
@@ -92,6 +101,7 @@ final class MapView extends View {
         super(context);
         this.store = store;
         this.listener = listener;
+        moves = fullScreen;
         unit = Ui.dp(context, 100) / 100f;
         gap = 6 * unit;
         halo = 3.5f * unit;
@@ -120,6 +130,16 @@ final class MapView extends View {
     void setActive(boolean on) {
         active = on;
         if (on) invalidate();
+    }
+
+    /**
+     * Without any map for this place a calm area is better than an empty grey one with an arrow. The view still looks for
+     * the pieces of the map with each new position, so that the map comes back by itself.
+     */
+    void setQuiet(boolean on) {
+        if (quiet == on) return;
+        quiet = on;
+        invalidate();
     }
 
     /** The position is old: the car symbol turns grey. */
@@ -168,7 +188,7 @@ final class MapView extends View {
         boolean busy = camera.step(Core.elapsed());
         int w = getWidth();
         int h = getHeight();
-        canvas.drawColor(colors.outside);
+        canvas.drawColor(quiet ? palette.surface : colors.outside);
         MapHeader header = store.header();
         if (header != null || store.onlineAllowed() && isPlaceKnown()) {
             double r = Math.toRadians(camera.bearing);
@@ -177,14 +197,16 @@ final class MapView extends View {
             plan.compute(camera, w, h, anchorX(), anchorY(), store.tilePixels, store.maxTiles, firstZoom(header),
                     colors.night);
             tiles(canvas);
-            names(canvas, w, h);
+            if (quiet) canvas.drawColor(palette.surface);
+            else names(canvas, w, h);
         }
+        if (quiet) return;
         car(canvas);
         credit(canvas, h);
-        if (busy && active) postInvalidateDelayed(FRAME_MS);
+        if (busy && active) postInvalidateDelayed(moves ? FRAME_MS : CARD_FRAME_MS);
     }
 
-    /** Whether the last frame showed a map in most places. */
+    /** Whether the last frame showed a map. */
     boolean hasPicture() {
         return hasPicture;
     }
@@ -205,6 +227,8 @@ final class MapView extends View {
         long now = System.currentTimeMillis();
         lacking = 0;
         blank = 0;
+        middle = plan.under(camera);
+        middleBlank = false;
         oldest = 0;
         canvas.save();
         canvas.translate(anchorX(), anchorY());
@@ -250,7 +274,9 @@ final class MapView extends View {
         if (cover != Cover.NONE && own == null && coarse(canvas, key)) return;
         if (helped && coarse(canvas, TileKey.online(key))) return;
         // A place that is only waiting for the file will have a picture in a moment.
-        if (helped) blank++;
+        if (!helped) return;
+        blank++;
+        if (at == middle) middleBlank = true;
     }
 
     private void draw(Canvas canvas, Tile tile) {
@@ -264,7 +290,7 @@ final class MapView extends View {
     }
 
     private boolean there() {
-        return blank * 2 <= plan.count;
+        return !TilePlan.nothing(blank, plan.count, middleBlank);
     }
 
     private long age(long now) {
@@ -400,7 +426,12 @@ final class MapView extends View {
     @SuppressLint("ClickableViewAccessibility") // The gesture detector calls performClick().
     public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) listener.onTouch(true);
+        if (action == MotionEvent.ACTION_DOWN) {
+            listener.onTouch(true);
+        }
+        // Two fingers zoom on the home screen too.
+        if ((moves && action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN)
+                && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         pinch.onTouchEvent(event);
         gestures.onTouchEvent(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) listener.onTouch(false);
@@ -427,9 +458,7 @@ final class MapView extends View {
 
         @Override
         public boolean onScroll(MotionEvent first, MotionEvent now, float dx, float dy) {
-            // Nothing around the map may take over the movement.
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            if (pinch.isInProgress() && camera.following) return true;
+            if (!moves || pinch.isInProgress() && camera.following) return true;
             camera.pan(-dx, -dy, store.tilePixels);
             invalidate();
             return true;
@@ -439,7 +468,6 @@ final class MapView extends View {
     private final class Pinch extends ScaleGestureDetector.SimpleOnScaleGestureListener {
         @Override
         public boolean onScale(ScaleGestureDetector d) {
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             camera.pinch(d.getScaleFactor(), d.getFocusX() - anchorX(), d.getFocusY() - anchorY(), store.tilePixels);
             invalidate();
             return true;

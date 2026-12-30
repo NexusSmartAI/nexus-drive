@@ -4,7 +4,6 @@
  */
 package com.hadesvault.nexusdrive.core;
 
-import java.util.Collections;
 import java.util.List;
 
 /** The settings of one package. The package supplies the rows; home draws them. */
@@ -22,9 +21,9 @@ public interface SettingsSection {
     /** The rows as they are now. Called each time the page is drawn or RowHost.refresh() was called. */
     List<Row> rows(RowHost host);
 
-    /** The few rows that belong on the welcome page, or none. The host there keeps its answers like the settings. */
-    default List<Row> firstRun(RowHost host) {
-        return Collections.emptyList();
+    /** Whether it stands in the short list at once. What hardly anybody changes says no and follows after "More". */
+    default boolean everyday() {
+        return true;
     }
 
     /** Result of RowHost.startForResult(). The activity may have been created again in between. */
@@ -37,5 +36,10 @@ public interface SettingsSection {
 
     /** The page is closed or hidden: stop anything the rows have started, such as a preview. */
     default void onLeave() {
+    }
+
+    /** No longer shown: the welcome page asks for all permissions with one button. Kept so that extensions still build. */
+    default List<Row> firstRun(RowHost host) {
+        return java.util.Collections.emptyList();
     }
 }

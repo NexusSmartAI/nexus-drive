@@ -7,84 +7,120 @@ package com.hadesvault.nexusdrive.home;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
+import com.hadesvault.nexusdrive.core.CoreKeys;
 import com.hadesvault.nexusdrive.core.MemoryStore;
 import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
+import com.hadesvault.nexusdrive.home.HomePlan.Place;
 
 import org.junit.Test;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class WidgetChoiceTest {
-    private final Settings settings = new Settings(new MemoryStore());
-    private final List<WidgetSpec> all = Arrays.asList(spec("map", true), spec("speed", true), spec("weather", true),
-            spec("camera", true), spec("media", false), spec("obd", true));
+    private final MemoryStore store = new MemoryStore();
+    private final Settings settings = new Settings(store);
+    private final List<WidgetSpec> all = Arrays.asList(spec("map"), spec("speed"), spec("weather"), spec("camera"),
+            spec("media"), spec("radar"), spec("obd"), spec("phone"));
 
-    private static WidgetSpec spec(String id, boolean canBeLarge) {
-        return new WidgetSpec(id, 0, 0, canBeLarge, () -> null);
+    private static WidgetSpec spec(String id) {
+        return new WidgetSpec(id, 0, 0, () -> null);
     }
 
-    private WidgetChoice now() {
-        return WidgetChoice.of(settings, all);
+    private String now() {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<Place, List<WidgetSpec>> e : WidgetChoice.of(settings, all).entrySet()) {
+            for (WidgetSpec w : e.getValue()) out.append(w.id).append(' ');
+            if (e.getKey() != Place.WEATHER && e.getKey() != Place.BIG) {
+                assertEquals(1, e.getValue().size());
+                assertEquals(e.getKey().name().toLowerCase(java.util.Locale.ROOT), e.getValue().get(0).id);
+            }
+        }
+        return out.toString().trim();
     }
 
-    private static String ids(List<WidgetSpec> list) {
-        List<String> out = new ArrayList<>();
-        for (WidgetSpec w : list) out.add(w.id);
-        return String.join(" ", out);
+    /** What the owner sees after the installation, in the order of the drawing. No music. */
+    @Test
+    public void allCardsButMusicByDefault() {
+        assertEquals("weather speed obd radar map phone camera", now());
+    }
+
+    /** Radar is the first page of the big place. */
+    @Test
+    public void radarAndMapShareTheBigPlace() {
+        List<WidgetSpec> big = WidgetChoice.of(settings, all).get(Place.BIG);
+        assertEquals(2, big.size());
+        assertEquals("radar", big.get(0).id);
+        settings.set(HomeKeys.shown("map"), false);
+        assertEquals(1, WidgetChoice.of(settings, all).get(Place.BIG).size());
     }
 
     @Test
-    public void defaultIsALargeMapAndSpeedFirst() {
-        assertEquals("map", now().large.id);
-        assertEquals("speed obd weather camera", ids(now().small));
+    public void thePhoneCanBeSwitchedOff() {
+        settings.set(HomeKeys.shown("phone"), false);
+        assertEquals("weather speed obd radar map camera", now());
     }
 
     @Test
     public void hiddenWidgetsAreLeftOut() {
         settings.set(HomeKeys.shown("obd"), false);
         settings.set(HomeKeys.shown("map"), false);
-        assertNull(now().large);
-        assertEquals("speed weather camera", ids(now().small));
+        assertEquals("weather speed radar phone camera", now());
     }
 
     @Test
-    public void aWidgetThatCannotBeLargeStaysSmall() {
-        settings.set(HomeKeys.shown("media"), true);
-        settings.set(HomeKeys.LARGE, "media");
-        assertNull(now().large);
-        assertEquals("speed obd weather camera media map", ids(now().small));
+    public void radarCannotBeSwitchedOff() {
+        for (WidgetSpec w : all) settings.set(HomeKeys.shown(w.id), false);
+        assertEquals("radar", now());
     }
 
     @Test
-    public void unknownAndMissingIdsInTheOrder() {
-        settings.set(HomeKeys.ORDER, Arrays.asList("gone", "media", "media", "speed"));
+    public void nowPlayingTakesThePlaceOfTheWeather() {
         settings.set(HomeKeys.shown("media"), true);
-        settings.set(HomeKeys.LARGE, "");
-        assertEquals("media speed map weather camera obd", ids(now().small));
+        assertEquals("media speed obd radar map phone camera", now());
+        settings.set(HomeKeys.shown("weather"), false);
+        assertEquals("media speed obd radar map phone camera", now());
+        settings.set(HomeKeys.shown("media"), false);
+        assertEquals("speed obd radar map phone camera", now());
     }
 
     @Test
     public void nothingRegistered() {
-        WidgetChoice c = WidgetChoice.of(settings, Collections.emptyList());
-        assertNull(c.large);
-        assertEquals(0, c.small.size());
+        assertEquals(0, WidgetChoice.of(settings, Collections.emptyList()).size());
     }
 
-    /** What the owner sees after the installation: one large map and five small cards, and no music. */
+    /** In version 0.2.0 both had a card. The music must not take the weather away by itself. */
     @Test
-    public void sixCardsByDefault() {
-        List<WidgetSpec> withRadar = new ArrayList<>(all);
-        withRadar.add(spec(WidgetSpec.RADAR, true));
-        WidgetChoice c = WidgetChoice.of(settings, withRadar);
-        assertEquals("map", c.large.id);
-        assertEquals("speed obd weather camera radar", ids(c.small));
-        settings.set(HomeKeys.shown(WidgetSpec.MEDIA), true);
-        assertEquals("speed obd weather camera radar media", ids(WidgetChoice.of(settings, withRadar).small));
-        settings.set(HomeKeys.LARGE, WidgetSpec.RADAR);
-        assertEquals(WidgetSpec.RADAR, WidgetChoice.of(settings, withRadar).large.id);
+    public void nowPlayingOfTheOldLayoutDoesNotReplaceTheWeather() {
+        store.put("home.show_media", "1");
+        store.put("home.show_weather", "1");
+        assertEquals("weather speed obd radar map phone camera", now());
+        settings.set(HomeKeys.shown("media"), true);
+        HomeKeys.forgetOld(settings);
+        assertEquals("chosen now, so it stays", "media speed obd radar map phone camera", now());
+    }
+
+    /** The settings of version 0.2.0 with its free places. */
+    @Test
+    public void settingsOfTheOldLayoutDoNoHarm() {
+        store.put("home.large", "camera");
+        store.put("home.order", "gone\nmedia\nspeed");
+        store.put("home.show_radar", "0");
+        store.put("home.show_media", "1");
+        store.put("home.show_weather", "0");
+        store.put("core.car_name", "My car");
+        store.put("core.theme", "auto");
+        store.put("home.first_run_done", "1");
+        assertEquals("speed obd radar map phone camera", now());
+        HomeKeys.forgetOld(settings);
+        for (String gone : new String[]{"home.large", "home.order", "home.show_radar", "home.show_media", "core.car_name",
+                "home.first_run_done"}) {
+            assertNull(gone, store.get(gone));
+        }
+        assertEquals("speed obd radar map phone camera", now());
+        assertEquals(CoreKeys.ThemeMode.NIGHT, settings.get(CoreKeys.THEME));
     }
 }

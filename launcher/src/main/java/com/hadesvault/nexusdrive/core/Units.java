@@ -77,6 +77,13 @@ public final class Units {
     public static String number(double value, int decimals) {
         if (!known(value)) return DASH;
         int d = Math.max(0, Math.min(3, decimals));
+        if (d == 0 && Math.abs(value) < 1e15) {
+            // Most values are whole numbers, some of them new each second; format() is slow. Half is rounded away from zero, as there.
+            double size = Math.abs(value);
+            long n = (long) size;
+            if (size - n >= 0.5) n++;
+            return Long.toString(value < 0 ? -n : n);
+        }
         String s = String.format(Locale.ROOT, "%." + d + "f", value);
         // "-0" and "-0.0" look like a fault.
         return s.startsWith("-") && s.matches("-0(\\.0+)?") ? s.substring(1) : s;

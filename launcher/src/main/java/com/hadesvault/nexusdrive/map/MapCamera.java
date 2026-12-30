@@ -19,6 +19,8 @@ final class MapCamera {
     /** Below this speed the direction from GPS is noise. */
     private static final float MIN_TURN_SPEED = 1.5f;
     private static final double JUMP_M = 400;
+    /** Of a tile with 256 pixels. */
+    static final double SETTLED_PX = 0.2;
     private static final double MOVE_S = 0.35;
     private static final double TURN_S = 0.45;
     private static final double ZOOM_S = 0.12;
@@ -100,8 +102,8 @@ final class MapCamera {
             double part = 1 - Math.exp(-seconds / MOVE_S);
             double metre = Mercator.unitsPerMetre(toY);
             double far = Math.hypot(toX - carX, toY - carY);
-            // Settled when closer than a tenth of a pixel of a 512 pixel tile.
-            if (far > JUMP_M * metre || far < 0.1 / 512 / Math.pow(2, zoom)) {
+            // Nobody sees the last fifth of a pixel, but the way to it costs many pictures while the car stands.
+            if (far > JUMP_M * metre || far < SETTLED_PX / 256 / Math.pow(2, zoom)) {
                 carX = toX;
                 carY = toY;
             } else {

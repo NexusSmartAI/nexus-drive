@@ -1,10 +1,10 @@
 # NexusDrive: functional specification
 
 By Hades Vault - Sri Lanka. NexusDrive is a home screen app (launcher) for Android car players. It does not replace the operating system.
-This document says what the app does. It describes version 0.2.0.
+This document says what the app does. It describes version 0.5.1.
 
 ## Target
-- Any car, any Android car player. Left-hand and right-hand drive, km/h or mph, Celsius or Fahrenheit. The car name is optional.
+- Any car, any Android car player. Left-hand and right-hand drive, km/h or mph, Celsius or Fahrenheit.
 - Players with Android 8.0 or newer, landscape or portrait, from 800x480 to 1920x1080, with a weak CPU and little RAM, touch only, without Google services.
   Many players offer no ADB, so faults must be exportable as a file.
 - minSdk 26, targetSdk 35, compileSdk 35. Java 17 source without Kotlin. No third-party runtime dependency.
@@ -15,36 +15,69 @@ This document says what the app does. It describes version 0.2.0.
 
 ### Home screen
 One screen made of live widgets. The driver must understand it in one glance.
-By default there are six, all visible at once: map (large), speed, OBD, weather, camera and NexusRadar. On 1024x600, 1280x720 and 1920x1080 they fit
-without scrolling at usual densities. "Now playing" is there as an option and is off.
+Every widget has its fixed place, so that the hand and the eye find it without searching. In landscape:
+- The menu rail (all apps, favourites, settings) over the full height at the left. With the driver on the right the whole screen can be mirrored.
+- The top bar: date and time at the left as `2026-01-28 06:48:05`, 24 hours, with seconds and digits of equal width; the icons for GPS, OBD, network and Bluetooth at the right.
+- The upper row: Weather, Speed, OBD. The lower row, about 3.3 times as high: a big place with Radar and Map, then the app for the phone (CarPlay / Android Auto), then the 360 view.
+- **Radar and Map are two pages of the big place.** A swipe to the side or a tap on the name above it ("Radar", "Map") changes the page. Radar comes first after each start of the player, also after it has slept for a minute or more; in between the chosen page stays. The page that is not seen does no work on the screen; Radar itself goes on watching with its own sounds and notices.
+- Weather and Speed together are exactly as wide as the big place, and OBD is exactly as wide as the phone app and the 360 view, so that all gaps line up.
+
+On 800x480 the letters and pictures in the low row get narrower or smaller before anything is left out.
+In portrait and on small or unusual screens the same widgets stand in the same order in more rows; nothing is cut off, and only a screen that is too small for all scrolls.
+**Radar cannot be switched off.** The others can be hidden; then a neighbour in the same row takes the room, but the place of the 360 window stays where it is. Without the map Radar stands alone, without names above it. "Now playing" is an option, off by default, and stands in the place of the weather.
+The clock ticks only while the home screen is visible, and a tick draws only the two figures of the seconds.
 Live means: each card updates by itself while it is visible, and comes back by itself after a fault, a lost link, a permission given later, or when the
 other app has started later. All tries have growing pauses and end while the card is hidden. A card that fails again and again waits for a tap in the end.
 1. **Speed.** Large number from GPS. Shows a dash with no fix or a fix older than 3 s, never a stale speed. Standing-still noise reads 0. Use the fix's own speed; derive from distance only if absent.
-2. **Map.** Live, follows the position, heading-up or north-up, pan and zoom, recentre by itself after a pause. It works at once, without a download.
+2. **Map.** Live, follows the position, heading-up or north-up, zoom, recentre by itself after a pause. It works at once, without a download.
    For each place, in this order: a map file that covers it; the online map of openstreetmap.org; saved pieces of the online map, also old ones, with
    their age; a calm message. The online map can be switched off. A button opens Google Maps, if it is installed, at the present place, in a window over
-   the card where the player allows that; only after a tap. A navigation app chosen in the settings takes its place.
-   *Map file:* works with no internet from a map file in the public mapsforge binary format (`.map`, versions 3 to 5), chosen by the user with the system file picker or downloaded over HTTPS after the user taps and sees the size (any region offered at download.mapsforge.org). Day and night colours. Tap for full screen. "Map data (c) OpenStreetMap contributors" always visible on the map.
-3. **Weather.** Now and the next hours from Open-Meteo over HTTPS. Position rounded to 2 decimals. Cached; shows its age; without internet for longer than the forecast reaches (24 hours) the last values stay, in grey and with their age in days; refresh by itself, at most every 30 min and only when visible, and soon after the internet has come back. Credit shown.
+   the card where the player allows that, but full screen while the camera card keeps the place of the 360 window; only after a tap.
+   Far zoomed out, a saved map stays visible as long as it has the place in the middle; when it does not go so far out, the card says so and offers to zoom in. A navigation app chosen in the settings takes its place.
+   *Map file:* works with no internet from a map file in the public mapsforge binary format (`.map`, versions 3 to 5), downloaded over HTTPS or chosen by the user with the system file picker.
+   *Map of the country by itself:* on by default, one switch. When the internet works and the position has been sure for some seconds, a table in the app says in which country the car is; the position is not sent. The matching file
+   of download.mapsforge.org is loaded in the background: first look 45 seconds after home (3 minutes when there is a map already). Until the map is there it goes on behind other apps too. One file at a time, with small pauses, much slower while the player is busy, and not while the car drives backwards. After a lost internet or
+   a switched off engine it goes on where it stopped, if the server still has the same file. Of a country in parts, or one above 1200 MB, the part around the car. 1 GB of storage stays free. In another country its map comes too; at most
+   3 GB of such files are kept, the longest unused goes first, never one that the user has chosen. Card and settings show the percent; the settings also the size, with a stop. A stopped map does not come back by itself. With a file of the user nothing is loaded. A complete file that cannot be used is not loaded again before the server has another one; the settings say so.
+   Any region of the server can still be chosen by hand, after its size is shown. Day and night colours. Tap for full screen; there a finger also moves the map. On the home screen one finger changes the page instead. "Map data (c) OpenStreetMap contributors" always visible on the map.
+3. **Weather.** Now and the next hours from Open-Meteo over HTTPS. Position rounded to 2 decimals. Cached; shows its age; without internet for longer than the forecast reaches (24 hours) the last values stay, in grey and with their age in days; refresh by itself, at most every 30 min and only when visible, and soon after the internet has come back. Credit shown. In a low card only the present weather; the next hours where they fit.
 4. **Camera** (360, front or reversing). Android does not let a normal app embed another app. In this order, as the user sets it up:
-   a. *Direct preview* with Camera2, only if the player exposes the camera and the user turns it on for a chosen camera ID. Off by default, because holding a camera may disturb the factory reversing view. Released at once when the screen is hidden, another app takes the camera, or an error occurs. It tries again by itself with growing pauses, at most every 15 min in the end, and soon after a missing camera has appeared. Only when Android refuses the camera it waits for a tap.
+   a. *Direct preview* with Camera2, only if the player exposes the camera and the user turns it on for a chosen camera ID. Off by default, because holding a camera may disturb the factory reversing view. **Not offered and never done on a player with a 360 app of its maker**: a second program at its cameras has crashed the camera service there; the card is then a shortcut with the place for its window. Released at once when the screen is hidden, another app takes the camera, or an error occurs. It tries again by itself with growing pauses, at most every 15 min in the end, and soon after a missing camera has appeared. Only when Android refuses the camera it waits for a tap.
    b. *Floating window*: open the chosen camera app with launch bounds over the widget, when the device supports freeform windows. If the user has chosen this, the window opens by itself
       when home opens: at most once for each start of home, never twice within 10 minutes, and only while home has the focus and no camera is in use.
       If home disappears soon after the opening without a touch, twice in a row, the app counts as one that covers the whole screen: the card becomes a
       shortcut, says so, and nothing opens by itself any more. Once is not enough, because CarPlay may just have started. Android does not tell apps
-      that the car drives backwards; a free camera is the only sign there is.
+      that the car drives backwards; besides the properties of some players (below) a free camera is the only sign there is.
    c. *Shortcut*: a card that opens the chosen camera app full screen.
-   The camera app is suggested by name but confirmed by the user. Nothing opens by itself unless the user turns that on.
-5. **OBD.** Live values chosen by the user (default: engine speed, coolant temperature, battery voltage, engine load). Shows connected, connecting, off. Connects again by itself. Tap opens the OBD app screen.
+   The camera app is suggested by name but confirmed by the user; only the 360 app that we know (`com.baony.avm360`) is taken over by itself. Nothing opens by itself unless the user turns that on.
+   *Place for the 360 window:* that app draws a window of 364x486 pixels above everything. In landscape, when it is installed and the screen has room, the camera card is at
+   least that big and the owner moves the window onto it. That place does not move when other cards are hidden. A line in the card says so and can be switched off. See [360-WINDOW.md](360-WINDOW.md).
+   *Reversing:* on players that tell it in their system properties, this card opens no camera and keeps none open while the car drives backwards. Any unknown value counts as reversing.
+   Radar has its own rule, see 9.
+   *Beside Radar:* the direct preview and Radar can show different cameras at the same time, if the player can open both; never the same one.
+5. **OBD.** Live values chosen by the user (default: engine speed, coolant temperature, battery voltage, engine load), side by side in one row and in one size. Shows connected, connecting, off. Connects again by itself. Tap opens the OBD app screen. Without a named adapter, and while none answers, the card asks for nothing: it shows the time of the trip, its distance, the average while driving and the direction, all from GPS, and a small line "No car adapter". Where the home screen was hidden, the distance is the straight line and is marked with "≥". A trip ends after 30 minutes without driving. No height: that of GPS can be wrong by up to 100 m.
 6. **Now playing**, off by default. Title, artist, cover, previous, play/pause, next, from the active media session (needs notification access; the card explains how to give it).
-7. Clock, date, connection icons and a dock of favourite apps.
-8. **NexusRadar**. The live panel of our separate app NexusRadar (`com.hadesvault.radar`): Radar opens the
-   cameras and draws pictures and alerts into the card, after the user has approved NexusDrive in Radar. The card says when Radar is not installed, not
-   approved, stopped or not available, with one tap to the next step, looks again by itself, and never leaves an old picture standing. A tap opens Radar, or starts it if its owner has allowed that in Radar with "Start with the car".
-   With the same permission the card also starts Radar by itself, once after each start of the player; a Radar that the user has stopped stays stopped until a tap or the next start of the player. Without Radar, or with the card off or out
-   of sight, there is no connection and no surface. The panel is an aid; no text may suggest that the way is clear or that driving gets safe.
+7. **CarPlay / Android Auto.** The way into the app of the player that connects the phone: its icon, what it is for, its name; a tap anywhere opens it full screen. Android does not
+   let us show the picture of that app here. ZLINK, AutoKit and Headunit Reloaded are found by themselves; any other installed app can be chosen in the settings. Without one, a sentence and a button to choose.
+   The card does not say whether a phone is connected, because no player tells that in a way that we know to be right. When notification access has been given anyway and this
+   app has a media session, title, artist and previous, play/pause, next stand below. The card never asks for that access.
+8. Clock, date, connection icons and a dock of favourite apps.
+9. **Radar**, built in from our project NexusRadar; nothing else has to be installed. Its pages open from the card and from the settings: cameras or a part of the
+   screen, the check of the reversing camera, features, alerts, "Start with the car", the floating window. While Radar runs, the card shows the car from above with what Radar has found
+   around it, and the alerts. When Radar has started by itself the card simply shows it. The settings of Radar can bring the camera pictures back instead. A tap opens the live page. When nothing is set up it says so and leads to the cameras; when only the notice was not read yet, it leads to that; when Radar is
+   stopped it offers to start it. These sentences stand over a dim car whose cameras are not lit, so that nobody takes it for a Radar that watches. It never leaves an old picture standing.
+   *With a 360 app of the maker* Radar needs no set-up: it opens no camera, reads the video that the recorder writes, and starts with the car after its one notice was read, on the welcome page or on its own pages. Without the files the card says so and has a button for them; Radar starts after the answer.
+   *Names:* a thing gets an exact name only when that is likely right, else a plain word: Vehicle, Animal, Road sign or Object. While the front picture stands large on the live page and the car drives, thin lines mark the lane where Radar surely sees its paint. No mark and no line never means that the way is clear.
+   With "Start with the car" Radar starts by itself, once after each start of the player; a sleep of a minute or more counts as a start. A Radar that the user has stopped stays stopped until a tap or the next start. A Radar
+   whose process was ended while it ran comes back by itself, at most five times in ten minutes.
+   *Reversing:* without a tap Radar opens no camera while the car drives backwards. When another app uses a camera, Radar closes its own at once. It goes on after a tap, or by itself when
+   the player has said for 5 seconds that the car does not drive backwards; so a 360 app that always holds a camera does not keep Radar away. On a player that tells nothing about
+   reversing it needs the tap. A running Radar goes on while reversing: the owner has tested that before he could switch on "Start with the car".
+   Radar runs in a process of its own, so a fault in it does not end the home screen. It does not start while the separate app NexusRadar is installed; card and page say so in one sentence.
+   With the card out
+   of sight, also behind the map, there is no connection and no surface. The panel is an aid; no text may suggest that the way is clear or that driving gets safe.
 
-The user can choose which widgets are shown and which one gets the large place. A hidden widget does no work at all.
+A hidden widget does no work at all.
 
 ### Internet
 Only the weather and the map use the internet; a test over the sources, also those of `radar-client`, proves it. The phone shares its internet with the player by Wi-Fi hotspot or
@@ -57,8 +90,17 @@ in the settings shows the state and explains the two ways.
 - App drawer with search, sorted by name, live updates; long press: open, add to or remove from dock, hide, app info, uninstall.
 - Dock editing. Hidden apps can be shown again. Android settings and the factory home app are always reachable, also when a widget fails.
 - Safe mode: after 3 crashes within 2 minutes the next start shows only clock, dock, drawer and settings.
-- First run: one short page that asks only for what is needed and can be skipped: car name, position, home app, camera app and how to show it, and the offer of a map file. It does not ask for notification access. Every permission is optional and the matching widget explains what is missing.
-- Settings: car name, units, theme (auto by sun position, day, night), accent colour, widgets, map file, camera, OBD adapter, privacy, about, export diagnostics.
+- **One-tap set-up.** One page without scrolling (1280x720) says what Android will ask and why, and what Radar cannot do. Its one button, "Agree and set up", is the only tap in our app. Everything after it comes without another one:
+  1. Android's questions in one go, only for what is missing: position, Bluetooth from Android 12, files only with a recording 360 app. No camera and no notification access.
+  2. Radar's notice counts as read. Beside a 360 app of the maker Radar starts now and from then on with the car.
+  3. If NexusDrive is not the home app yet, Android's choice opens by itself. After the choice home comes back by itself.
+  4. The page closes. Map, 360 app, app for the phone, OBD adapter and weather go on by themselves.
+  - A refused permission does not stop the rest and is not asked for again by itself: the card that needs it says so, with one button. An interrupted set-up (sleep, end of the process, another app, the reversing view) goes on at the next opening of home without a new tap. No step begins over a reversing view.
+  - "Skip" and Back accept nothing; Radar's card then offers its notice. A page that nobody answers comes five times at most. Settings, General shows "Finish the set-up" while something is missing.
+  - After an update the page comes once more only when a new permission or a new notice about Radar needs it, and names only what is missing.
+- Nothing else comes up by itself in normal use. Sheets and questions only follow a tap.
+- What finds itself: 360 app, app for the phone, OBD adapter, map of the country, side of the driver (from the side of the road in that country).
+- Settings: first General, Look, Map and Radar; **More** holds widgets, internet, camera, phone, weather, media, car data, privacy and about with the diagnostics.
 - Diagnostics file: app version, device, crash traces, widget states. No position, VIN, or names of played songs.
 - About: "Developed and maintained by Hades Vault - Sri Lanka", version, notices.
 
@@ -70,7 +112,7 @@ Its own icon in the app drawer, same APK, own activity.
   - To the adapter: only the AT commands needed for set-up and voltage. None that open raw sending, change headers to arbitrary modules, or write adapter memory.
   - To the car: SAE J1979 read services 01, 02, 03, 07, 09, 0A only. Exact pattern match. Everything else throws, including service 04 (clear codes), 08 (control), and every UDS service (10, 11, 14, 22, 27, 28, 2E, 2F, 31, 34, 36, 3E, 85 and others).
   - No free-text console. No setting, intent or file can widen the list.
-- Polling adapts to the adapter's speed, one request at a time, slows down when only the small widget is visible, stops when nothing shows it. Reconnect with growing pauses. No connection attempt is made until the user has chosen an adapter.
+- Polling adapts to the adapter's speed, one request at a time, slows down when only the small widget is visible, stops when nothing shows it. Reconnect with growing pauses. Without a choice of the user only devices that are paired in Android and have a usual name of an adapter are tried, one at a time, with pauses growing to a minute; the one that has worked comes first. "No adapter" switches that off.
 - Robust parsing: echo, spaces, multiple ECUs, multi-frame, NO DATA, SEARCHING, STOPPED, UNABLE TO CONNECT, garbage from clones. A missing value shows a dash, never zero.
 
 ## Memory and speed
@@ -85,7 +127,8 @@ Its own icon in the app drawer, same APK, own activity.
 - Least permissions, each explained in docs/PRIVACY.md.
 
 ## Look
-Original design. Calm instrument-panel feeling: deep neutral background at night, soft light one by day, one accent (blue by default), large tabular numerals for speed, few borders, touch targets of at least 64 dp, text at least 18 sp in the driving view, contrast at least 4.5:1. No blur or heavy shadows. Icons are drawn for this project as vector drawables.
+Original design. Calm instrument-panel feeling: deep neutral background, one accent (blue by default), large tabular numerals for speed, few borders, touch targets of at least 64 dp, text at least 18 sp in the driving view, contrast at least 4.5:1. No blur or heavy shadows.
+The app is **always dark**, day and night, with a dark map and without a white flash at any start. Only the user can choose the light colours in the settings, always or "With the headlamps": light, and dark while the headlamps are on. On a player that does not tell about them it stays dark and says so. Nothing else changes the colours. Icons are drawn for this project as vector drawables.
 
 ## Not included
-Camera alerts of its own (they come from the separate project NexusRadar, whose panel a card can show). Own turn-by-turn navigation, video player, themes store, phone mirroring, voice, languages other than English.
+Camera alerts of its own (they come from the built-in Radar). Own turn-by-turn navigation, video player, themes store, phone mirroring, voice, languages other than English.

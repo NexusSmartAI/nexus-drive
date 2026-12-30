@@ -17,7 +17,6 @@ import android.text.TextUtils;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -29,8 +28,10 @@ import com.hadesvault.nexusdrive.core.DiagnosticsSource;
 import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.Retry;
+import com.hadesvault.nexusdrive.core.Reversing;
 import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.Ui;
+import com.hadesvault.nexusdrive.core.View360;
 import com.hadesvault.nexusdrive.core.WidgetState;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
 import com.hadesvault.nexusdrive.info.InfoKeys.WindowTrial;
@@ -42,6 +43,8 @@ import java.util.Locale;
 final class CameraWidget extends Panel {
     /** Below this height name and hint have three lines together, not four. */
     private static final int LOW_CARD_DP = 116;
+    /** From this height on, the icon stands above the name. */
+    private static final int HIGH_CARD_DP = 200;
     /** The window opens by itself only after home was quiet, with all cameras free, in two looks in a row. */
     private static final long LOOK_MS = 3000;
     private static final int QUIET_LOOKS = 2;
@@ -90,7 +93,8 @@ final class CameraWidget extends Panel {
     @Override
     void start() {
         Settings s = core().settings();
-        CameraMode wanted = s.get(InfoKeys.CAMERA_MODE);
+        chooseKnownApp(s);
+        CameraMode wanted = CameraRules.mode(s.get(InfoKeys.CAMERA_MODE), View360.present(core().app()));
         boolean off = false;
         if (wanted == CameraMode.WINDOW) {
             boolean possible = FreeWindow.supported(core().app());
@@ -112,6 +116,15 @@ final class CameraWidget extends Panel {
         if (mode == CameraMode.DIRECT) startDirect();
         else startCard(true);
         judgeLater();
+    }
+
+    /** Saves one step on a player with the 360 app that we know. */
+    private void chooseKnownApp(Settings s) {
+        if (s.get(InfoKeys.CAMERA_APP_FOUND) || !View360.present(core().app())) return;
+        String found = View360.component(core().app());
+        if (found.isEmpty()) return;
+        s.set(InfoKeys.CAMERA_APP_FOUND, true);
+        if (s.get(InfoKeys.CAMERA_APP).isEmpty()) s.set(InfoKeys.CAMERA_APP, found);
     }
 
     @Override
@@ -196,8 +209,16 @@ final class CameraWidget extends Panel {
     }
 
     private void openDirect() {
+        if (reversing()) {
+            directStopped("reversing");
+            return;
+        }
         live(WidgetState.Status.WAITING, "opening");
         direct.begin();
+    }
+
+    private static boolean reversing() {
+        return Reversing.now() == Reversing.State.YES;
     }
 
     private void directStopped(String code) {
@@ -233,6 +254,10 @@ final class CameraWidget extends Panel {
     }
 
     private void sayStopped(String code) {
+        if (code.equals("reversing")) {
+            say(WidgetState.Status.WAITING, "reversing", R.string.info_camera_reversing, 0, null);
+            return;
+        }
         int text = code.equals("busy") || code.equals("taken") ? R.string.info_camera_busy
                 : code.equals("no_camera") ? R.string.info_camera_gone : R.string.info_camera_stopped;
         say(WidgetState.Status.ERROR, "direct_" + code, text, R.string.info_try_again, () -> {
@@ -329,7 +354,7 @@ final class CameraWidget extends Panel {
         auto = core().exec().later(LOOK_MS, host.guard(() -> {
             if (watch == null) return;
             // Without the focus something else lies over home, for example the reversing picture of the player.
-            int now = watch.inUse() || !frame().hasWindowFocus() ? 0 : quiet + 1;
+            int now = watch.inUse() || reversing() || !frame().hasWindowFocus() ? 0 : quiet + 1;
             if (now >= QUIET_LOOKS) openItself();
             else if (looks < MOST_LOOKS) lookLater(looks + 1, now);
             else {
@@ -342,7 +367,7 @@ final class CameraWidget extends Panel {
 
     private void openItself() {
         endAuto();
-        if (!visible || !mayOpenItself()) return;
+        if (!visible || reversing() || !mayOpenItself()) return;
         // Saved first: whatever happens now, it does not happen again soon.
         Settings s = core().settings();
         s.set(InfoKeys.CAMERA_AUTO_BOOT, FreeWindow.bootCount(core().app()));
@@ -407,18 +432,45 @@ final class CameraWidget extends Panel {
         }
     }
 
-    /** Icon, name of the app and what a tap does. */
+    /**
+     * Icon, name of the app and what a tap does: side by side in a low card, below each other in a high one. On a player
+     * with the 360 app the card can be as big as the window of that app; then a line at the lower edge says so.
+     */
     private final class Card extends LinearLayout {
         final ImageView icon;
         final TextView name;
         final TextView hint;
+        private final LinearLayout middle;
+        private final LinearLayout texts;
+        private final TextView place;
         private final int low;
+        private final int high;
+        private final int gap;
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
-            int lines = MeasureSpec.getSize(heightSpec) < low ? 1 : 2;
-            if (name.getMaxLines() != lines) name.setMaxLines(lines);
+            arrange(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec));
             super.onMeasure(widthSpec, heightSpec);
+        }
+
+        /** Changes only what is different, because a change asks for another layout. */
+        private void arrange(int w, int h) {
+            int lines = h < low ? 1 : 2;
+            if (name.getMaxLines() != lines) name.setMaxLines(lines);
+            boolean tall = h >= high;
+            if (tall != (middle.getOrientation() == VERTICAL)) {
+                middle.setOrientation(tall ? VERTICAL : HORIZONTAL);
+                LayoutParams lp = (LayoutParams) icon.getLayoutParams();
+                lp.setMargins(0, 0, tall ? 0 : gap, tall ? gap : 0);
+                icon.setLayoutParams(lp);
+                texts.setGravity(tall ? Gravity.CENTER_HORIZONTAL : Gravity.START);
+                name.setGravity(tall ? Gravity.CENTER : Gravity.START);
+                hint.setGravity(tall ? Gravity.CENTER : Gravity.START);
+            }
+            boolean room = mode == CameraMode.SHORTCUT && View360.is(app) && w >= View360.WINDOW_WIDTH
+                    && h >= View360.WINDOW_HEIGHT && core().settings().get(InfoKeys.CAMERA_PLACE_HINT);
+            int seen = room ? VISIBLE : GONE;
+            if (place.getVisibility() != seen) place.setVisibility(seen);
         }
 
         void showHint() {
@@ -428,34 +480,48 @@ final class CameraWidget extends Panel {
 
         Card(Context c) {
             super(c);
-            setGravity(Gravity.CENTER);
-            int gap = Ui.dp(c, Ui.GAP);
+            low = Ui.dp(c, LOW_CARD_DP);
+            high = Ui.dp(c, HIGH_CARD_DP);
+            gap = Ui.dp(c, Ui.GAP);
+            setOrientation(VERTICAL);
             setPadding(gap, gap, gap, gap);
             setBackground(Ui.touchArea(c, 0, palette.text));
             setOnClickListener(v -> openApp());
 
+            middle = new LinearLayout(c);
+            middle.setGravity(Gravity.CENTER);
             icon = new ImageView(c);
             icon.setImageResource(R.drawable.info_camera);
             icon.setImageTintList(ColorStateList.valueOf(palette.accent));
             int size = Ui.dp(c, 56);
             LayoutParams lp = new LayoutParams(size, size);
             lp.rightMargin = gap;
-            addView(icon, lp);
+            middle.addView(icon, lp);
 
-            LinearLayout texts = new LinearLayout(c);
+            texts = new LinearLayout(c);
             texts.setOrientation(VERTICAL);
             name = Ui.text(c, palette.text, 20);
             name.setMaxLines(2);
             name.setEllipsize(TextUtils.TruncateAt.END);
-            texts.addView(name);
+            texts.addView(name, wrap());
             hint = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
             showHint();
             hint.setMaxLines(2);
             hint.setEllipsize(TextUtils.TruncateAt.END);
-            texts.addView(hint);
-            low = Ui.dp(c, LOW_CARD_DP);
-            addView(texts, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            texts.addView(hint, wrap());
+            middle.addView(texts, wrap());
+            addView(middle, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+
+            place = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
+            place.setText(R.string.info_camera_place);
+            place.setGravity(Gravity.CENTER);
+            place.setMaxLines(2);
+            place.setVisibility(GONE);
+            addView(place, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        }
+
+        private LayoutParams wrap() {
+            return new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         }
     }
 }

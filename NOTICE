@@ -4,9 +4,19 @@ https://hadesvault.com
 
 Licensed under the Apache License, Version 2.0.
 
-The app contains no code libraries from others. The module radar-client is our own, copied from NexusRadar
-(https://github.com/NexusSmartAI/nexus-radar), Apache License 2.0. JUnit 4 (Eclipse Public License 1.0) is used only for
-the tests and is not part of the app.
+The radar engine is built in from NexusRadar (https://github.com/NexusSmartAI/nexus-radar), Apache License 2.0, so the app
+runs Radar by itself. With it come these works of others:
+
+- ONNX Runtime 1.32.0 for Android, Copyright (c) Microsoft Corporation, MIT License. It runs the detection model. Its
+  licence and the notices of the parts inside it are shipped with NexusRadar (licenses/onnxruntime.txt and
+  licenses/onnxruntime_third_party.txt there).
+- YOLOX-Nano, the detection model (yolox_nano.onnx; only its notes about sizes were changed), Copyright (c) 2021-2022 Megvii Inc. All rights reserved.
+  Apache License, Version 2.0. https://github.com/Megvii-BaseDetection/YOLOX . Its licence rides along in the app as
+  assets/detector/yolox_license.txt. It was trained by its makers with the COCO data set, https://cocodataset.org. No
+  pictures of COCO are included.
+
+The module radar-client is our own, copied from NexusRadar, Apache License 2.0. JUnit 4 (Eclipse Public License 1.0) is used
+only for the tests and is not part of the app.
 
 The app shows data that is not part of this repository: map data by OpenStreetMap contributors (Open Database License 1.0)
 and weather data by Open-Meteo.com (CC BY 4.0). The free weather

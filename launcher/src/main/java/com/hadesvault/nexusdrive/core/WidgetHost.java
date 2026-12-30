@@ -19,14 +19,17 @@ public interface WidgetHost extends Guard {
 
     Palette palette();
 
-    /** True when the widget has the large place. Home destroys and creates the widget again when this changes. */
-    boolean large();
-
     /**
      * For a widget that opens a window of another app over its card. Android then shows the system bars in any case,
      * and all cards would move away from under the window. While any widget wants it, home does not hide the bars.
      */
     void keepBars(boolean on);
+
+    /**
+     * Whether home keeps a place free over which another app draws its own window (see View360). Then the cards must stay
+     * where they are, so open other apps full screen and not in a window.
+     */
+    boolean keepsPlace();
 
     /**
      * False while home itself is hidden, for example behind another app. True while only the list of apps covers the

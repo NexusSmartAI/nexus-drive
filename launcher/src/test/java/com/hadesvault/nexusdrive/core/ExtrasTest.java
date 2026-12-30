@@ -70,7 +70,7 @@ public class ExtrasTest {
         assertTrue(reports.isEmpty());
     }
 
-    /** Nothing else may load a class by its name or look into one. */
+    /** Nothing else may load a class by its name or look into one. The signals of the car are read by one class of radar-core. */
     @Test
     public void onlyExtrasLoadsClassesByName() throws Exception {
         Path sources = Paths.get("src/main/java");

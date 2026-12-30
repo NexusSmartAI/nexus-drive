@@ -101,6 +101,12 @@ public final class Ui {
      * It fits any card from 200x120 dp up.
      */
     public static View message(Context c, Palette p, CharSequence sentence, CharSequence button, Runnable onTap) {
-        return new MessageView(c, p, sentence, button, onTap);
+        return message(c, p, p.textDim, sentence, button, onTap);
+    }
+
+    /** The same over a picture, with a colour for the sentence that can be read there. */
+    public static View message(Context c, Palette p, int textColor, CharSequence sentence, CharSequence button,
+            Runnable onTap) {
+        return new MessageView(c, p, textColor, sentence, button, onTap);
     }
 }

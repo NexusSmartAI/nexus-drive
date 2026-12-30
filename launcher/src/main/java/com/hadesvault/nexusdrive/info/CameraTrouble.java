@@ -31,7 +31,8 @@ final class CameraTrouble {
         this.camera = camera;
         this.code = code;
         sleptThen = slept;
-        long pause = CameraRules.retryPause(code, code.equals("busy") ? ++waits : ++tries);
+        // Driving backwards is no trouble at all.
+        long pause = CameraRules.retryPause(code, code.equals("reversing") ? 1 : code.equals("busy") ? ++waits : ++tries);
         tryAt = pause < 0 ? ONLY_TAP : now + pause;
     }
 

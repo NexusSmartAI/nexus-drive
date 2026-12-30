@@ -72,6 +72,25 @@ final class TilePlan {
         return true;
     }
 
+    /** @return where the tile with the middle of the camera stands in keys, or -1 */
+    int under(MapCamera camera) {
+        double side = 1 << zoom;
+        int x = (int) (camera.x * side);
+        int y = (int) (camera.y * side);
+        for (int i = 0; i < count; i++) {
+            if (TileKey.x(keys[i]) == x && TileKey.y(keys[i]) == y) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Whether a sentence is better than the map. Far out a small country fills only the middle of the picture, and that is
+     * still a map; at the edge of the file the half with the map is worth seeing too.
+     */
+    static boolean nothing(int blank, int count, boolean middleBlank) {
+        return middleBlank && blank * 2 > count;
+    }
+
     private void add(long key, double distance) {
         int at = count++;
         while (at > 0 && distances[at - 1] > distance) {

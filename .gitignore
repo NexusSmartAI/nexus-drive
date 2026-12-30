@@ -1,9 +1,14 @@
-.tools/
+# Build
 .gradle/
 build/
+*.apk
+
+# This computer only
 local.properties
+.idea/
+*.iml
+*.log
+
+# Signing keys never belong here
 *.jks
 *.keystore
-*.apk
-.idea/
-*.log

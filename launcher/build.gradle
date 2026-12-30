@@ -6,12 +6,33 @@ android {
     namespace "com.hadesvault.nexusdrive"
     defaultConfig {
         applicationId "com.hadesvault.nexusdrive"
-        versionCode 4
-        versionName "0.2.0"
+        versionCode 8
+        versionName "0.5.1"
+        ndk {
+            // Car players, as in NexusRadar. The ONNX Runtime library for other processors would only make the app bigger.
+            // For a smaller APK with one of them only: -PnexusdriveAbi=armeabi-v7a
+            abiFilters(*((project.findProperty("nexusdriveAbi") ?: "arm64-v8a,armeabi-v7a").toString().split(",")))
+        }
+    }
+    androidResources {
+        // The detector model is hardly smaller when it is compressed, and it is read straight from the APK.
+        noCompress += ["onnx"]
+    }
+    buildTypes {
+        release {
+            // ONNX Runtime wants its reporting classes kept. Without its rules R8 removes them as unused.
+            optimization.keepRules { ignoreFrom("com.microsoft.onnxruntime:onnxruntime-android") }
+        }
+    }
+    packaging {
+        // Compressed in the APK; Android unpacks the one for its processor when the app is installed.
+        jniLibs.useLegacyPackaging = true
     }
 }
 
-// Our own helper for the card of NexusRadar. No libraries of others on purpose. Do not add any.
+// Radar is built in, so the launcher runs it by itself. Both modules come from ../nexus-radar (a composite build, see
+// settings.gradle). No third-party libraries on purpose. Do not add any.
 dependencies {
-    implementation project(":radar-client")
+    implementation libs.radar.client
+    implementation libs.radar.host
 }

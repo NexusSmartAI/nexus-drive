@@ -18,6 +18,9 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.view.Surface;
 
+import com.hadesvault.nexusdrive.core.Reversing;
+import com.hadesvault.nexusdrive.core.View360;
+
 import java.util.Collections;
 import java.util.List;
 
@@ -26,7 +29,8 @@ import java.util.List;
  * and only the user or a newly shown screen makes one.
  *
  * It never takes the camera from another app: it opens only after Android has said that the camera is free. As soon
- * as another app takes it, or on any error, it lets go. All camera calls run on an own thread that ends with it.
+ * as another app takes it, or on any error, it lets go. It also never opens a camera while the car drives backwards, and
+ * lets go when that begins, as far as the player tells it (see Reversing). All camera calls run on an own thread that ends with it.
  */
 final class CameraPreview {
     /** Results, on the main thread, and none after close(). */
@@ -34,13 +38,15 @@ final class CameraPreview {
         /** The first picture is about to come. */
         void onRunning(int bufferWidth, int bufferHeight, int sensorDegrees);
 
-        /** Finished. Codes: busy, taken, error, no_camera, refused. */
+        /** Finished. Codes: busy, taken, error, no_camera, refused, reversing. */
         void onStopped(String code);
     }
 
     /** Includes the time that our own last preview may still need to close. */
     private static final long FREE_WAIT_MS = 1500;
     private static final long QUIT_WAIT_MS = 5000;
+    /** So often it looks whether the car drives backwards. */
+    private static final long LOOK_MS = 300;
 
     private final CameraManager manager;
     private final String id;
@@ -51,6 +57,9 @@ final class CameraPreview {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread thread = new HandlerThread("nexusdrive-camera");
     private final Handler handler;
+
+    /** This player has a 360 app of its maker: no camera may be opened beside it. */
+    private final boolean locked;
 
     // Main thread only.
     private boolean told;
@@ -67,6 +76,7 @@ final class CameraPreview {
     private int sensor;
 
     CameraPreview(Context app, String id, SurfaceTexture texture, int viewW, int viewH, Listener listener) {
+        locked = View360.present(app);
         manager = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
         this.id = id;
         this.texture = texture;
@@ -113,7 +123,19 @@ final class CameraPreview {
         if (watching) end("busy");
     };
 
+    private static boolean reversing() {
+        return Reversing.now() == Reversing.State.YES;
+    }
+
+    /** From the first moment to the end. */
+    private void lookBack() {
+        if (ending) return;
+        if (reversing()) end("reversing");
+        else handler.postDelayed(this::lookBack, LOOK_MS);
+    }
+
     private void waitUntilFree() {
+        lookBack();
         if (ending) return;
         if (manager == null) {
             end("no_camera");
@@ -152,6 +174,15 @@ final class CameraPreview {
     private void openNow() {
         stopWatching();
         if (ending) return;
+        if (reversing()) {
+            end("reversing");
+            return;
+        }
+        // The card does not come here then. This is the last lock, because the camera service has crashed from it.
+        if (locked) {
+            end("refused");
+            return;
+        }
         opening = true;
         try {
             manager.openCamera(id, new DeviceState(), handler);

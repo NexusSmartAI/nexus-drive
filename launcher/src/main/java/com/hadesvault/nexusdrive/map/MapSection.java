@@ -29,6 +29,7 @@ import java.util.Locale;
 /** Settings of the map: which file, how it is shown, which app navigates. */
 final class MapSection implements SettingsSection {
     private static final int PICK = 1;
+    private static final long REDRAW_MS = 5000;
     private static final String COPYRIGHT_PAGE = "https://www.openstreetmap.org/copyright";
 
     /** What a look at a picked file has shown. */
@@ -42,12 +43,19 @@ final class MapSection implements SettingsSection {
     private Cancel transferListener = Cancel.NONE;
     private Cancel question = Cancel.NONE;
     private MapStore open;
-    /** The welcome page has sent the user here to choose a map. */
-    private boolean chooseNow;
+    private boolean ran;
+    private long drawnAt;
+    private Cancel autoListener = Cancel.NONE;
     /** Size of the saved online map; -1 until it has been counted. */
     private long savedBytes = -1;
     private Cancel counting = Cancel.NONE;
-    private final MapChooser chooser = new MapChooser(this::refresh);
+    private final AutoMap auto;
+    private final MapChooser chooser;
+
+    MapSection(AutoMap auto) {
+        this.auto = auto;
+        chooser = new MapChooser(auto, this::refresh);
+    }
 
     @Override
     public String id() {
@@ -75,19 +83,25 @@ final class MapSection implements SettingsSection {
         Context c = host.activity();
         MapStore store = open;
         MapTransfer transfer = store.transfer;
-        if (chooseNow) {
-            chooseNow = false;
-            // Not in the middle of the drawing of this page.
-            if (!transfer.running()) question = host.core().exec().main(() -> chooser.load(host, ""));
-        }
-        if (chooser.isOpen()) return chooser.rows(host, store);
+        if (chooser.isOpen()) return chooser.rows(host);
         List<Row> rows = new ArrayList<>();
         rows.add(Row.info(c.getString(R.string.map_current), current(c, store)));
+        rows.add(Row.toggle(c.getString(R.string.map_auto), auto(c, transfer), MapKeys.AUTO).onChanged(() -> {
+            if (host.core().settings().get(MapKeys.AUTO)) auto.goOn();
+            else auto.stopOwn();
+            refresh();
+        }));
+        PendingMap half = auto.interrupted();
+        if (transfer.running()) {
+            rows.add(Row.action(c.getString(R.string.map_stop), progress(c, transfer), auto::stop));
+        } else if (half != null || auto.phase() == AutoRules.Phase.STOPPED) {
+            rows.add(Row.action(c.getString(R.string.map_go_on), half == null ? ""
+                    : c.getString(R.string.map_go_on_about, MapCatalog.title(half.path),
+                            TransferRules.megabytes(half.size)), auto::goOn));
+        }
         rows.add(Row.action(c.getString(R.string.map_pick), c.getString(R.string.map_pick_about),
                 () -> pick(host)).enabled(!transfer.running()));
-        if (transfer.running()) {
-            rows.add(Row.action(c.getString(R.string.map_stop), progress(c, transfer), transfer::stop));
-        } else {
+        if (!transfer.running()) {
             String about = transfer.fault() != null ? c.getString(MapTexts.transfer(transfer.fault()))
                     : c.getString(R.string.map_download_about);
             rows.add(Row.action(c.getString(R.string.map_download), about, () -> chooser.load(host, "")));
@@ -100,7 +114,14 @@ final class MapSection implements SettingsSection {
                     () -> host.confirm(c.getString(own ? R.string.map_delete : R.string.map_forget),
                             c.getString(own ? R.string.map_delete_about : R.string.map_forget_about),
                             c.getString(own ? R.string.map_delete_yes : R.string.map_forget_yes),
-                            () -> store.choose(MapKeys.Source.NONE, ""))).enabled(!transfer.running()));
+                            () -> {
+                                if (source == MapKeys.Source.DOWNLOADED) {
+                                    host.core().settings().set(MapKeys.NOT_WANTED,
+                                            host.core().settings().get(MapKeys.REGION));
+                                }
+                                store.choose(MapKeys.Source.NONE, "");
+                                auto.again();
+                            })).enabled(!transfer.running()));
         }
         rows.add(Row.toggle(c.getString(R.string.map_online), c.getString(R.string.map_online_about), MapKeys.ONLINE));
         saved(host, rows, store);
@@ -138,15 +159,34 @@ final class MapSection implements SettingsSection {
                         })));
     }
 
-    /** The online map works at once; this only offers a map that needs no internet. */
-    @Override
-    public List<Row> firstRun(RowHost host) {
-        Context c = host.activity();
-        return Collections.singletonList(Row.action(c.getString(R.string.map_first_download),
-                c.getString(R.string.map_first_download_about), () -> {
-                    chooseNow = true;
-                    if (!Launch.settings(c, id())) chooseNow = false;
-                }));
+    /** What the app does by itself just now, in one line. */
+    private String auto(Context c, MapTransfer t) {
+        switch (auto.phase()) {
+            case LOADING:
+                return c.getString(R.string.map_auto_loading, MapCatalog.title(t.path()));
+            case INTERNET:
+                return c.getString(R.string.map_auto_internet);
+            case LOOKING:
+                return c.getString(R.string.map_auto_looking);
+            case DONE:
+                return c.getString(R.string.map_auto_done);
+            case OWN_MAP:
+                return c.getString(R.string.map_auto_own);
+            case STOPPED:
+                return c.getString(R.string.map_auto_stopped);
+            case NOT_OFFERED:
+                return c.getString(R.string.map_auto_not_offered);
+            case UNREADABLE:
+                return c.getString(R.string.map_auto_unreadable);
+            case TOO_LARGE:
+                return c.getString(R.string.map_auto_large);
+            case NO_SPACE:
+                return c.getString(R.string.map_fault_space);
+            case LATER:
+                return c.getString(R.string.map_auto_later);
+            default:
+                return c.getString(R.string.map_auto_about);
+        }
     }
 
     /** Opens the file while this page is visible, so that a problem with it can be shown here. */
@@ -156,13 +196,23 @@ final class MapSection implements SettingsSection {
         open = MapStore.get(now.core());
         open.acquire(this, () -> { });
         storeListener = open.listen(this::refresh);
-        transferListener = open.transfer.listen(this::refresh);
+        transferListener = open.transfer.listen(() -> {
+            // Drawing the page again takes the line away under the finger, so not each second.
+            MapTransfer t = open.transfer;
+            long at = Core.elapsed();
+            if (t.running() == ran && ran && at - drawnAt < REDRAW_MS) return;
+            ran = t.running();
+            drawnAt = at;
+            refresh();
+        });
+        autoListener = auto.listen(this::refresh);
     }
 
     @Override
     public void onLeave() {
         storeListener.cancel();
         transferListener.cancel();
+        autoListener.cancel();
         question.cancel();
         counting.cancel();
         savedBytes = -1;
@@ -193,7 +243,8 @@ final class MapSection implements SettingsSection {
     private static String progress(Context c, MapTransfer t) {
         int p = t.percent();
         return p < 0 ? c.getString(R.string.map_progress, TransferRules.megabytes(t.doneBytes()))
-                : c.getString(R.string.map_progress_percent, p, TransferRules.megabytes(t.doneBytes()));
+                : c.getString(R.string.map_progress_percent, p,
+                        TransferRules.megabytes(t.doneBytes()), TransferRules.megabytes(t.totalBytes()));
     }
 
     private void pick(RowHost host) {

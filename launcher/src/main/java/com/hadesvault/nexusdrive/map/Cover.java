@@ -29,6 +29,12 @@ final class Cover {
         this.minZoom = minZoom;
     }
 
+    /** Whether the file has this place, but begins only further in; see TilePlan about the one level before that. */
+    boolean tooFar(double zoom, double x, double y) {
+        return Math.round(zoom) < minZoom - 1
+                && of(minZoom, Mercator.tile(x, minZoom), Mercator.tile(y, minZoom)) != NONE;
+    }
+
     int of(int zoom, int x, int y) {
         if (zoom < minZoom) return NONE;
         double size = 1.0 / (1 << zoom);

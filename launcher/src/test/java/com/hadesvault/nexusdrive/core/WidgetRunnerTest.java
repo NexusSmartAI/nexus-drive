@@ -70,7 +70,7 @@ public class WidgetRunnerTest {
     private WidgetRunner make() {
         WidgetSpec spec = registry.widget("map");
         if (spec == null) {
-            spec = new WidgetSpec(WidgetSpec.MAP, 1, 1, true, Probe::new);
+            spec = new WidgetSpec(WidgetSpec.MAP, 1, 1, Probe::new);
             registry.widget(spec);
         }
         return registry.runner(spec);
@@ -159,7 +159,7 @@ public class WidgetRunnerTest {
         registry.add("obd", r -> {
             throw new IllegalStateException();
         });
-        registry.add("map", r -> r.widget(new WidgetSpec("map", 1, 1, true, Probe::new)));
+        registry.add("map", r -> r.widget(new WidgetSpec("map", 1, 1, Probe::new)));
         assertEquals("[module_obd]", reports.toString());
         assertEquals(1, registry.widgets().size());
         assertEquals(WidgetState.Status.NOT_CREATED, registry.states().get("map").status);

@@ -19,8 +19,10 @@ NexusDrive is developed and maintained by Hades Vault - Sri Lanka.
   needs an own agreement with Open-Meteo or another weather source.
 
 ## Software
-- The app contains no software libraries of others. It uses the functions of Android. The module `radar-client` is our own, copied from NexusRadar
-  (Apache License 2.0, by Prasad Madusanka).
+- The built-in Radar comes from our own project NexusRadar (Apache License 2.0, by Prasad Madusanka) and brings two works of others: **ONNX Runtime** for Android,
+  Copyright (c) Microsoft Corporation, MIT License, and the detection model **YOLOX-Nano** (only its notes about sizes were changed), Copyright (c) 2021-2022 Megvii Inc., Apache License 2.0. Their licences and
+  notices are inside the app: open Radar, Settings, About. See also [NOTICE](../NOTICE).
+- Everything else uses only the functions of Android. Radar is our own project NexusRadar.
 - JUnit 4 (Eclipse Public License 1.0) is used only to test the source code. It is not part of the app.
 
 ## Names
@@ -28,4 +30,4 @@ Names of cars, services and products belong to their owners. Google Maps is a tr
 
 ## Safety
 The app is an aid. The driver, the instruments of the car and the mirrors come first. Speed from GPS may be late or wrong.
-The NexusRadar card can miss people, animals and vehicles; no alert does not mean that the way is clear.
+Radar can miss people, animals and vehicles; no alert does not mean that the way is clear.

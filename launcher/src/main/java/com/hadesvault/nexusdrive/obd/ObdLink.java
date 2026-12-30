@@ -26,7 +26,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class ObdLink {
     /** Viewers are told about new values at most this often. */
     private static final long TELL_MS = 150;
-    private static final long CHECK_MS = 1000;
+    /** The limits of the link are 4 to 30 s, so this need not be exact. */
+    private static final long CHECK_MS = 2000;
+    /** An adapter may be paired later. */
+    private static final long LOOK_AGAIN_MS = 2 * 60_000;
 
     private static ObdLink instance;
 
@@ -60,6 +63,10 @@ final class ObdLink {
     private LinkRunner runner;
     private Metric focus;
     private Cancel check = Cancel.NONE;
+    /** The look at the paired devices. */
+    private Cancel looking = Cancel.NONE;
+    /** Null when the user has named the adapter. */
+    private AdapterSearch search;
     private Cancel telling = Cancel.NONE;
     /** For a runner that has ended although nobody stopped it, for example after a lack of memory. */
     private final Backoff revive = Backoff.adapter();
@@ -170,17 +177,40 @@ final class ObdLink {
 
     private void open() {
         board = new LinkBoard();
+        search = null;
         AdapterAddress address = ObdKeys.address(core.settings());
-        if (address == null) {
-            // Without the user's choice nothing is ever tried.
-            board.phase(Phase.NO_ADAPTER);
-            light();
+        if (address != null) {
+            run(() -> AdapterSocket.to(core.app(), address));
             return;
         }
+        board.phase(Phase.NO_ADAPTER);
+        light();
+        if (core.settings().get(ObdKeys.KIND) == AdapterAddress.Kind.AUTO) look();
+    }
+
+    /** Without a choice of the user only paired devices with the usual names of an adapter are tried. */
+    private void look() {
+        String before = core.settings().get(ObdKeys.FOUND);
+        looking = core.exec().load(() -> {
+            PairedDevices paired = PairedDevices.of(core.app());
+            return AdapterSearch.likely(paired.addresses, paired.plain, before);
+        }, found -> {
+            if (found.isEmpty()) {
+                looking = core.exec().later(LOOK_AGAIN_MS, this::look);
+                return;
+            }
+            AdapterSearch s = new AdapterSearch(found);
+            search = s;
+            run(() -> AdapterSocket.to(core.app(), AdapterAddress.bluetooth(s.next())));
+            tellNow();
+        }, e -> looking = core.exec().later(LOOK_AGAIN_MS, this::look));
+    }
+
+    private void run(LinkRunner.Connector way) {
         board.phase(Phase.CONNECTING);
         LinkRunner[] self = new LinkRunner[1];
         AtomicBoolean pending = new AtomicBoolean();
-        LinkRunner r = new LinkRunner(() -> AdapterSocket.to(core.app(), address), board, CLOCK,
+        LinkRunner r = new LinkRunner(way, board, CLOCK,
                 () -> tellSoon(self[0], pending), e -> core.report("obd_link", e));
         self[0] = r;
         runner = r;
@@ -194,6 +224,8 @@ final class ObdLink {
     private void close() {
         check.cancel();
         check = Cancel.NONE;
+        looking.cancel();
+        looking = Cancel.NONE;
         telling.cancel();
         telling = Cancel.NONE;
         LinkRunner r = runner;
@@ -249,7 +281,14 @@ final class ObdLink {
     }
 
     private void tellNow() {
-        if (board.phase() == Phase.CONNECTED) revive.reset();
+        if (board.phase() == Phase.CONNECTED) {
+            revive.reset();
+            if (search != null) {
+                search.keep();
+                search.again();
+                core.settings().set(ObdKeys.FOUND, search.last());
+            }
+        }
         if (board.phase() == Phase.CONNECTED && !board.metrics().isEmpty()) {
             core.settings().set(ObdKeys.HYBRID, board.metrics().contains(Metric.HYBRID_BATTERY));
         }
@@ -265,6 +304,9 @@ final class ObdLink {
                 break;
             case CONNECTING:
             case RETRY:
+                // An adapter that was only guessed must not make the light blink for ever.
+                level = search == null ? StatusBoard.Level.WAITING : StatusBoard.Level.OFF;
+                break;
             case WAITING_CAR:
                 level = StatusBoard.Level.WAITING;
                 break;
@@ -272,7 +314,7 @@ final class ObdLink {
             case BLUETOOTH_OFF:
             case NOT_PAIRED:
             case NO_LOCAL_NETWORK:
-                level = StatusBoard.Level.ERROR;
+                level = search == null ? StatusBoard.Level.ERROR : StatusBoard.Level.OFF;
                 break;
             default:
                 level = StatusBoard.Level.OFF;

@@ -10,13 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import java.time.Instant;
-
 public class ThemeTest {
-    private static long at(String utc) {
-        return Instant.parse(utc).toEpochMilli();
-    }
-
     @Test
     public void everyTextColourIsReadable() {
         for (Palette.Accent a : Palette.Accent.values()) {
@@ -36,57 +30,136 @@ public class ThemeTest {
     }
 
     @Test
-    public void sunInColombo() {
-        // Colombo at the equinox: sunrise about 00:45 UTC, sunset about 12:52 UTC.
-        assertTrue(SunClock.isNight(6.93, 79.85, at("2024-03-20T00:35:00Z")));
-        assertFalse(SunClock.isNight(6.93, 79.85, at("2024-03-20T00:55:00Z")));
-        assertFalse(SunClock.isNight(6.93, 79.85, at("2024-03-20T12:42:00Z")));
-        assertTrue(SunClock.isNight(6.93, 79.85, at("2024-03-20T13:02:00Z")));
-    }
-
-    @Test
-    public void polarSummerHasNoNight() {
-        assertFalse(SunClock.isNight(70, 25, at("2024-06-21T00:00:00Z")));
-        assertTrue(SunClock.isNight(70, 25, at("2024-12-21T11:00:00Z")));
-    }
-
-    @Test
-    public void gpsTimeCorrectsAWrongClock() {
-        long[] clock = {at("2026-03-20T18:00:00Z")};
-        long[] elapsed = {500_000};
-        ThemeControl theme = new ThemeControl(new Settings(new MemoryStore()), () -> clock[0], () -> elapsed[0]);
-        theme.setPosition(6.93, 79.85, 0, elapsed[0]);
-        assertTrue("without GPS time the clock counts", theme.palette().night);
-        theme.setPosition(6.93, 79.85, at("2006-08-04T06:00:00Z"), elapsed[0]);
-        assertTrue("a date from long ago is not believed", theme.palette().night);
-        theme.setPosition(6.93, 79.85, at("2026-03-20T06:00:00Z"), elapsed[0] - 1000);
-        assertFalse(theme.palette().night);
-        clock[0] = at("2026-03-20T06:00:01Z");
-        theme.refresh();
-        assertFalse("setting the clock changes nothing", theme.palette().night);
-        elapsed[0] += 12 * 3600_000L;
-        theme.refresh();
-        assertTrue("the time goes on without new fixes", theme.palette().night);
-    }
-
-    @Test
-    public void autoFollowsTheSunAndTellsListenersOnce() {
-        long[] now = {at("2024-03-20T06:00:00Z")};
-        Settings settings = new Settings(new MemoryStore());
-        ThemeControl theme = new ThemeControl(settings, () -> now[0], () -> 0);
-        theme.setPosition(6.93, 79.85, 0, 0);
-        assertFalse(theme.palette().night);
+    public void darkUntilTheUserChoosesLight() {
+        MemoryStore store = new MemoryStore();
+        Settings settings = new Settings(store);
+        ThemeControl theme = new ThemeControl(settings, new FakeLamps());
+        assertTrue(theme.palette().night);
         int[] calls = {0};
         theme.listen(() -> calls[0]++);
-        now[0] = at("2024-03-20T18:00:00Z");
-        theme.refresh();
-        theme.refresh();
-        assertTrue(theme.palette().night);
-        assertEquals(1, calls[0]);
         settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.DAY);
         assertFalse(theme.palette().night);
+        assertFalse("kept for the next start", new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
         settings.set(CoreKeys.ACCENT, Palette.Accent.GREEN);
         assertEquals(Palette.Accent.GREEN.day, theme.palette().accent);
+        settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.NIGHT);
+        assertEquals(Palette.Accent.GREEN.night, theme.palette().accent);
         assertEquals(3, calls[0]);
+    }
+
+    private static final class FakeLamps implements ThemeControl.Lamps {
+        LampWatch.State state = LampWatch.State.UNKNOWN;
+        Runnable changed;
+
+        @Override
+        public void follow(Runnable changed) {
+            this.changed = changed;
+        }
+
+        @Override
+        public void leave() {
+            changed = null;
+        }
+
+        @Override
+        public LampWatch.State now() {
+            return state;
+        }
+
+        void tell(LampWatch.State now) {
+            state = now;
+            changed.run();
+        }
+    }
+
+    @Test
+    public void withTheHeadlampsOnlyWhenTheUserChoosesIt() {
+        Settings settings = new Settings(new MemoryStore());
+        FakeLamps lamps = new FakeLamps();
+        ThemeControl theme = new ThemeControl(settings, lamps);
+        assertEquals("nothing is watched", null, lamps.changed);
+        settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.LAMPS);
+        assertTrue("not known on this player: dark", theme.palette().night);
+        assertFalse(theme.lampsKnown());
+        lamps.tell(LampWatch.State.OFF);
+        assertFalse(theme.palette().night);
+        lamps.tell(LampWatch.State.ON);
+        assertTrue(theme.palette().night);
+        settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.DAY);
+        assertEquals(null, lamps.changed);
+        assertFalse(theme.palette().night);
+    }
+
+    @Test
+    public void aLampSignalMustProveItself() {
+        LampWatch w = new LampWatch("");
+        assertEquals(LampWatch.STEADY_MS, w.see("0", 0));
+        assertEquals(0, w.see("0", 5000));
+        for (int i = 6; i < 1000; i++) w.see("0", i * 1000L);
+        assertEquals("a value that never changes says nothing", LampWatch.State.UNKNOWN, w.now());
+        lasts(w, "1", 1_000_000);
+        assertEquals(LampWatch.State.UNKNOWN, w.now());
+        lasts(w, "0", 1_010_000);
+        assertEquals(LampWatch.State.OFF, w.now());
+        assertEquals("2 off", w.toString());
+        lasts(w, "1", 1_020_000);
+        assertEquals(LampWatch.State.ON, w.now());
+        lasts(w, "7", 1_030_000);
+        assertEquals("not understood", LampWatch.State.UNKNOWN, w.now());
+    }
+
+    @Test
+    public void aFlashOfTheLampsChangesNothing() {
+        LampWatch w = new LampWatch("2 off");
+        lasts(w, "0", -10_000);
+        for (long t = 0; t < 60_000; t += 3000) {
+            assertTrue(w.see("1", t) > 0);
+            assertEquals(LampWatch.State.OFF, w.now());
+            w.see("0", t + 1500);
+        }
+        assertEquals("2 off", w.toString());
+    }
+
+    @Test
+    public void afterTheStartItIsDarkUntilTheValueIsSure() {
+        LampWatch night = new LampWatch("2 off");
+        assertTrue(night.see("1", 0) > 0);
+        assertEquals("no bright screen at night", LampWatch.State.ON, night.now());
+        LampWatch day = new LampWatch("2 on");
+        day.see("0", 0);
+        assertEquals(LampWatch.State.ON, day.now());
+        day.see("0", 5000);
+        assertEquals(LampWatch.State.OFF, day.now());
+        LampWatch same = new LampWatch("2 off");
+        assertEquals(LampWatch.STEADY_MS, same.see("0", 0));
+        assertEquals("the player may still write the value of the last drive", LampWatch.State.ON, same.now());
+        assertTrue(same.see("1", 3000) > 0);
+        assertEquals(0, same.see("1", 8000));
+        assertEquals("never light in between", LampWatch.State.ON, same.now());
+        LampWatch light = new LampWatch("2 off");
+        lasts(light, "0", 0);
+        assertEquals(LampWatch.State.OFF, light.now());
+        assertEquals("the start is no change", "2 off", light.toString());
+        LampWatch once = new LampWatch("1 off");
+        lasts(once, "0", 0);
+        assertEquals("1 off", once.toString());
+        assertEquals("0 unknown", new LampWatch("9 maybe").toString());
+    }
+
+    private static void lasts(LampWatch w, String value, long from) {
+        w.see(value, from);
+        w.see(value, from + LampWatch.STEADY_MS);
+    }
+
+    /** Version 0.2.0 could follow the sun. */
+    @Test
+    public void whatEarlierVersionsStored() {
+        MemoryStore store = new MemoryStore();
+        store.put("core.theme", "auto");
+        assertTrue(new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
+        store.put("core.theme", "night");
+        assertTrue(new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
+        store.put("core.theme", "day");
+        assertFalse("chosen by hand", new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
     }
 }

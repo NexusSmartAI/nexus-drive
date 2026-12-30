@@ -21,6 +21,11 @@ final class AboutSection extends HomeSection {
     }
 
     @Override
+    public boolean everyday() {
+        return false;
+    }
+
+    @Override
     public List<Row> rows(RowHost host) {
         Activity a = host.activity();
         return Arrays.asList(

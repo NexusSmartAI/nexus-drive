@@ -9,7 +9,10 @@ import java.util.regex.Pattern;
 
 /** Where the chosen adapter is. Checked when it is made: a Wi-Fi address outside a private network cannot exist. */
 final class AdapterAddress {
-    enum Kind { NONE, BLUETOOTH, WIFI }
+    enum Kind {
+        /** Look among the paired devices for one with a usual name. */
+        AUTO, NONE, BLUETOOTH, WIFI
+    }
 
     private static final Pattern MAC = Pattern.compile("[0-9A-F]{2}(:[0-9A-F]{2}){5}");
     // No leading zeros: some programs read them as octal numbers.

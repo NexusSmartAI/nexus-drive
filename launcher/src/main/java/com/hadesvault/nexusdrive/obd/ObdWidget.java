@@ -32,6 +32,8 @@ final class ObdWidget implements Widget {
     private Palette palette;
     private FrameLayout root;
     private ValuesView values;
+    /** The values without an adapter, or null. */
+    private TripView trip;
     private Cancel watching = Cancel.NONE;
     /** The phase that the view shows now, or null. */
     private Phase drawn;
@@ -60,6 +62,7 @@ final class ObdWidget implements Widget {
         visible = false;
         watching.cancel();
         watching = Cancel.NONE;
+        if (trip != null) trip.end();
     }
 
     @Override
@@ -71,6 +74,7 @@ final class ObdWidget implements Widget {
     public void destroy() {
         if (root != null) root.removeAllViews();
         values = null;
+        trip = null;
         host = null;
     }
 
@@ -84,7 +88,7 @@ final class ObdWidget implements Widget {
     @Override
     public WidgetState state() {
         Phase p = drawn == null ? Phase.OFF : drawn;
-        if (p == Phase.CONNECTED) return WidgetState.ok();
+        if (p == Phase.CONNECTED || trip != null) return WidgetState.of(WidgetState.Status.OK, p.code());
         return WidgetState.of(p.needsUser() ? WidgetState.Status.NEEDS_SETUP : WidgetState.Status.WAITING, p.code());
     }
 
@@ -92,8 +96,13 @@ final class ObdWidget implements Widget {
         if (!visible) return;
         LinkBoard board = ObdLink.get(host.core()).board();
         Phase phase = board.phase();
-        if (phase != drawn) {
-            build(phase);
+        // Nobody has asked for an adapter, so nothing here asks for one.
+        boolean quiet = !ObdKeys.named(host.core().settings()) && phase != Phase.CONNECTED
+                && phase != Phase.WAITING_CAR;
+        if (quiet && trip != null && drawn != null) {
+            drawn = phase;
+        } else if (phase != drawn) {
+            build(phase, quiet);
             drawn = phase;
         }
         if (phase == Phase.CONNECTED) {
@@ -102,11 +111,18 @@ final class ObdWidget implements Widget {
         }
     }
 
-    private void build(Phase phase) {
+    private void build(Phase phase, boolean quiet) {
         Context c = host.context();
+        if (trip != null) trip.end();
+        trip = null;
         root.removeAllViews();
         View content;
-        if (phase == Phase.CONNECTED) {
+        if (quiet) {
+            trip = new TripView(c, host, palette);
+            trip.setOnClickListener(v -> open());
+            trip.begin();
+            content = trip;
+        } else if (phase == Phase.CONNECTED) {
             values = new ValuesView(c, palette);
             content = values;
             content.setOnClickListener(v -> open());
