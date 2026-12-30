@@ -344,7 +344,7 @@ called on first use and not inside `register()`.
 - Missing tiles are asked for after the frame, and their bitmaps are made on the lane: `onDraw` allocates nothing.
 
 ### info
-`InfoModule`, `SpeedWidget`, `GpsSource implements PositionSource`, `WeatherWidget`, `CameraWidget`, `MediaWidget`, `RadarWidget`, `PhoneWidget`, sections `radar`, `camera`, `phone`, `weather`, `media`.
+`InfoModule`, `SpeedWidget`, `GpsSource implements PositionSource`, `WeatherWidget`, `CameraWidget`, `MediaWidget`, `RadarWidget`, `RadarKeeper`, `PhoneWidget`, sections `radar`, `camera`, `phone`, `weather`, `media`.
 - Speed filter, weather parsing and media state are plain classes with tests. JSON: `org.json` is only a stub in unit tests, so parse in
   one thin class, or with `android.util.JsonReader` behind an own type, and test the rest.
 - `MediaAccessService` never reads notifications. Sessions: `MediaSessionManager.getActiveSessions(new ComponentName(context, MediaAccessService.class))`.
@@ -370,6 +370,9 @@ called on first use and not inside `register()`.
   - Start without a tap: Android's message (`StartReceiver`, off in the manifest; `RadarProcess` switches it on at run time while "Start with the car" is on, which Radar sets itself beside a maker's 360 app) or the card, whichever comes first. `StartOnce` in `:radar` allows one
     for each start of the player, or sleep of a minute, and is also used up by every other start, so a stopped Radar stays stopped. A Radar whose process was ended while it ran comes back: Android starts its service again,
     and the card asks too after "ended".
+  - `RadarKeeper` brings Radar back while another app is in front, when the card is hidden and has let go of Radar. It belongs to the process of home, not to a screen: 2 s after each start of that process it asks once (`StartReceiver.ask`).
+    A connection to `RadarService` without `BIND_AUTO_CREATE` tells it when the process of Radar ends; then `RadarService.again()` follows after 3, 6, 12, 30 and 60 s, until Radar runs, and no more after that. Ten minutes without an end begin the pauses anew.
+    A proper stop comes as `onBindingDied`, and nothing is started. Nothing is asked again and again. Whether Radar may go on is decided in `:radar` alone.
   - One rule for "a player with a 360 app of its maker": `View360.present` asks `MakerApp` of Radar. The welcome page asks for what `RadarNeeds.atFirst` names; it never reads the settings of Radar, which belong to `:radar`.
   - `RadarHost.reversing()` gives Radar the answer of `core.Reversing`. With "no" for 5 s Radar goes on beside an app that holds a camera; see `CameraPlan` in NexusRadar.
   - `OwnCamera`: `DirectView` names the camera that it is about to open, `RadarView` passes it on with `RadarPanel.ownCamera()`. Without that Radar would take home for another app and close its cameras.

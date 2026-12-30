@@ -94,7 +94,8 @@ The card is always on the home screen, as the first page of the big place. Set R
 2. Set up a camera and start Radar. Go home: the card shows the car from above; the sides with a running camera are lit. Tap it: the live page opens. Change to the map: Radar must go on with its sounds. Change back: its picture comes again. Open **All apps** and close it: the picture comes back.
 3. The pages are dark, or light when you have chosen that in the settings of the home screen.
 4. Stop Radar, in its page and once in its notification: the picture must go away, and Radar must stay stopped until you tap **Start Radar**, also after you have opened and closed many
-   other apps. An old picture must never stay. Switch on "Start with the car" and restart the player: Radar starts once by itself. With it off, it must never start by itself.
+   other apps. An old picture must never stay.
+   With "Start with the car" on, start the player and open a map or the phone app at once, before the card shows Radar. The notification of Radar must come within about 20 seconds, without going home. Switch on "Start with the car" and restart the player: Radar starts once by itself. With it off, it must never start by itself.
    Do this also with the 360 window open. Radar may say "Paused, another app uses a camera" for some seconds, then its picture must come without a tap. If it stays paused, the player does not tell
    apps about reversing, and a tap is needed after each start; please report that. Then restart in reverse gear, foot on the brake: Radar must wait until you leave reverse.
 5. A camera serves only one app. Do not use the same camera for the direct preview of the Camera card. With two different ones both cards should show their picture at the same time.
