@@ -25,8 +25,8 @@ camera and the way into CarPlay or Android Auto stand on one screen, in large fi
 Despite its name it does not replace the operating system. It is one app. Your factory home screen stays on the player,
 and you can go back to it at any time.
 
-**This is early development.** The code has been tested only by unit tests. It has **not been tried in a car** or on a
-car player yet.
+**This is early development.** Earlier versions were tried in one car. **This version has not been tried in a car yet**; it
+has been tested only by unit tests and with recordings of the cameras of that car.
 
 ## Quick start
 
