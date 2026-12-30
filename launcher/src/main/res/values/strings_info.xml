@@ -134,7 +134,7 @@
     <string name="info_radar_no_picture">No live picture from Radar</string>
     <string name="info_radar_start">Start Radar</string>
     <string name="info_radar_set_up">Set up Radar</string>
-    <string name="info_radar_set_up_note">Not needed beside a 360 app that records: Radar uses its video by itself. Else choose cameras or a part of the screen, and tell Radar where they look. Only while parked.</string>
+    <string name="info_radar_set_up_note">Not needed beside a 360 app that records: Radar uses its video by itself. Else choose the recorder\'s video, cameras or a part of the screen, and tell Radar where they look. Only while parked.</string>
     <string name="info_radar_open">Open Radar</string>
     <string name="info_radar_open_note">Live picture, alerts, features, start with the car, small floating window.</string>
     <string name="info_radar_aid">Only an aid</string>

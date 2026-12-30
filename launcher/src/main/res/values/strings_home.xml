@@ -88,7 +88,7 @@
     <string name="home_first_run_reads">What it reads</string>
     <string name="home_first_run_reads_text">The newest video of your player\'s own recorder, only on this player and only while Radar runs. It starts with the car. It opens no camera, and it writes, copies and sends nothing of the video. The recorder must be on, with its stick in if it needs one.</string>
     <string name="home_first_run_cameras">What it looks at</string>
-    <string name="home_first_run_cameras_text">Only cameras or a part of the screen that you choose later in Radar, and only on this player. Nothing is saved or sent. Test your reversing camera then: if its picture is late or missing while Radar runs, do not use Radar with that camera.</string>
+    <string name="home_first_run_cameras_text">Only what you choose later in Radar: the recorder\'s video, cameras or a part of the screen. Only on this player. Nothing is saved or sent. Test your reversing camera then: if its picture is late or missing while Radar runs, do not use Radar with that camera.</string>
     <string name="home_choose_hint">Tap NexusDrive here</string>
     <string name="home_set_up">Finish the set-up</string>
     <string name="home_set_up_text">Something is still missing. One tap on the welcome page does the rest.</string>
