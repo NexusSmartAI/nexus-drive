@@ -31,7 +31,7 @@ and vehicles, and for the lines of the lane, on the player, and uses the speed f
 could report about its use to its maker; that is switched off, and its reporting part is taken out of the app.
 If the separate app NexusRadar is installed too, the built-in Radar does not start, because only one of them can use the cameras.
 
-While it runs, Radar also reads the turn signal, if the player tells it. To learn which value means left and which right, it compares it with the turns of the car by GPS. It keeps only the counts for each value, no place and no time.
+While it runs, Radar also reads whether the turn signal is on, if the player tells it. It does not know the side, and it keeps nothing about it.
 
 ### Installed apps
 The app also sees the list of installed apps, because it has to show them and has to find your app for CarPlay or Android Auto. The list stays on the player.

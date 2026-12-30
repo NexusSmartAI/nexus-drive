@@ -127,7 +127,7 @@ public final class RadarProcess {
 
         /**
          * So that Radar can start with the car although the 360 app holds a camera all the time, and never while reversing. Also
-         * what wantedView() of the live page goes by, before the turn signal.
+         * what wantedView() of the live page goes by.
          */
         @Override
         public com.hadesvault.radar.core.source.Reversing reversing() {

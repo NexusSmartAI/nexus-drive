@@ -33,6 +33,9 @@ public final class RadarKeeper {
 
         void unbind();
 
+        /** The separate app NexusRadar is not there. Else it is the one Radar, and our process is not even started. */
+        boolean ours();
+
         /** The start with the car, if the owner has allowed it and this start of the car has not used it up yet. */
         void ask();
 
@@ -71,7 +74,7 @@ public final class RadarKeeper {
     void begin() {
         actions.bind();
         waiting = timer.later(ASK_MS, () -> {
-            if (!runs) actions.ask();
+            if (!runs && actions.ours()) actions.ask();
         });
     }
 
@@ -92,7 +95,7 @@ public final class RadarKeeper {
         waiting.cancel();
         if (tries >= PAUSES_MS.length) return;
         waiting = timer.later(PAUSES_MS[tries++], () -> {
-            if (runs) return;
+            if (runs || !actions.ours()) return;
             if (actions.again()) next();
             else actions.ask(); // Radar can still show its notification to tap.
         });
@@ -123,6 +126,11 @@ public final class RadarKeeper {
         @Override
         public void unbind() {
             app.unbindService(this);
+        }
+
+        @Override
+        public boolean ours() {
+            return RadarProcess.otherRadar(app) == null;
         }
 
         @Override
