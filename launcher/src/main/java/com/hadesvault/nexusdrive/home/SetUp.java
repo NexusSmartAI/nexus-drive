@@ -17,6 +17,7 @@ import com.hadesvault.nexusdrive.info.RadarSetUp;
 import com.hadesvault.radar.RadarNeeds;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** The Android side of the one-tap set-up; the order of its steps is in SetUpChain. Main thread only. */
@@ -37,6 +38,8 @@ final class SetUp {
         for (String p : wanted(Build.VERSION.SDK_INT, RadarNeeds.atFirst(c))) {
             if (c.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) out.add(p);
         }
+        // The choice of single videos, from Android 14 on, is of no use beside the permission for all.
+        if (!out.contains(RadarNeeds.FILES)) out.removeAll(Arrays.asList(RadarNeeds.fileQuestion()));
         return out;
     }
 

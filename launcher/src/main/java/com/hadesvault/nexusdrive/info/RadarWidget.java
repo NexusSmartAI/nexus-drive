@@ -4,13 +4,11 @@
  */
 package com.hadesvault.nexusdrive.info;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -21,6 +19,7 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.radar.RadarNeeds;
 import com.hadesvault.radar.client.RadarContract;
 import com.hadesvault.radar.ui.RadarPages;
 
@@ -72,13 +71,12 @@ final class RadarWidget extends Panel {
 
     /** Radar reads the recorded video of the 360 app; a new permission is a reason to ask it at once. */
     private boolean mayReadFiles() {
-        return core().app().checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
-                == PackageManager.PERMISSION_GRANTED;
+        return !RadarNeeds.files(core().app());
     }
 
-    /** The one rule of Radar for "reads the video of a 360 app". From Android 13 on there is no such permission. */
+    /** The one rule of Radar for "reads the video of a 360 app". */
     private boolean filesMissing() {
-        return Build.VERSION.SDK_INT < 33 && !mayReadFiles() && View360.present(host.context());
+        return !mayReadFiles() && View360.present(host.context());
     }
 
     /** Binds the panel and lends it the surface. */
@@ -200,7 +198,7 @@ final class RadarWidget extends Panel {
                 open(true);
                 break;
             case FILES:
-                host.requestPermissions(Manifest.permission.READ_EXTERNAL_STORAGE);
+                host.requestPermissions(RadarNeeds.fileQuestion());
                 break;
             case OTHER_APP:
                 host.start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

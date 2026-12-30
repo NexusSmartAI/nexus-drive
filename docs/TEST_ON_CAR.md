@@ -79,7 +79,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
    - Open and close other apps: the camera window must not come again and again.
    - **Then shift to reverse with your foot on the brake, several times, also directly after the start.** The picture of the player must come at once
      and stay free. If not, switch off "Open the window by itself".
-3. With the 360 app of the maker "How to show it" must not be offered at all, and the card must never open a camera. Only on other players: under "How to show it" choose "Show a camera directly", then a camera. If none is listed, this way does not work here.
+3. With the 360 app of the maker "How to show it" must not be offered at all, and the card must never open a camera. Only on other players: under "How to show it" choose "Show a camera directly", read the warning and answer it, then choose a camera. Before the answer nothing may ask for the camera permission and no camera may open. If none is listed, this way does not work here.
    **Then shift to reverse with your foot on the brake, several times.** The factory reversing picture must come at once, every time.
    The card must say that the preview is off, and show the picture again some seconds after you have left reverse. If it says nothing, the player does not tell apps about reversing; please report that.
    If the factory picture does not come at once, go back to "Open the camera app full screen".

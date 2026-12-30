@@ -65,7 +65,7 @@ Rules:
 - All permissions, activities and the service are already in the manifest. No receiver is declared there: register receivers in
   code while visible, with `RECEIVER_NOT_EXPORTED` from API 33 on (system broadcasts still arrive).
 - `REQUEST_DELETE_PACKAGES` is for `Intent.ACTION_DELETE` in the drawer. `BLUETOOTH_CONNECT` is a runtime permission from API 31.
-  There is no permission for Bluetooth scanning, or Wi-Fi details, and none is needed. `READ_EXTERNAL_STORAGE` (up to API 32) is only for Radar, which reads the video of a 360 app; the launcher itself opens no such file.
+  There is no permission for Bluetooth scanning, or Wi-Fi details, and none is needed. `READ_EXTERNAL_STORAGE` (up to API 32), `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED` (newer) are only for Radar, which reads the video of a 360 app; the launcher itself opens no such file.
 
 ## 3. Start, threads, safe mode
 
@@ -381,6 +381,7 @@ called on first use and not inside `register()`.
   or `UNKNOWN`. Any value that is not a known idle one means `YES`. `CameraPreview` asks right before it opens a camera and each 300 ms while it is open, and closes it with the code
   `reversing`; that is no fault and does not lengthen the pauses. The camera window does not open by itself then either.
 - With a maker's 360 app (`View360.present`: our known package, or the properties `sys.vendor.xy360.*`) `CameraRules.mode` gives only the shortcut, and `CameraPreview` refuses to open as the last lock.
+- `CameraPreview` asks `CameraGuard.forbidden` of Radar before each opening, so one rule counts for both. On an unknown player it refuses until the owner has read the warning in Settings, Camera, "Show a camera directly", or on the page of Radar. It is one answer for the home screen and for Radar (`CameraConsent`, a file that both processes read).
 - `core.View360` holds what we know about the 360 app: package, main screen, size of its window in real pixels. Ways to embed it: [360-WINDOW.md](360-WINDOW.md).
 - Direct camera preview: close in `hide()`, in `onDisconnected` and `onError`. `CameraTrouble` and `CameraRules.retryPause` allow tries with growing pauses up to
   15 min, only on a camera that Android calls free. Hiding home does not shorten a pause; a sleep of the player, a good run or a tap does. When a

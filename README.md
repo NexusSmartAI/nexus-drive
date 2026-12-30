@@ -37,7 +37,7 @@ Only while parked.
 2. Open it with the file manager of the player, and allow that app to install others if Android asks.
 3. Play Protect may ask or warn, because the app does not come from the Play Store and Google does not know it. We cannot
    switch that off. Go on only if the file is from the page above and you trust it, or build the app yourself.
-4. Open **NexusDrive**. Read the welcome page and tap **Agree and set up**. That is the only tap in the app. Android then asks its own questions: position, and files if your player has a 360 app.
+4. Open **NexusDrive**. Read the welcome page and tap **Agree and set up**. That is the only tap in the app. Android then asks its own questions: position, and files (videos on Android 13 and newer) if your player has a 360 app.
 5. Android's choice of the home app opens by itself: tap **NexusDrive** there. Keep the factory home app installed. That is all; with a 360 app of the player Radar starts by itself too.
 6. For weather and map share the internet of your phone, by Wi-Fi hotspot or Bluetooth.
 
