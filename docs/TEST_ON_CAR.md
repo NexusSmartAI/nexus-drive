@@ -1,6 +1,6 @@
 # Test in the car
 
-These steps are for anybody who wants to try NexusDrive in a car. Version 0.5.1 has not been tried in a car yet, so please report what you find.
+These steps are for anybody who wants to try NexusDrive in a car. Version 0.6.0 has not been tried in a car yet, so please report what you find.
 
 Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails; step 9 saves a file that helps to find the cause.
 
