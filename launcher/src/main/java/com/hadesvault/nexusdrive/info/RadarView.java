@@ -54,8 +54,9 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
         addView(picture, full());
         // The panel service of this app, not the one of the separate app NexusRadar.
         panel = new RadarPanel(c, picture, this, c.getPackageName());
-        // All themes are dark.
+        // All themes are dark. This view is made again when the theme changes, so the panel hears its name each time.
         panel.night(true);
+        panel.theme(palette.theme.name());
         setOnClickListener(v -> onTap.accept(shown));
         show(RadarSign.CONNECTING);
     }

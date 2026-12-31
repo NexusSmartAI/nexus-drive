@@ -95,10 +95,10 @@ public class BuiltInRadarTest {
         assertEquals("", RadarProcess.first(text, -1));
     }
 
-    /** The card needs onSetUp() and startNow(). */
+    /** The card needs onSetUp() and startNow(), and tells its theme. */
     @Test
     public void thePanelIsNewEnough() {
-        assertTrue(RadarContract.VERSION >= 5);
+        assertTrue(RadarContract.VERSION >= 6);
     }
 
     @Test
