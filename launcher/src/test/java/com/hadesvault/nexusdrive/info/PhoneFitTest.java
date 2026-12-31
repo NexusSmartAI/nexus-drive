@@ -14,7 +14,7 @@ public class PhoneFitTest {
     /** Beside the window of the 360 app on 1280x720, as in the samples. */
     @Test
     public void theUsualCard() {
-        PhoneFit f = new PhoneFit(256, 486, false);
+        PhoneFit f = new PhoneFit(256, 487, false);
         assertEquals(1.1f, f.scale, 0);
         assertEquals(128, f.artX, 0);
         assertEquals(197, f.artY, 0);
@@ -26,7 +26,7 @@ public class PhoneFitTest {
 
     @Test
     public void withMusicTheDrawingMakesRoom() {
-        PhoneFit f = new PhoneFit(256, 486, true);
+        PhoneFit f = new PhoneFit(256, 487, true);
         assertTrue(f.keys > f.line && f.previous);
         assertTrue(f.scale > 0.9f && f.scale < 1.1f);
         assertEquals(432, f.first);

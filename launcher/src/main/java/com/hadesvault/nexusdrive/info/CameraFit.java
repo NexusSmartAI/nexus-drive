@@ -6,7 +6,7 @@ package com.hadesvault.nexusdrive.info;
 
 /** Where everything goes in the card of the 360 app, in dp: the ring, a hairline and the words. Free of Android types. */
 final class CameraFit {
-    private static final int FOOT = 96;
+    private static final int FOOT = 97;
     private static final int LOW_FOOT = 72;
     private static final int HIGH_CARD = 380;
     /** Below this the ring would be a blot. */
@@ -20,10 +20,10 @@ final class CameraFit {
     final int line;
     /** The large word stands on this. */
     final int word;
-    /** First line of the small words below it. */
+    /** The small words below it stand on this. */
     final int note;
 
-    /** @param note there is something to say below the word, in one or two lines */
+    /** @param note there is something to say below the word */
     CameraFit(int width, int height, boolean note) {
         boolean high = height >= HIGH_CARD;
         int foot = high ? FOOT : LOW_FOOT;
@@ -37,7 +37,7 @@ final class CameraFit {
             line = room;
             artY = room / 2f + 2;
             radius = Math.min(0.45f * width, room / 2f - (high ? 20 : 10));
-            word = room + (high ? note ? 34 : 59 : note ? 30 : 46);
+            word = room + (high ? note ? 44 : 59 : note ? 32 : 46);
         }
         this.note = word + (high ? 26 : 23);
     }

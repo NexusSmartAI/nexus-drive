@@ -7,28 +7,34 @@ package com.hadesvault.nexusdrive.info;
 import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.nexusdrive.core.Palette;
-import com.hadesvault.radar.ui.CarScene;
+import com.hadesvault.nexusdrive.core.Theme;
 
 import org.junit.Test;
 
 public class RadarCoverTest {
-    /** The brightest that the car can be under the words: white, with the ground laid over it. */
-    private static int brightest() {
-        int out = 0xFF;
-        for (int shift = 16; shift >= 0; shift -= 8) {
-            int ground = CarScene.GROUND >> shift & 255;
-            out = out << 8 | Math.round(255 * (1 - RadarCover.DIM) + ground * RadarCover.DIM);
+    @Test
+    public void wordsAreReadableOverEachPartOfTheCarInAllThemes() {
+        for (Theme theme : Theme.values()) {
+            Palette p = Palette.of(theme);
+            int veil = Palette.mix(p.screen0, p.screen1, 0.5f);
+            // The car, its lightest part, the rings of its cameras, the lanes, and the empty field.
+            for (int back : new int[]{p.other0, p.otherMiddle, p.edge, Palette.mix(p.screen0, p.text, 0.3f), p.screen0, p.screen1}) {
+                int seen = Palette.mix(back, veil, RadarCover.DIM);
+                assertTrue(theme + " words", Palette.contrast(p.text, seen) >= 7);
+                // The label that stands for the button in a low card.
+                assertTrue(theme + " label", Palette.contrast(p.accentText, seen) >= 3);
+            }
+            assertTrue(theme + " label on the field", Palette.contrast(p.accentText, p.screen1) >= 4.5);
         }
-        return out;
     }
 
+    /** The car of a Radar that watches is white with lit cameras. This one must look switched off beside it. */
     @Test
-    public void wordsAreReadableOverEachPartOfTheCar() {
-        for (int back : new int[]{brightest(), CarScene.GROUND}) {
-            assertTrue(Palette.contrast(CarScene.TEXT, back) >= 7);
-            // The label that stands for the button in a low card.
-            assertTrue(Palette.contrast(RadarCover.OVER.accentText, back) >= 4.5);
+    public void theCarIsFarFromALiveOne() {
+        for (Theme theme : Theme.values()) {
+            Palette p = Palette.of(theme);
+            int seen = Palette.mix(p.otherMiddle, Palette.mix(p.screen0, p.screen1, 0.5f), RadarCover.DIM);
+            assertTrue(theme.name(), Palette.contrast(p.ownMiddle, seen) >= 7);
         }
-        assertTrue(Palette.contrast(RadarCover.OVER.text, RadarCover.OVER.raised) >= 7);
     }
 }

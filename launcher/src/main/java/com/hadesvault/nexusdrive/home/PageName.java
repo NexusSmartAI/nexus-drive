@@ -27,14 +27,19 @@ final class PageName extends LinearLayout {
 
     private final Palette palette;
     private final int icon;
+    private final boolean first;
+    private final boolean last;
     private final ImageView sign;
     private final TextView word;
     private boolean chosen;
     /** Radar is not watching: its sign is crossed out, and the voice says so. */
     private boolean off;
 
-    PageName(Context c, Palette p, int iconRes, int titleRes, Runnable onTap) {
+    /** @param first at the left end of the field; between two names there is no room */
+    PageName(Context c, Palette p, int iconRes, int titleRes, boolean first, boolean last, Runnable onTap) {
         super(c);
+        this.first = first;
+        this.last = last;
         palette = p;
         icon = iconRes;
         setGravity(Gravity.CENTER);
@@ -71,7 +76,8 @@ final class PageName extends LinearLayout {
         sign.setImageTintList(ColorStateList.valueOf(chosen && !off ? palette.accentText : palette.textDim));
         int inset = Ui.dp(c, INSET);
         setBackground(new InsetDrawable(chosen ? Ui.key(c, palette, palette.key0, palette.key1, KEY_RADIUS)
-                : Ui.touchArea(c, 0, palette.text, KEY_RADIUS), inset));
+                // Half of it below: a key keeps the rest for its shadow.
+                : Ui.touchArea(c, 0, palette.text, KEY_RADIUS), first ? inset : 0, inset, last ? inset : 0, inset / 2));
         // An inset drawable brings its own padding.
         setPadding(0, 0, Ui.dp(c, 14), 0);
         setSelected(chosen);

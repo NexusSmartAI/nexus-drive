@@ -14,7 +14,7 @@ final class PhoneFit {
     static final int KEY = 64;
     private static final int KEYS = 76;
     /** From the hairline to the lower edge, in a high card and in a low one. */
-    private static final int FOOT = 96;
+    private static final int FOOT = 97;
     private static final int LOW_FOOT = 72;
     private static final int HIGH_CARD = 380;
     /** Below this the drawing would be a blot: only the words are left, in the middle. */

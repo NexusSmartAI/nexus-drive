@@ -42,8 +42,6 @@ final class CameraCard extends ArtTile {
         this.moves = moves;
         word = words(p.text, 30, true);
         note = words(p.textDim, Ui.TEXT_MIN, false);
-        note.setSingleLine(false);
-        note.setMaxLines(2);
         move = Ui.iconButton(c, p, R.drawable.info_move, c.getString(R.string.info_camera_place),
                 () -> Toast.makeText(c, R.string.info_camera_place_how, Toast.LENGTH_LONG).show());
         move.setImageTintList(ColorStateList.valueOf(p.textDim));

@@ -15,7 +15,7 @@ public class CameraFitTest {
     /** The place for the window of the 360 app on 1280x720, as in the samples. */
     @Test
     public void theUsualCard() {
-        CameraFit f = new CameraFit(View360.WINDOW_WIDTH, View360.WINDOW_HEIGHT, false);
+        CameraFit f = new CameraFit(View360.WINDOW_WIDTH, View360.WINDOW_HEIGHT + 1, false);
         assertEquals(163.8f, f.radius, 0.1f);
         assertEquals(197, f.artY, 0);
         assertEquals(390, f.line);

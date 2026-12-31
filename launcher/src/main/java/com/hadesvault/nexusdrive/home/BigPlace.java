@@ -216,7 +216,7 @@ final class BigPlace extends ViewGroup {
             int page = i;
             WidgetSpec spec = cards.get(i).spec;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1);
-            names.addView(new PageName(c, palette, spec.iconRes, spec.titleRes, () -> {
+            names.addView(new PageName(c, palette, spec.iconRes, spec.titleRes, i == 0, i == cards.size() - 1, () -> {
                 if (page != current) turn(page, page > current ? 1 : -1);
             }), lp);
         }

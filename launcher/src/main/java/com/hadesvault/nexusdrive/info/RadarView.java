@@ -32,6 +32,7 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
     /** A SET_UP_ value of RadarContract. */
     private int setUp = RadarContract.SET_UP_DONE;
     private final RadarPanel panel;
+    private final Palette palette;
     /** Seen only while the helper hides the picture. */
     private final View behind;
     private Cancel ownCamera = Cancel.NONE;
@@ -46,7 +47,8 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
         super(c);
         this.onState = onState;
         this.onTap = onTap;
-        behind = new RadarCover(c, c.getString(R.string.info_radar_no_picture), null, null);
+        this.palette = palette;
+        behind = new RadarCover(c, palette, false, c.getString(R.string.info_radar_no_picture), null, null);
         addView(behind, full());
         SurfaceView picture = new SurfaceView(c);
         addView(picture, full());
@@ -105,7 +107,7 @@ final class RadarView extends FrameLayout implements RadarPanel.Listener {
         setContentDescription(free ? getContext().getString(R.string.info_radar_open) : null);
         if (free) return;
         Context c = getContext();
-        cover = new RadarCover(c, c.getString(sign.text), sign.button == 0 ? null : c.getString(sign.button),
+        cover = new RadarCover(c, palette, true, c.getString(sign.text), sign.button == 0 ? null : c.getString(sign.button),
                 () -> onTap.accept(sign));
         addView(cover, full());
     }
