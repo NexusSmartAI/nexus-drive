@@ -51,6 +51,7 @@ final class RadarSection implements SettingsSection {
 
     private static void open(RowHost host, boolean setUp) {
         RadarMemory.ONE.opensPages();
-        Launch.start(host.activity(), RadarPages.intent(host.activity(), host.core().theme().palette().night, setUp));
+        Launch.start(host.activity(), RadarPages.intent(host.activity(),
+                host.core().theme().palette().theme.name(), setUp));
     }
 }

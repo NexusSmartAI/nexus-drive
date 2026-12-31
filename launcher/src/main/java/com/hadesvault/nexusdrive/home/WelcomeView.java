@@ -108,7 +108,7 @@ final class WelcomeView extends LinearLayout {
         int pad = Ui.dp(activity, 16);
         l.setPadding(pad, pad * 3 / 4, pad, pad);
         l.setBackground(Ui.area(activity, palette.surface));
-        l.addView(text(title, palette.accent, CARD));
+        l.addView(text(title, palette.accentText, CARD));
         return l;
     }
 

@@ -199,7 +199,7 @@ final class MediaWidget extends Panel {
             play = Ui.iconButton(c, palette, R.drawable.info_play, c.getString(R.string.info_media_play), () -> {
                 if (link != null) link.toggle();
             });
-            play.setImageTintList(ColorStateList.valueOf(palette.accent));
+            play.setImageTintList(ColorStateList.valueOf(palette.accentText));
             buttons.addView(play, each);
             buttons.addView(Ui.iconButton(c, palette, R.drawable.info_next,
                     c.getString(R.string.info_media_next), () -> {

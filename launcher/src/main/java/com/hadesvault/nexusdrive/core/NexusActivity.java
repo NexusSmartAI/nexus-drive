@@ -9,21 +9,24 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
 import com.hadesvault.nexusdrive.R;
 
-/** Base of all activities: dark or light theme, colours, and room for the system bars. */
+/** Base of all activities: colours, the picture behind everything, and room for the system bars. */
 public abstract class NexusActivity extends Activity {
     private Core core;
     private Palette palette;
+    private StillView still;
     private Cancel themeListener = Cancel.NONE;
 
     @Override
     protected void onCreate(Bundle saved) {
         core = Core.get(this);
         palette = core.theme().palette();
-        setTheme(palette.night ? R.style.NexusDrive_Night : R.style.NexusDrive_Day);
+        setTheme(R.style.NexusDrive_Screen);
         super.onCreate(saved);
     }
 
@@ -55,8 +58,8 @@ public abstract class NexusActivity extends Activity {
     }
 
     /**
-     * Use this instead of setContentView(): it keeps clear of bars and cut-outs. The background belongs to the window, so
-     * that it is painted only once.
+     * Use this instead of setContentView(): it keeps clear of bars and cut-outs. Behind the view, also below the bars, lies
+     * the ground of the theme, see StillView. So the view itself has no background.
      */
     protected final void setContent(View view) {
         background(palette);
@@ -64,12 +67,28 @@ public abstract class NexusActivity extends Activity {
             pad(v, insets);
             return insets;
         });
-        setContentView(view);
+        still = new StillView(this, core.exec(), palette);
+        FrameLayout all = new FrameLayout(this);
+        all.addView(still, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        all.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(all);
         view.requestApplyInsets();
+    }
+
+    /** The picture behind the content. Its 0,0 is the corner of the window, not of the content. After setContent(). */
+    protected final StillView still() {
+        return still;
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (still != null) still.trim(level);
     }
 
     protected final void background(Palette p) {
         getWindow().setBackgroundDrawable(new ColorDrawable(p.background));
+        if (still != null) still.palette(p);
     }
 
     private void checkTheme() {

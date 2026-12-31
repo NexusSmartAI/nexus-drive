@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.nexusdrive.core.Fix;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Theme;
 
 import org.junit.Test;
 
@@ -41,13 +42,18 @@ public class MapMathTest {
 
     @Test
     public void tileKeys() {
-        long k = TileKey.of(19, 378000, 251000, true);
+        long k = TileKey.of(19, 378000, 251000, Theme.TEAL);
         assertEquals(19, TileKey.zoom(k));
         assertEquals(378000, TileKey.x(k));
         assertEquals(251000, TileKey.y(k));
-        assertTrue(TileKey.night(k));
-        assertFalse(TileKey.night(TileKey.of(22, (1 << 22) - 1, (1 << 22) - 1, false)));
-        assertEquals(TileKey.of(17, 94500, 62750, true), TileKey.parent(k, 2));
+        assertEquals(Theme.TEAL, TileKey.theme(k));
+        for (Theme theme : Theme.values()) {
+            long far = TileKey.of(22, (1 << 22) - 1, (1 << 22) - 1, theme);
+            assertEquals(theme, TileKey.theme(far));
+            assertEquals(22, TileKey.zoom(far));
+            assertFalse(TileKey.isOnline(far));
+        }
+        assertEquals(TileKey.of(17, 94500, 62750, Theme.TEAL), TileKey.parent(k, 2));
     }
 
     private static Fix fix(double lat, double lon, float speed, float bearing, long ms) {
@@ -158,7 +164,7 @@ public class MapMathTest {
         c.look(Mercator.x(LON), Mercator.y(LAT), 15.4);
         for (int turn = 0; turn < 360; turn += 15) {
             c.bearing = turn;
-            p.compute(c, 800, 480, 400, 316, 256, 60, 5, false);
+            p.compute(c, 800, 480, 400, 316, 256, 60, 5, Theme.GRAPHITE);
             assertEquals(15, p.zoom);
             assertTrue(p.count > 0 && p.count <= 30);
             for (int sx = 0; sx <= 800; sx += 100) {
@@ -179,7 +185,7 @@ public class MapMathTest {
             for (double lat : new double[]{5.95, 7.9, 9.85}) {
                 for (double zoom = 18; zoom >= minZoom - 1; zoom -= 0.5) {
                     c.look(Mercator.x(lon), Mercator.y(lat), zoom);
-                    p.compute(c, 540, 487, 270, 321, 256, 60, minZoom, true);
+                    p.compute(c, 540, 487, 270, 321, 256, 60, minZoom, Theme.GRAPHITE);
                     int blank = 0;
                     boolean middleBlank = false;
                     for (int i = 0; i < p.count; i++) {
@@ -204,7 +210,7 @@ public class MapMathTest {
         double world = c.world(256);
         double x = c.x + (dx * Math.cos(r) - dy * Math.sin(r)) / world;
         double y = c.y + (dx * Math.sin(r) + dy * Math.cos(r)) / world;
-        long key = TileKey.of(p.zoom, Mercator.tile(x, p.zoom), Mercator.tile(y, p.zoom), false);
+        long key = TileKey.of(p.zoom, Mercator.tile(x, p.zoom), Mercator.tile(y, p.zoom), Theme.GRAPHITE);
         for (int i = 0; i < p.count; i++) if (p.keys[i] == key) return true;
         return false;
     }
@@ -214,12 +220,12 @@ public class MapMathTest {
         TilePlan p = new TilePlan();
         MapCamera c = new MapCamera();
         c.look(0.7, 0.48, 14);
-        p.compute(c, 1920, 1080, 960, 540, 256, 12, 0, true);
+        p.compute(c, 1920, 1080, 960, 540, 256, 12, 0, Theme.GRAPHITE);
         assertTrue(p.zoom < 14);
         assertTrue(p.count > 0 && p.count <= 12);
-        p.compute(c, 1920, 1080, 960, 540, 256, 12, 14, true);
+        p.compute(c, 1920, 1080, 960, 540, 256, 12, 14, Theme.GRAPHITE);
         assertEquals(0, p.count);
-        p.compute(c, 0, 0, 0, 0, 256, 12, 0, true);
+        p.compute(c, 0, 0, 0, 0, 256, 12, 0, Theme.GRAPHITE);
         assertEquals(0, p.count);
     }
 
@@ -302,13 +308,27 @@ public class MapMathTest {
     }
 
     @Test
-    public void namesAreReadableByDayAndNight() {
-        for (MapColors c : new MapColors[]{MapColors.DAY, MapColors.NIGHT}) {
+    public void namesAreReadableInAllThemes() {
+        for (Theme theme : Theme.values()) {
+            MapColors c = MapColors.of(theme);
             assertTrue(Palette.contrast(c.label, c.halo) >= 7);
             assertTrue(Palette.contrast(c.label, c.land) >= 7);
             assertTrue(Palette.contrast(c.label, c.outside) >= 4.5);
+            assertTrue(Palette.contrast(c.waterLabel, c.sea) >= 4.5);
+            assertTrue(Palette.contrast(c.parkLabel, c.land) >= 4.5);
+            assertSame(c, MapColors.of(theme));
         }
-        assertSame(MapColors.NIGHT, MapColors.of(true));
+    }
+
+    /** Yellow, orange and red are the colours of warnings. */
+    @Test
+    public void noRoadLooksLikeAWarning() {
+        for (Theme theme : Theme.values()) {
+            for (Kind kind : new Kind[]{Kind.MOTORWAY, Kind.TRUNK, Kind.PRIMARY, Kind.SECONDARY, Kind.TERTIARY, Kind.MINOR}) {
+                int color = MapColors.of(theme).fill(kind);
+                assertTrue(theme + " " + kind, (color >> 16 & 0xFF) <= (color & 0xFF));
+            }
+        }
     }
 
     @Test

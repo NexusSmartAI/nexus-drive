@@ -50,7 +50,7 @@ public final class Core {
         this.settings = new Settings(new PrefsStore(app));
         this.safeMode = crashLog.takeSafeMode();
         this.exec = new Exec(new MainThread(work), e -> report("background", e));
-        this.theme = new ThemeControl(settings, new Headlamps(app, settings, exec));
+        this.theme = new ThemeControl(settings);
         this.internet = new Internet(app, exec, registry::localAdapter, this::report);
         Https.use(internet);
     }

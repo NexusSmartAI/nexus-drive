@@ -34,9 +34,7 @@ public final class HomeModule implements FeatureModule {
         int widgets = 0;
         for (List<WidgetSpec> here : WidgetChoice.of(s, core.registry().widgets()).values()) widgets += here.size();
         out.number("widgets", widgets);
-        out.flag("light_colours", !core.theme().palette().night);
-        out.code("look", s.get(CoreKeys.THEME).name().toLowerCase(java.util.Locale.ROOT));
-        out.flag("headlamps_known", core.theme().lampsKnown());
+        out.code("theme", s.get(CoreKeys.THEME).name().toLowerCase(java.util.Locale.ROOT));
         out.flag("view_360_app", View360.installed(core.app()));
         out.number("apps", AppRepo.get(core).apps().size());
         out.code("internet", core.internet().state().name().toLowerCase(java.util.Locale.ROOT));

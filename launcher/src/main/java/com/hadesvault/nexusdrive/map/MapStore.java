@@ -391,7 +391,7 @@ final class MapStore {
                 tile = laneFile == null ? null : draw(key, target);
             } catch (MapFormatException e) {
                 // A damaged tile: leave it empty and go on with the others.
-                tile = new Tile(null, MapColors.of(TileKey.night(key)).outside, Tile.NO_LABELS);
+                tile = new Tile(null, MapColors.of(TileKey.theme(key)).outside, Tile.NO_LABELS);
                 countFailure();
             } catch (IOException e) {
                 broken = "read_failed";
@@ -399,7 +399,7 @@ final class MapStore {
                 noMemory = e instanceof OutOfMemoryError;
                 core.report("map_tile", e);
                 if (laneFile != null) laneFile.trim();
-                tile = new Tile(null, MapColors.of(TileKey.night(key)).outside, Tile.NO_LABELS);
+                tile = new Tile(null, MapColors.of(TileKey.theme(key)).outside, Tile.NO_LABELS);
                 countFailure();
             }
             Tile result = tile;
@@ -445,7 +445,7 @@ final class MapStore {
     /** Runs on the lane. */
     private Tile draw(long key, Bitmap[] target) throws IOException {
         int zoom = TileKey.zoom(key);
-        MapColors colors = MapColors.of(TileKey.night(key));
+        MapColors colors = MapColors.of(TileKey.theme(key));
         Scene scene = laneScene;
         scene.begin(zoom, TileKey.x(key), TileKey.y(key), tilePixels);
         if (!laneFile.read(zoom, TileKey.x(key), TileKey.y(key), scene)) {

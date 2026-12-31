@@ -497,7 +497,7 @@ final class CameraWidget extends Panel {
             middle.setGravity(Gravity.CENTER);
             icon = new ImageView(c);
             icon.setImageResource(R.drawable.info_camera);
-            icon.setImageTintList(ColorStateList.valueOf(palette.accent));
+            icon.setImageTintList(ColorStateList.valueOf(palette.accentText));
             int size = Ui.dp(c, 56);
             LayoutParams lp = new LayoutParams(size, size);
             lp.rightMargin = gap;

@@ -41,8 +41,7 @@ final class Sheet {
     Sheet(Activity activity, Palette p, CharSequence title) {
         this.activity = activity;
         this.palette = p;
-        dialog = new Dialog(activity, p.night ? android.R.style.Theme_Material_Dialog
-                : android.R.style.Theme_Material_Light_Dialog);
+        dialog = new Dialog(activity, android.R.style.Theme_Material_Dialog);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         frame = column();
         frame.setBackground(Ui.area(activity, p.surface));
@@ -80,7 +79,7 @@ final class Sheet {
 
     /** Adds one of several values. The chosen one has a tick. dot: colour to show, or 0. */
     void option(CharSequence label, boolean chosen, int dot, Runnable onTap) {
-        LinearLayout row = line(chosen ? R.drawable.home_check : 0, palette.accent, label, () -> {
+        LinearLayout row = line(chosen ? R.drawable.home_check : 0, palette.accentText, label, () -> {
             close();
             onTap.run();
         });

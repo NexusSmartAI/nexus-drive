@@ -214,7 +214,7 @@ final class WeatherView extends View {
         if (lacking > 0) iconSize = Math.max(Math.min(iconSize, Ui.dp(c, 30)), iconSize - lacking);
         float skyRoom = inner - iconSize - pad;
         if (words > skyRoom) skyText.setTextScaleX(Math.max(0.8f, skyRoom / words));
-        nowIcon = icon(icon, old ? palette.textDim : palette.accent, pad, top + (head - iconSize) / 2, iconSize);
+        nowIcon = icon(icon, old ? palette.textDim : palette.accentText, pad, top + (head - iconSize) / 2, iconSize);
         textX = pad + iconSize + pad;
         temperatureY = top + (head - block) / 2 + figure * 0.74f;
         skyY = temperatureY + line;

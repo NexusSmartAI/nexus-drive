@@ -19,8 +19,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.hadesvault.nexusdrive.R;
-
 /** Small building blocks that give all screens the same look. */
 public final class Ui {
     /** Smallest text in the driving view, in sp. */
@@ -30,9 +28,8 @@ public final class Ui {
     public static final int GAP = 12;
     /** Corners of tiles and pictures, in dp. */
     public static final int RADIUS = 20;
-    /** Corners of keys and answers, in dp. */
-    public static final int KEY_RADIUS = 17;
-    private static final int TICK = 24;
+    /** Corners of keys and sunken fields, in dp. */
+    public static final int KEY_RADIUS = 14;
 
     private Ui() {
     }
@@ -75,7 +72,48 @@ public final class Ui {
         return d;
     }
 
-    /** A tile that answers to touch. */
+    /**
+     * A tile for a page that scrolls, so that it cannot be part of the picture behind the screen: its face and the light on
+     * its edge, without a soft shadow. Where nothing scrolls, use Material.tile() in a Still.
+     */
+    public static Drawable tile(Context c, Palette p) {
+        // Over a landscape the ground shines through a little, as in the baked tile.
+        float share = p.land == null ? 1 : 0.8f;
+        return face(c, Palette.part(p.tile0, share), Palette.part(p.tile1, share), RADIUS);
+    }
+
+    /** The same, when a tap on the whole tile does something. */
+    public static Drawable touchTile(Context c, Palette p) {
+        return ripple(c, tile(c, p), p.text, RADIUS);
+    }
+
+    /** A raised key that answers to touch. The colours are pairs of Palette, such as key0 and key1. */
+    public static Drawable key(Context c, Palette p, int top, int bottom, int radius) {
+        GradientDrawable under = area(c, 0x40000000, radius);
+        LayerDrawable all = new LayerDrawable(new Drawable[]{under, face(c, top, bottom, radius)});
+        // The shadow lies inside the bounds, so that no neighbour has to leave room for it.
+        all.setLayerInset(0, 0, dp(c, 2), 0, 0);
+        all.setLayerInset(1, 0, 0, 0, dp(c, 2));
+        return ripple(c, all, p.text, radius);
+    }
+
+    /** A sunken field, for example behind answers that stand side by side. */
+    public static Drawable well(Context c, Palette p, int radius) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Palette.mix(p.well0, 0xFF000000, 0.25f), p.well0, p.well1});
+        d.setCornerRadius(dp(c, radius));
+        d.setStroke(dp(c, 1), 0x12FFFFFF);
+        return d;
+    }
+
+    private static Drawable face(Context c, int top, int bottom, int radius) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
+        d.setCornerRadius(dp(c, radius));
+        d.setStroke(dp(c, 1), 0x1CFFFFFF);
+        return d;
+    }
+
+    /** An area that answers to touch. */
     public static Drawable touchArea(Context c, int color, int rippleColor) {
         return touchArea(c, color, rippleColor, RADIUS);
     }
@@ -89,7 +127,7 @@ public final class Ui {
         return new RippleDrawable(ColorStateList.valueOf(Palette.alpha(color, 48)), content, area(c, 0xFFFFFFFF, radius));
     }
 
-    /** @param strong true for the one main action, in the accent colour */
+    /** @param strong true for the one main thing on the screen */
     public static TextView button(Context c, Palette p, CharSequence label, boolean strong, Runnable onTap) {
         TextView t = text(c, strong ? p.onAccent : p.text, TEXT_MIN);
         t.setText(label);
@@ -97,7 +135,7 @@ public final class Ui {
         t.setMinHeight(dp(c, TOUCH));
         t.setMinWidth(dp(c, TOUCH));
         t.setPadding(dp(c, 20), dp(c, 8), dp(c, 20), dp(c, 8));
-        t.setBackground(touchArea(c, strong ? p.accent : p.raised, strong ? p.onAccent : p.text, KEY_RADIUS));
+        t.setBackground(strong ? key(c, p, p.main0, p.main1, KEY_RADIUS) : key(c, p, p.mapKey0, p.mapKey1, KEY_RADIUS));
         t.setFocusable(true);
         t.setOnClickListener(v -> onTap.run());
         return t;
@@ -119,25 +157,11 @@ public final class Ui {
     }
 
     /**
-     * Behind one of several answers. The chosen one has a fill, a frame and a tick at the upper right, so that it can be told
-     * without its colour. The others have a thin frame only.
+     * Behind one of several answers. They stand side by side in a well(); the chosen one is a raised key in it, so that it can
+     * be told by its shape and not only by its colour.
      */
     public static Drawable answerArea(Context c, Palette p, boolean chosen) {
-        GradientDrawable box = area(c, chosen ? p.chosen : 0, KEY_RADIUS);
-        box.setStroke(dp(c, chosen ? 3 : 2), chosen ? p.accent : p.line);
-        if (!chosen) return ripple(c, box, p.text, KEY_RADIUS);
-        GradientDrawable round = new GradientDrawable();
-        round.setShape(GradientDrawable.OVAL);
-        round.setColor(p.accent);
-        Drawable tick = c.getDrawable(R.drawable.core_tick).mutate();
-        tick.setTint(p.onAccent);
-        LayerDrawable all = new LayerDrawable(new Drawable[]{box, round, tick});
-        for (int i = 1; i <= 2; i++) {
-            all.setLayerGravity(i, Gravity.TOP | Gravity.RIGHT);
-            all.setLayerSize(i, dp(c, TICK), dp(c, TICK));
-            all.setLayerInset(i, 0, dp(c, 8), dp(c, 8), 0);
-        }
-        return ripple(c, all, p.text, KEY_RADIUS);
+        return chosen ? key(c, p, p.key0, p.key1, 11) : touchArea(c, 0, p.text, 11);
     }
 
     /**

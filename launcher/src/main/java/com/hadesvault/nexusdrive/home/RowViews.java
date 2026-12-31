@@ -56,7 +56,7 @@ final class RowViews {
         title.setText(row.title);
         texts.addView(title);
         String value = value(row);
-        if (!value.isEmpty()) add(texts, value, palette.accent);
+        if (!value.isEmpty()) add(texts, value, palette.accentText);
         if (!TextUtils.isEmpty(row.summary)) add(texts, row.summary, palette.textDim);
         line.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 

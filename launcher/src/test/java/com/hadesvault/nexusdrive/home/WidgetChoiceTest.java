@@ -10,6 +10,7 @@ import static org.junit.Assert.assertNull;
 import com.hadesvault.nexusdrive.core.CoreKeys;
 import com.hadesvault.nexusdrive.core.MemoryStore;
 import com.hadesvault.nexusdrive.core.Settings;
+import com.hadesvault.nexusdrive.core.Theme;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 import com.hadesvault.nexusdrive.home.HomePlan.Place;
 
@@ -121,6 +122,6 @@ public class WidgetChoiceTest {
             assertNull(gone, store.get(gone));
         }
         assertEquals("speed obd radar map phone camera", now());
-        assertEquals(CoreKeys.ThemeMode.NIGHT, settings.get(CoreKeys.THEME));
+        assertEquals(Theme.GRAPHITE, settings.get(CoreKeys.THEME));
     }
 }

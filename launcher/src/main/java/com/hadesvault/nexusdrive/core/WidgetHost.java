@@ -20,6 +20,14 @@ public interface WidgetHost extends Guard {
     Palette palette();
 
     /**
+     * What never moves in this card, drawn into the picture behind the screen together with its tile; null for only the tile.
+     * Give it before the first show() and again when it has changed, not for each value. The coordinates are those of the
+     * card. A theme change draws it again by itself.
+     */
+    default void still(Still part) {
+    }
+
+    /**
      * For a widget that opens a window of another app over its card. Android then shows the system bars in any case,
      * and all cards would move away from under the window. While any widget wants it, home does not hide the bars.
      */

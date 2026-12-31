@@ -74,7 +74,6 @@ final class MapView extends View {
     private final RectF target = new RectF();
     private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint online = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final ColorMatrixColorFilter dark = new ColorMatrixColorFilter(MapColors.darkPicture());
     private final Paint flat = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint creditPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -106,6 +105,7 @@ final class MapView extends View {
         gap = 6 * unit;
         halo = 3.5f * unit;
         creditPaint.setTextSize(Ui.sp(context, fullScreen ? Ui.TEXT_MIN : CREDIT_SMALL_SP));
+        online.setColorFilter(new ColorMatrixColorFilter(MapColors.darkPicture()));
         text.setTextAlign(Paint.Align.CENTER);
         text.setStrokeJoin(Paint.Join.ROUND);
         arrow.moveTo(0, -17 * unit);
@@ -121,9 +121,8 @@ final class MapView extends View {
 
     void theme(Palette p) {
         palette = p;
-        colors = MapColors.of(p.night);
+        colors = MapColors.of(p.theme);
         creditPaint.setColor(colors.label);
-        online.setColorFilter(p.night ? dark : null);
         invalidate();
     }
 
@@ -195,7 +194,7 @@ final class MapView extends View {
             cos = Math.cos(r);
             sin = Math.sin(r);
             plan.compute(camera, w, h, anchorX(), anchorY(), store.tilePixels, store.maxTiles, firstZoom(header),
-                    colors.night);
+                    colors.theme);
             tiles(canvas);
             if (quiet) canvas.drawColor(palette.surface);
             else names(canvas, w, h);

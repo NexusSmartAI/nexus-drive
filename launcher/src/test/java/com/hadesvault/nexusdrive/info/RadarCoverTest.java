@@ -27,7 +27,7 @@ public class RadarCoverTest {
         for (int back : new int[]{brightest(), CarScene.GROUND}) {
             assertTrue(Palette.contrast(CarScene.TEXT, back) >= 7);
             // The label that stands for the button in a low card.
-            assertTrue(Palette.contrast(RadarCover.OVER.accent, back) >= 4.5);
+            assertTrue(Palette.contrast(RadarCover.OVER.accentText, back) >= 4.5);
         }
         assertTrue(Palette.contrast(RadarCover.OVER.text, RadarCover.OVER.raised) >= 7);
     }

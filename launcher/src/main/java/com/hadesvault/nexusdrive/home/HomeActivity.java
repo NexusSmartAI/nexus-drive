@@ -86,6 +86,7 @@ public final class HomeActivity extends NexusActivity {
         root = new FrameLayout(this);
         root.addView(pane);
         setContent(root);
+        pane.ground(still());
         bars(palette());
         afterFirstFrame();
     }
@@ -206,6 +207,11 @@ public final class HomeActivity extends NexusActivity {
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         return touchedAt <= elapsed && !isChangingConfigurations() && !isFinishing()
                 && (power == null || power.isInteractive());
+    }
+
+    /** See HomePane. */
+    void stillChanged(WidgetCard card) {
+        pane.stillChanged(card);
     }
 
     /** For a widget with a window of another app above it; see WidgetHost. */
@@ -372,8 +378,7 @@ public final class HomeActivity extends NexusActivity {
         w.setStatusBarColor(p.background);
         w.setNavigationBarColor(p.background);
         View v = w.getDecorView();
-        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        v.setSystemUiVisibility((keepBars ? 0 : NO_BARS) | (p.night ? 0 : light));
+        v.setSystemUiVisibility(keepBars ? 0 : NO_BARS);
     }
 
     private final class DockActions implements DockView.Actions {

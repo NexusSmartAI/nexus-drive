@@ -4,6 +4,8 @@
  */
 package com.hadesvault.nexusdrive.map;
 
+import com.hadesvault.nexusdrive.core.Theme;
+
 import java.util.Arrays;
 
 /** Works out which tiles cover the screen, nearest to the middle first. Allocates nothing. */
@@ -21,7 +23,7 @@ final class TilePlan {
      * @param minZoom  first level with data in the file
      */
     void compute(MapCamera camera, int width, int height, float anchorX, float anchorY, int tilePixels,
-                 int maxTiles, int minZoom, boolean night) {
+                 int maxTiles, int minZoom, Theme theme) {
         int most = Math.min(maxTiles, MAX_TILES);
         count = 0;
         if (width <= 0 || height <= 0 || most <= 0) return;
@@ -29,14 +31,14 @@ final class TilePlan {
         // Slightly before the first level with data, enlarge or shrink its tiles instead of showing nothing.
         if (zoom < minZoom && minZoom - zoom <= 1) zoom = minZoom;
         while (zoom >= minZoom && zoom >= 0) {
-            if (fill(camera, width, height, anchorX, anchorY, tilePixels, most, night)) return;
+            if (fill(camera, width, height, anchorX, anchorY, tilePixels, most, theme)) return;
             zoom--;
         }
         count = 0;
     }
 
     private boolean fill(MapCamera camera, int width, int height, float anchorX, float anchorY, int tilePixels,
-                         int most, boolean night) {
+                         int most, Theme theme) {
         count = 0;
         int side = 1 << zoom;
         double size = camera.world(tilePixels) / side;
@@ -66,7 +68,7 @@ final class TilePlan {
                 double sy = dy * cos - dx * sin;
                 if (Math.abs(sx) >= width / 2.0 + reach || Math.abs(sy) >= height / 2.0 + reach) continue;
                 if (count == most) return false;
-                add(TileKey.of(zoom, tx, ty, night), dx * dx + dy * dy);
+                add(TileKey.of(zoom, tx, ty, theme), dx * dx + dy * dy);
             }
         }
         return true;

@@ -107,14 +107,10 @@
     <string name="home_default_home_yes">NexusDrive opens with the home key.</string>
     <string name="home_default_home_no">Another app opens with the home key.</string>
 
-    <string name="home_section_look">Look</string>
-    <string name="home_theme">Colours</string>
-    <string name="home_theme_text">Dark is easier on the eyes in a car. Light is meant for very bright places.</string>
-    <string name="home_theme_light">Light</string>
-    <string name="home_theme_dark">Dark</string>
-    <string name="home_theme_lamps">With the headlamps</string>
-    <string name="home_theme_lamps_text">Light, and dark while the headlamps are on. It changes about 5 seconds after them.</string>
-    <string name="home_theme_lamps_unknown">Dark for now: this player has not shown yet that it tells apps about the headlamps. While parked, switch them on and off again, each for 10 seconds. If the colours still stay dark, it does not tell.</string>
+    <string name="home_theme">Theme</string>
+    <string name="home_theme_graphite">Graphite</string>
+    <string name="home_theme_dusk">Dusk</string>
+    <string name="home_theme_teal">Teal</string>
 
     <string name="home_section_widgets">Home screen</string>
     <string name="home_radar_fixed">Radar is always on the home screen</string>

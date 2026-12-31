@@ -235,7 +235,7 @@ public final class SettingsActivity extends NexusActivity {
         row.setOnClickListener(v -> tap.run());
         ImageView icon = new ImageView(this);
         if (iconRes != 0) icon.setImageResource(iconRes);
-        icon.setImageTintList(ColorStateList.valueOf(chosen ? p.accent : p.textDim));
+        icon.setImageTintList(ColorStateList.valueOf(chosen ? p.accentText : p.textDim));
         int size = Ui.dp(this, 28);
         row.addView(icon, new LinearLayout.LayoutParams(size, size));
         TextView t = Ui.text(this, p.text, 20);

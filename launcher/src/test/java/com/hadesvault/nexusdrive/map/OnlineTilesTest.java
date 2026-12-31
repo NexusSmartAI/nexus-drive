@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Https;
+import com.hadesvault.nexusdrive.core.Theme;
 
 import org.junit.Test;
 
@@ -254,14 +255,13 @@ public class OnlineTilesTest {
 
     @Test
     public void addressAndKeys() {
-        long day = TileKey.of(16, 47315, 31500, false);
-        long night = TileKey.of(16, 47315, 31500, true);
-        assertEquals("one picture for day and night", TileKey.online(day), TileKey.online(night));
-        assertTrue(TileKey.isOnline(TileKey.online(night)));
-        assertFalse(TileKey.isOnline(night));
-        assertFalse(TileKey.night(TileKey.online(night)));
-        assertEquals("https://tile.openstreetmap.org/16/47315/31500.png", OnlineMap.url(TileKey.online(night)));
-        assertTrue(TileKey.isOnline(TileKey.parent(TileKey.online(day), 2)));
-        assertEquals(14, TileKey.zoom(TileKey.parent(TileKey.online(day), 2)));
+        long dusk = TileKey.of(16, 47315, 31500, Theme.DUSK);
+        long teal = TileKey.of(16, 47315, 31500, Theme.TEAL);
+        assertEquals("one picture for all themes", TileKey.online(dusk), TileKey.online(teal));
+        assertTrue(TileKey.isOnline(TileKey.online(teal)));
+        assertFalse(TileKey.isOnline(teal));
+        assertEquals("https://tile.openstreetmap.org/16/47315/31500.png", OnlineMap.url(TileKey.online(teal)));
+        assertTrue(TileKey.isOnline(TileKey.parent(TileKey.online(dusk), 2)));
+        assertEquals(14, TileKey.zoom(TileKey.parent(TileKey.online(dusk), 2)));
     }
 }

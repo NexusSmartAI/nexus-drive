@@ -1,29 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shown by Android until the activity has chosen its colours. Always dark: a white flash would blind at night. -->
+    <!-- Shown by Android until the activity has chosen its colours. Dark, as everything: a white flash would blind at night. -->
     <style name="NexusDrive.Start" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/core_night_background</item>
-        <item name="android:statusBarColor">@color/core_night_background</item>
-        <item name="android:navigationBarColor">@color/core_night_background</item>
+        <item name="android:windowBackground">@color/core_background</item>
+        <item name="android:statusBarColor">@color/core_background</item>
+        <item name="android:navigationBarColor">@color/core_background</item>
     </style>
 
-    <style name="NexusDrive.Day" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/core_day_background</item>
-        <item name="android:statusBarColor">@color/core_day_background</item>
-        <item name="android:navigationBarColor">@color/core_day_background</item>
-        <item name="android:windowLightStatusBar">true</item>
-    </style>
+    <!-- The activity sets the colours of the theme from core/Palette.java. -->
+    <style name="NexusDrive.Screen" parent="NexusDrive.Start" />
 
-    <style name="NexusDrive.Night" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/core_night_background</item>
-        <item name="android:statusBarColor">@color/core_night_background</item>
-        <item name="android:navigationBarColor">@color/core_night_background</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-
-    <!-- The pages of the built-in Radar. They draw their own background; this one is seen for a moment before. The rest
-         follows dark or light as chosen for these pages, see RadarPages. -->
+    <!-- The pages of the built-in Radar. They draw their own background; this one is seen for a moment before. -->
     <style name="NexusDrive.Radar" parent="Radar">
-        <item name="android:windowBackground">@color/core_night_background</item>
+        <item name="android:windowBackground">@color/core_background</item>
     </style>
 </resources>

@@ -230,7 +230,7 @@ final class RadarWidget extends Panel {
 
     private void open(boolean setUp) {
         RadarMemory.ONE.opensPages();
-        host.start(RadarPages.intent(host.context(), palette.night, setUp));
+        host.start(RadarPages.intent(host.context(), palette.theme.name(), setUp));
     }
 
     /** The flag is unknown before Android 13. There another app could send this too; the card would only look once. */

@@ -27,7 +27,7 @@ public class SettingsTest {
         store.put("core.theme", "purple");
         assertEquals(5L, (long) settings.get(n));
         assertTrue(settings.get(b));
-        assertEquals(CoreKeys.ThemeMode.NIGHT, settings.get(CoreKeys.THEME));
+        assertEquals(Theme.GRAPHITE, settings.get(CoreKeys.THEME));
         store.put("t.n", "x");
         assertEquals(5L, (long) settings.get(n));
     }
@@ -60,11 +60,11 @@ public class SettingsTest {
     public void listenersHearRealChangesOnly() {
         int[] calls = {0};
         Cancel c = settings.listen(CoreKeys.THEME, () -> calls[0]++);
-        settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.DAY);
-        settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.DAY);
+        settings.set(CoreKeys.THEME, Theme.DUSK);
+        settings.set(CoreKeys.THEME, Theme.DUSK);
         assertEquals(1, calls[0]);
         c.cancel();
-        settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.NIGHT);
+        settings.set(CoreKeys.THEME, Theme.GRAPHITE);
         assertEquals(1, calls[0]);
     }
 
@@ -75,11 +75,11 @@ public class SettingsTest {
 
     @Test
     public void choiceRowReadsAndSaves() {
-        Row row = Row.choice("t", "", CoreKeys.THEME, Arrays.asList(CoreKeys.ThemeMode.values()),
-                Arrays.asList("dark", "light", "lamps"));
+        Row row = Row.choice("t", "", CoreKeys.THEME, Arrays.asList(Theme.values()),
+                Arrays.asList("graphite", "dusk", "teal"));
         assertEquals(0, row.chosen(settings));
         row.choose(settings, 1);
-        assertEquals(CoreKeys.ThemeMode.DAY, settings.get(CoreKeys.THEME));
+        assertEquals(Theme.DUSK, settings.get(CoreKeys.THEME));
         assertEquals(1, row.chosen(settings));
     }
 }

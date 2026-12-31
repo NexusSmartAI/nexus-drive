@@ -49,7 +49,7 @@ final class MessageView extends LinearLayout {
         }
         button = Ui.button(c, p, action, false, onTap);
         addView(button, wrap(pad));
-        label = Ui.text(c, p.accent, Ui.TEXT_MIN);
+        label = Ui.text(c, p.accentText, Ui.TEXT_MIN);
         label.setText(action);
         label.setSingleLine();
         label.setVisibility(GONE);

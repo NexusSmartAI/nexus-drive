@@ -227,7 +227,7 @@ final class PhoneWidget extends Panel implements MediaStrip.Buttons {
             title = line(c, palette.text, 20, 2);
             title.setText(R.string.info_phone_title);
             name = line(c, palette.textDim, Ui.TEXT_MIN, 1);
-            hint = line(c, palette.accent, Ui.TEXT_MIN, 1);
+            hint = line(c, palette.accentText, Ui.TEXT_MIN, 1);
             hint.setText(R.string.info_camera_tap);
             middle.addView(texts, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             addView(middle, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
@@ -250,7 +250,7 @@ final class PhoneWidget extends Panel implements MediaStrip.Buttons {
         void fill() {
             name.setText(app == null ? "" : app.label);
             boolean own = app != null && app.icon != null;
-            icon.setImageTintList(own ? null : ColorStateList.valueOf(palette.accent));
+            icon.setImageTintList(own ? null : ColorStateList.valueOf(palette.accentText));
             if (own) icon.setImageDrawable(app.icon);
             else icon.setImageResource(R.drawable.info_phone);
         }

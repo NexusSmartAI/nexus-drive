@@ -44,7 +44,7 @@ final class MediaStrip extends LinearLayout {
         LinearLayout row = new LinearLayout(c);
         before = Ui.iconButton(c, p, R.drawable.info_previous, c.getString(R.string.info_media_previous), buttons::previous);
         play = Ui.iconButton(c, p, R.drawable.info_play, c.getString(R.string.info_media_play), buttons::toggle);
-        play.setImageTintList(ColorStateList.valueOf(p.accent));
+        play.setImageTintList(ColorStateList.valueOf(p.accentText));
         LayoutParams each = new LayoutParams(0, Ui.dp(c, Ui.TOUCH), 1);
         row.addView(before, each);
         row.addView(play, each);

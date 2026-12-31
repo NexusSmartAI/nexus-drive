@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Theme;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -37,7 +38,7 @@ public class OnlineMapTest {
     }
 
     private static long key(int x) {
-        return TileKey.online(TileKey.of(16, x, 5, false));
+        return TileKey.online(TileKey.of(16, x, 5, Theme.GRAPHITE));
     }
 
     @Test
