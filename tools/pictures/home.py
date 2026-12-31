@@ -18,17 +18,17 @@ class Home:
         self.parts = parts
         self.numbers = numbers
 
-    def draw(self, colors, window, seen="found"):
-        """window: a 360 app is on the player, and its floating window stands on the camera card."""
-        self.p = self.numbers[colors]
+    def draw(self, colors, window=False, seen="road", kmh=48):
+        """window: a 360 app is on the player, and its floating window stands on the camera card. seen: a part of CarParts.java, or None for the map."""
+        self.p, self.m = self.numbers[colors], self.numbers["map"][colors]
         plan = self.numbers["window" if window else "plain"]
         p = self.p
         o = self.strip(*plan["strip"], "2027-01-01 09:41:00", ("home_gps", "home_wifi", "home_bluetooth")) + self.dock(*plan["dock"])
         for card in ("WEATHER", "SPEED", "OBD", "PHONE", "CAMERA"):
             o += rect(*plan[card], p["surface"], 16)
         x, y, w, h = plan["BIG"]
-        o += self.names(x, y, w) + self.radar(seen, x, y + 64, w, h - 64)
-        o += self.weather(*plan["WEATHER"], "24°", 5) + self.speed(*plan["SPEED"], 48) + self.trip(*plan["OBD"])
+        o += self.names(x, y, w, seen is None) + (self.radar(seen, x, y + 64, w, h - 64) if seen else self.map(x, y + 64, w, h - 64))
+        o += self.weather(*plan["WEATHER"], "24°", 5) + self.speed(*plan["SPEED"], kmh) + self.trip(*plan["OBD"])
         o += self.phone(*plan["PHONE"]) + self.camera(*plan["CAMERA"], window)
         if window:
             x, y, w, h = plan["CAMERA"]
@@ -57,10 +57,10 @@ class Home:
             o += rect(c - 24, top + 64 * i + 8, 48, 48, color, 12) + self.icon(name, c - 14, top + 64 * i + 18, 28, "#FFFFFF")
         return o + self.icon("home_settings", c - 14, y + h - 54, 28, p["text"])
 
-    def names(self, x, y, w):                                   # BigPlace: 64 high, the lowest 8 are free
+    def names(self, x, y, w, chosen):                                # BigPlace: 64 high, the lowest 8 are free
         p, o, wide = self.p, "", (w - 8) / 2
         for i, name in enumerate(("info_radar_title", "map_title")):
-            left, on = x + i * (wide + 8), i == 0
+            left, on = x + i * (wide + 8), i == chosen
             o += rect(left, y, wide, 56, p["raised"] if on else p["surface"], 16)
             o += text(self.words[name], left + wide / 2, y + 28 + 20 * MIDDLE, 20, p["text"] if on else p["dim"], "middle", on)
             if on:
@@ -71,6 +71,40 @@ class Home:
         part = (self.parts / f"{seen}-{w:g}x{h:g}.part").read_text(encoding="utf-8")
         return (f'<clipPath id="big"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16"/></clipPath>'
                 f'<g clip-path="url(#big)"><g transform="translate({x} {y})">{part}</g></g>\n')
+
+    def map(self, x, y, w, h):                                  # MapPanel and MapView. The land is made up, its colours are real
+        p, m, s = self.p, self.m, self.words
+        shape = lambda d, kind: f'<path d="{d}" fill="{m[kind]}"/>'
+        o = rect(x, y, w, h, m["LAND"]) + f'<g transform="translate({x + w / 2:.1f} {y + h * .66:.1f})">'
+        o += shape("M-400 -400 L-90 -400 C-70 -330 -150 -300 -165 -230 C-180 -160 -260 -150 -400 -140Z", "WATER")
+        o += shape("M60 -330 L190 -350 L215 -215 L70 -200Z", "GREEN") + shape("M-290 20 L-130 35 L-140 200 L-300 200Z", "FOREST")
+        o += shape("M20 -170 H330 V200 H20Z", "TOWN_AREA")
+        for left, top, wide, high in ((38, -150, 26, 18), (80, -148, 34, 16), (150, -152, 22, 24), (40, 60, 30, 20), (90, 66, 24, 26), (150, 58, 40, 18),
+                                      (-100, -60, 24, 18), (-62, -120, 22, 26), (-110, 70, 28, 18), (200, 60, 30, 24)):
+            o += rect(left, top, wide, high, m["BUILDING"])
+        for kind, wide, roads in (
+                ("MINOR", 6, ("M-330 100 L20 104 L330 96", "M110 -400 L112 -20 L108 200", "M210 -190 L212 200", "M-130 -20 L-126 200", "M20 -92 L330 -96",
+                              "M-225 -8 L-60 -90 L0 -96", "M-210 -20 L-232 200")),
+                ("SECONDARY", 9, ("M-400 -10 L-120 -22 L0 -20 L330 -34",)),
+                ("PRIMARY", 13, ("M-20 220 C0 120 0 60 0 0 C0 -90 -10 -130 40 -210 C80 -270 40 -330 60 -420",))):
+            for d in roads:
+                for color, extra in ((m[kind + "_EDGE"], 3), (m[kind], 0)):
+                    o += f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{wide + extra}" stroke-linejoin="round"/>'
+        for name, left, base in (("Example Street", 112, -24), ("Lake", -205, -210)):
+            o += (f'<text x="{left}" y="{base}" font-size="15" text-anchor="middle" fill="{m["label"]}" stroke="{m["halo"]}" stroke-width="3" '
+                  f'paint-order="stroke">{name}</text>')
+        o += (f'<path d="M0 -17 L12 14 L0 7 L-12 14Z" fill="{p["accent"]}" stroke="{p["surface"]}" stroke-width="5" stroke-linejoin="round" '
+              f'paint-order="stroke"/></g>\n')
+        credit, top = s["map_credit"], y + h - 14 * LINE - 12
+        o += rect(x, top - 3, width(credit, 14) + 18, h, m["halo"], 0, .84) + text(credit, x + 9, top + 3 + 14 * .927, 14, m["label"])
+        google = s["map_google"].split("\\n")
+        wide, high = max(64, max(width(l, 18) for l in google) + 12), 40 + tall(len(google), 18)
+        right, below = x + w - 9, y + h - 9 - high
+        o += rect(right - wide, below, wide, high, p["surface"], 16) + self.icon("map_open", right - wide / 2 - 14, below + 6, 28, p["text"])
+        o += block(google, right - wide / 2, below + 34, 18, p["text"])
+        for i, icon in enumerate(("map_minus", "map_plus"), 1):
+            o += rect(right - 64, below - 70 * i, 64, 64, p["surface"], 16) + self.icon(icon, right - 46, below - 70 * i + 18, 28, p["text"])
+        return f'<clipPath id="big"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16"/></clipPath><g clip-path="url(#big)">{o}</g>\n'
 
     def weather(self, x, y, w, h, degrees, minutes):            # WeatherView
         p, line, inner = self.p, 18 * LINE, w - 2 * GAP

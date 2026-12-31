@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-B07CFF)](LICENSE)
 [![Status](https://img.shields.io/badge/status-experimental-orange)](#state)
 
-[What it does](#what-it-does) / [What it does not do](#what-it-does-not-do) / [Install](#install) / [Build](#build) / [Privacy](#privacy) / [Documents](#documents) / [Download](https://github.com/NexusSmartAI/nexus-drive/releases)
+[What it does](#what-it-does) / [What it does not do](#what-it-does-not-do) / [Install](#install) / [Build](#build) / [Privacy](#privacy) / [Documents](#documents) / [Releases](https://github.com/NexusSmartAI/nexus-drive/releases)
 
 </div>
 
@@ -21,7 +21,7 @@ NexusDrive is a free, open source home screen app (launcher) for Android car pla
 camera, your phone app and Radar on one screen, in large figures.
 
 <p align="center">
-  <img src="docs/pictures/home-dark.png" alt="The dark home screen: menu at the left, date and time above, then weather, speed and trip, below them Radar with the map as its second page, the app for the phone and the camera app" />
+  <img src="docs/pictures/home-dark.png" alt="The dark home screen: menu at the left, date and time above, then weather, speed and trip, below them Radar with the road from above and the map as its second page, the app for the phone and the camera app" />
   <br /><sub><b>The home screen.</b> All values and what Radar shows are an example. Drawn on a PC from the layout, words, colours
   and drawing code of the app.</sub>
 </p>
@@ -34,14 +34,16 @@ camera, your phone app and Radar on one screen, in large figures.
   0.6.0 was tested on a PC only.
 - **Worked there:** home screen, speed, weather, the online map, the map of the country that comes by itself, internet from the Wi-Fi hotspot
   of a phone, and Radar with the video of the player's recorder.
-- **Not tried in a car yet:** an OBD adapter, internet over Bluetooth, and a direct camera picture on the card.
+- **Not tried in a car yet:** the new Radar with lanes, an OBD adapter, internet over Bluetooth, and a direct camera picture on the card.
+- **Radar misses a lot:** in recordings of that car about half of the near things had a mark at a given moment by day, and a third at night. [All numbers](https://github.com/NexusSmartAI/nexus-radar#state).
 - Nobody knows yet how it works on other players.
 
 ## What it does
 
 - **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
-- **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**: your car from above with the people, vehicles and
-  animals it noticed, and hints about them. It is only an aid, not a collision warning: it misses things and can be wrong. If you have the separate app, remove it: only one of the two can run.
+- **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**: the road from above, with the people, vehicles and
+  animals it noticed, and hints about them. With a 360 recorder that it knows, what is in your lane is bright and what is in other lanes is paler; a "?" says that it is not sure. With other cameras it shows only the side.
+  It is only an aid, not a collision warning. If you have the separate app, remove it: only one of the two can run.
 - **Map.** Swipe Radar to the side, or tap **Map**. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
   comes by itself in the background and then works without internet. A button opens Google Maps or the navigation app that you choose.
 - **Weather.** Now and, where there is room, the next hours. It always says how old the report is.
@@ -59,6 +61,16 @@ without cards.
 <table align="center">
   <tr>
     <td align="center" width="50%">
+      <img src="docs/pictures/home-map.png" alt="The home screen with the map in the large place: a road with the car as an arrow, buttons to zoom, and a button for Google Maps" />
+      <br /><sub>The map as the second page</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/pictures/home-reversing.png" alt="The home screen at 4 km/h: in the picture of Radar a red cone behind the car with a person in it, and the words Danger: Person, rear" />
+      <br /><sub>Reversing: Radar noticed a person</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="docs/pictures/home-360-window.png" alt="The dark home screen with the floating window of a 360 app standing on the camera card" />
       <br /><sub>With the floating window of a 360 app on the camera card</sub>
     </td>
@@ -69,7 +81,7 @@ without cards.
   </tr>
 </table>
 
-<p align="center"><sub>All values and what Radar shows are an example. The 360 window belongs to another app and is only a grey stand-in here.</sub></p>
+<p align="center"><sub>All values, the map and what Radar shows are an example. The 360 window belongs to another app and is only a grey stand-in here.</sub></p>
 
 ## What it does not do
 
@@ -80,6 +92,7 @@ without cards.
   you have read a warning and allowed it. If your player has a 360 app, do not allow it: opening a camera can stop the 360 picture, also while you drive backwards.
 - **It does not show CarPlay, Android Auto or a 360 app inside a card.** Android does not let one app show another in its own screen.
 - **It does not always know that you drive backwards.** Only some players tell apps. Test your reversing view while parked.
+- **It does not say that the way is clear.** When Radar shows nothing, something can still be there.
 - **It is not an instrument.** Speed from GPS may be late or wrong. The instruments of the car are what counts.
 
 ## What you need
@@ -87,7 +100,7 @@ without cards.
 - A car player or other device with Android 8.0 or newer, an ARM processor and a touch screen from 800x480. No root and no Google services.
 - GPS, for speed, trip, map and weather.
 - Internet only for weather and map, for example from your phone. You can also bring a map file on a USB stick: a `.map` file for mapsforge, version 3 to 5.
-- For Radar: a recorder with one to four views in one picture, or a camera that the player gives to apps. With the recorder only Android 9 was tried.
+- For Radar: a recorder with one to four views in one video, or one video for each camera; or a camera that the player gives to apps. Only one recorder was tried, with Android 9.
   [More about that](https://github.com/NexusSmartAI/nexus-radar#what-you-need).
 - For car data: an ELM327 adapter with Bluetooth or Wi-Fi. Unplug it when you leave, because it may drain the battery.
 
@@ -95,7 +108,8 @@ without cards.
 
 Only while parked.
 
-1. Download the signed APK (about 30 MB) from the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) and copy it to a USB stick. If version 0.6.0 is not there yet, build it yourself.
+1. Look on the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) for version 0.6.0 (about 30 MB). If only older ones are there, [build it yourself](#build): this page does not describe them.
+   Copy the APK to a USB stick.
 2. Open it with the file manager of the player, and allow that app to install others if Android asks.
 3. Play Protect may warn, because the app does not come from the Play Store. Go on only if the file is from the page above and you trust it.
 4. Open **NexusDrive**, read the welcome page and tap **Agree and set up**. Android asks for the position, and for files (videos on Android 13 and newer) if your player has a 360 app.
@@ -104,7 +118,8 @@ Only while parked.
 7. **Before you drive,** go through the [test in the car](docs/TEST_ON_CAR.md), above all the reversing view.
 
 The map of your country, the 360 app, the app for the phone, a paired adapter and the side of the driver are found by themselves. What you want different is in **Settings**, most
-of it under **More**.
+of it under **More**. Has your player a recorder that Radar does not know? Then Radar asks how its picture is divided and which side each part shows:
+[the steps](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/GUIDE.md#set-up).
 
 ## Build
 

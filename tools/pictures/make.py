@@ -63,11 +63,12 @@ def compile_and_run(radar, work, java, javac, android):
     (work / "R.java").write_text(names_of_resources(host / "res"), encoding="utf-8")
     options = ["-nowarn", "-proc:none", "-encoding", "UTF-8", "-d", out, "-cp", android]
     here = HERE / "java/com/hadesvault"
-    run(javac, *options, "-sourcepath", drive_java, here / "nexusdrive/home/HomeNumbers.java")
+    run(javac, *options, "-sourcepath", drive_java, *sorted((here / "nexusdrive").rglob("*.java")))
     path = os.pathsep.join(map(str, (host / "java", core)))
     run(javac, *options, "-sourcepath", path, work / "R.java", *sorted((here / "radar").rglob("*.java")))
     classes = os.pathsep.join(map(str, (out, android)))
     numbers = json.loads(run(java, "-cp", classes, "com.hadesvault.nexusdrive.home.HomeNumbers", WIDE, HIGH))
+    numbers["map"] = json.loads(run(java, "-cp", classes, "com.hadesvault.nexusdrive.map.MapNumbers"))
     big = numbers["window"]["BIG"]
     card = [big[2], big[3] - 64]                # below the names of the two pages
     plain = numbers["plain"]["BIG"]
@@ -108,12 +109,13 @@ def main():
     a.add_argument("--jdk", type=Path, default=home and Path(home), help="JDK 17 or newer; else JAVA_HOME or the search path")
     a.add_argument("--browser", help="Edge, Chrome or Chromium")
     a.add_argument("--recorder", type=Path, help="only the pages for the set-up of another recorder, into this folder")
+    a.add_argument("--svg", type=Path, help="write the drawings as SVG into this folder instead, and no pictures. For the website")
     o = a.parse_args()
     android = o.android or Path(os.environ.get("ANDROID_HOME", "")) / "platforms/android-35/android.jar"
     if not android.is_file():
         sys.exit("android.jar not found. Set ANDROID_HOME or use --android.")
     tool = lambda name: o.jdk / "bin" / name if o.jdk else name
-    program = browser(o.browser)
+    program = None if o.svg else browser(o.browser)
     targets = {"radar": o.radar_pictures or o.radar / "docs/pictures", "drive": o.drive_pictures}
     with tempfile.TemporaryDirectory(prefix="nexus-pictures-", ignore_cleanup_errors=True) as t:
         work = Path(t)
@@ -125,8 +127,12 @@ def main():
         else:
             import scenes
             drawings = scenes.all(DRIVE, o.radar.resolve(), work / "parts", numbers)
+        to = o.svg or work
+        to.mkdir(parents=True, exist_ok=True)
         for name, (_, svg) in drawings.items():
-            (work / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
+            (to / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
+        if o.svg:
+            return print(f"{len(drawings)} drawings")
         for name, picture in photograph(work, list(drawings), program).items():
             to = targets[drawings[name][0]]
             to.mkdir(parents=True, exist_ok=True)

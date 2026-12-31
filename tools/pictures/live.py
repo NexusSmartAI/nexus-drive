@@ -37,19 +37,23 @@ class Live:
         alert = fill(s["alert_warning"], fill(s["alert_at"], s["kind_vehicle"], s["place_front"]))
         return self.whole(o + self.foot(alert, "front", warning), False)
 
-    def car(self, seen, title, side=None):
-        """The car from above. seen: a part of CarParts.java"""
+    def car(self, seen, title, side=None, color="text"):
+        """The car from above. seen: a part of CarParts.java. side: of the alert"""
         part = (self.parts / f"{seen}-1096x540.part").read_text(encoding="utf-8")
         o = (f'<clipPath id="car"><rect x="{RAIL}" y="{TOP}" width="1096" height="540"/></clipPath>'
              f'<g clip-path="url(#car)"><g transform="translate({RAIL} {TOP})">{part}</g></g>\n')
-        return self.whole(o + self.foot(title, side, self.p["warning" if side else "text"]), True)
+        return self.whole(o + self.foot(title, side, self.p[color]), True)
 
     def running(self):
-        return self.car("found", self.words["title_running"])
+        return self.car("road", self.words["title_running"])
 
-    def alert(self):
+    def careful(self):
         s = self.words
-        return self.car("warning", fill(s["alert_warning"], fill(s["alert_at"], s["kind_person"], s["place_front"])), "front")
+        return self.car("warning", fill(s["alert_warning"], fill(s["alert_at"], s["kind_person"], s["place_front"])), "front", "warning")
+
+    def reversing(self):
+        s = self.words
+        return self.car("reversing", fill(s["alert_danger"], fill(s["alert_at"], s["kind_person"], s["place_rear"])), "rear", "danger")
 
     # ---- What both have
 
