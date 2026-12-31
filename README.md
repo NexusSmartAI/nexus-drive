@@ -22,7 +22,7 @@ camera, your phone app and Radar on one screen, in large figures.
 
 <p align="center">
   <img src="docs/pictures/home-dark.png" alt="The dark home screen: menu at the left, date and time above, then weather, speed and trip, below them Radar with the road from above and the map as its second page, the app for the phone and the camera app" />
-  <br /><sub><b>The home screen.</b> All values and what Radar shows are an example. Drawn on a PC from the layout, words, colours
+  <br /><sub><b>The home screen,</b> with the lanes of Radar switched on. All values and what Radar shows are an example. Drawn on a PC from the layout, words, colours
   and drawing code of the app.</sub>
 </p>
 
@@ -42,7 +42,8 @@ camera, your phone app and Radar on one screen, in large figures.
 
 - **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
 - **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**: the road from above, with the people, vehicles and
-  animals it noticed, and hints about them. With a 360 recorder that it knows, what is in your lane is bright and what is in other lanes is paler; a "?" says that it is not sure. With other cameras it shows only the side.
+  animals it noticed, and hints about them. What is in your lane is bright and what is in other lanes is paler; a "?" says that it is not sure. This needs a 360 recorder that Radar knows and cameras that sit as in the one car that was measured:
+  say it in the settings of Radar, **Lanes and places in metres**. Else it shows only the side.
   It is only an aid, not a collision warning. If you have the separate app, remove it: only one of the two can run.
 - **Map.** Swipe Radar to the side, or tap **Map**. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
   comes by itself in the background and then works without internet. A button opens Google Maps or the navigation app that you choose.
