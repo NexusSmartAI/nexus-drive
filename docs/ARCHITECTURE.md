@@ -62,8 +62,8 @@ Rules:
 - Packages use only `core`, never each other. Two exceptions, both in core: `Core` creates the four
   `...Module` classes, and `Launch.settings()` opens `SettingsActivity`.
 - The module classes and the classes in the manifest stay `public`, with an empty constructor.
-- All permissions, activities and the service are already in the manifest. No receiver is declared there: register receivers in
-  code while visible, with `RECEIVER_NOT_EXPORTED` from API 33 on (system broadcasts still arrive).
+- All permissions, activities, the service and the three receivers of the built-in Radar (`StatusWidget`, `SetUpReceiver`, `StartReceiver`, none exported) are already in the
+  manifest. Declare no more there: register receivers in code while visible, with `RECEIVER_NOT_EXPORTED` from API 33 on (system broadcasts still arrive).
 - `REQUEST_DELETE_PACKAGES` is for `Intent.ACTION_DELETE` in the drawer. `BLUETOOTH_CONNECT` is a runtime permission from API 31.
   There is no permission for Bluetooth scanning, or Wi-Fi details, and none is needed. `READ_EXTERNAL_STORAGE` (up to API 32), `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED` (newer) are only for Radar, which reads the video of a 360 app; the launcher itself opens no such file.
 

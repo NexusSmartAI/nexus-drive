@@ -80,7 +80,7 @@ public class BuiltInRadarTest {
     @Test
     public void onlyTheProcessOfRadarIsTakenForIt() {
         assertTrue(RadarProcess.is("com.hadesvault.nexusdrive:radar"));
-        assertTrue(RadarProcess.is("com.hadesvault.nexusdrive.trial:radar"));
+        assertTrue(RadarProcess.is("com.hadesvault.nexusdrive.other:radar"));
         assertFalse(RadarProcess.is("com.hadesvault.nexusdrive"));
         assertFalse(RadarProcess.is("com.hadesvault.radar"));
         assertFalse(RadarProcess.is(""));
@@ -134,9 +134,13 @@ public class BuiltInRadarTest {
         Map<String, String> theirs = new HashMap<>();
         File values = new File(file("AndroidManifest.xml").getAbsoluteFile().getParentFile().getParentFile()
                 .getParentFile().getParentFile().getParentFile(), "nexus-radar/radar-host/src/main/res/values");
-        for (String name : new String[]{"strings_ui.xml", "strings_outside.xml", "strings_shared.xml"}) {
-            theirs.putAll(texts(new File(values, name)));
+        int files = 0;
+        for (File f : values.listFiles()) {
+            if (!f.getName().startsWith("strings_")) continue;
+            theirs.putAll(texts(f));
+            files++;
         }
+        assertTrue("" + files, files >= 4);
         for (String name : ours.keySet()) assertNotNull(name, theirs.get(name));
 
         // Rows and pages that a launcher leaves out may keep the words of the separate app.

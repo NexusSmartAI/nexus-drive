@@ -172,7 +172,7 @@
     <string name="home_privacy_camera">Camera</string>
     <string name="home_privacy_camera_text">Used only if you switch on the direct preview, or by Radar when it needs a camera. Beside the 360 app of the player this app never opens a camera for the preview. No picture is stored or sent.</string>
     <string name="home_privacy_radar">Radar</string>
-    <string name="home_privacy_radar_text">Looks at camera pictures, at a part of the screen that you choose, or at the video that the 360 app of the player records, and uses the speed from GPS; a notification says so while it runs. All this happens on this player. Radar only reads that video and never changes it. No picture is stored or sent.</string>
+    <string name="home_privacy_radar_text">Looks at camera pictures, at a part of the screen that you choose, or at the video that the 360 app of the player records, and uses the speed and the direction of travel from GPS; a notification says so while it runs. All this happens on this player. Radar only reads that video and never changes it. No picture is stored or sent.</string>
     <string name="home_privacy_media">Now playing</string>
     <string name="home_privacy_media_text">Off until you allow it in Android, which calls this notification access. The cards for the music and for CarPlay / Android Auto use it only to show and control what is playing. The app does not read your notifications.</string>
     <string name="home_privacy_diagnostics">Diagnostics</string>

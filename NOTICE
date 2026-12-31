@@ -15,7 +15,7 @@ runs Radar by itself. With it come these works of others:
   assets/detector/yolox_license.txt. It was trained by its makers with the COCO data set, https://cocodataset.org. No
   pictures of COCO are included.
 
-The module radar-client is our own, copied from NexusRadar, Apache License 2.0. JUnit 4 (Eclipse Public License 1.0) is used
+The module radar-client is our own. It is a part of NexusRadar too and is built from there, Apache License 2.0. JUnit 4 (Eclipse Public License 1.0) is used
 only for the tests and is not part of the app.
 
 The app shows data that is not part of this repository: map data by OpenStreetMap contributors (Open Database License 1.0)
