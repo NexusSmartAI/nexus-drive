@@ -21,6 +21,10 @@ public class Resources {
     }
 
     public static class Theme {
+        /** The pictures show nothing that Android draws from a style, so it is only accepted. */
+        public void applyStyle(int res, boolean force) {
+        }
+
     }
 
     private final Configuration config = new Configuration();

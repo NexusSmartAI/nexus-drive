@@ -166,6 +166,7 @@ public final class Stage {
     public static <T extends Activity> T start(Class<T> type, Intent intent) throws Exception {
         T a = type.getDeclaredConstructor().newInstance();
         if (intent != null) a.setIntent(intent);
+        call(a, "attachBaseContext", new Class<?>[]{android.content.Context.class}, app());
         call(a, "onCreate", new Class<?>[]{Bundle.class}, new Object[]{null});
         call(a, "onStart", new Class<?>[0]);
         call(a, "onResume", new Class<?>[0]);

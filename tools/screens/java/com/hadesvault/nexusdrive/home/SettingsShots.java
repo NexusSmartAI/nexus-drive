@@ -74,7 +74,7 @@ final class SettingsShots {
             String n = Players.number(t);
             s.add(n + "-settings", () -> first(t, true));
             s.add(n + "-settings-public", () -> first(t, false));
-            for (String id : new String[]{"general", "radar", "map", "camera", "obd", "widgets", "internet", "privacy", "about"}) {
+            for (String id : new String[]{"general", "radar", "map", "camera", "obd", "widgets", "privacy", "about"}) {
                 s.add(n + "-more-" + id, () -> section(t, id));
             }
             s.add(n + "-sheet", () -> tap(t, "map", "Navigation app"));

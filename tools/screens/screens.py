@@ -104,9 +104,9 @@ def main():
     run(javac, "-nowarn", "-proc:none", "-encoding", "UTF-8", "-d", shots, "-cp", path(pc, tool, *app), *sources)
     names = ";".join(str(f.relative_to(HERE / "java").with_suffix("")).replace(os.sep, ".") for f in sources if f.stem.endswith("Shots"))
     o.out.mkdir(parents=True, exist_ok=True)
-    folders = [DRIVE / "launcher/src/main/res", *(o.radar / m / "src/main/res" for m in ("radar-host", "radar-client"))]
+    folders = [DRIVE / "launcher/src/main/res", *(o.radar / m / "src/main/res" for m in ("radar-host", "radar-client", "radar-core"))]
     done = subprocess.run([str(java), "-Djava.awt.headless=true", f"-Dfonts={o.fonts or ''}", f"-Donly={o.only}", "-cp", path(shots, tool, *app, pc), "screens.Shots",
-                           str(o.out), "com.hadesvault.nexusdrive.R;com.hadesvault.radar.host.R",
+                           str(o.out), "com.hadesvault.nexusdrive.R;com.hadesvault.radar.host.R;com.hadesvault.radar.core.R",
                            ";".join(str(f) for f in folders if f.is_dir()), names])
     if o.samples:
         compare(o.out, o.samples)
