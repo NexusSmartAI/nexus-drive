@@ -286,9 +286,9 @@ final class MediaWidget extends Panel {
             int texts = MeasureSpec.getSize(heightSpec) - Ui.dp(getContext(), Ui.TOUCH);
             int above = Math.max(0, Math.min(gap / 2, texts - high(title)));
             boolean narrow = w < Ui.dp(getContext(), NARROW_DP);
-            MediaStrip.see(previous, !narrow);
-            MediaStrip.see(next, !narrow);
-            MediaStrip.see(small, narrow && w >= Ui.dp(getContext(), SMALL_DP + Ui.TOUCH + 2 * Ui.GAP));
+            ArtTile.see(previous, !narrow);
+            ArtTile.see(next, !narrow);
+            ArtTile.see(small, narrow && w >= Ui.dp(getContext(), SMALL_DP + Ui.TOUCH + 2 * Ui.GAP));
             roomForArtist = !narrow && texts - above >= high(title) + high(artist);
             showArtist();
             if (top.getPaddingTop() != above) top.setPadding(gap, above, gap, 0);
