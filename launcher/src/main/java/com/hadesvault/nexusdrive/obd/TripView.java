@@ -84,10 +84,11 @@ final class TripView extends View implements PositionSource.Listener {
 
     private void fill() {
         Units u = Units.of(core.settings());
-        show(u, TRIP.minutes(Core.elapsed()), TRIP.metres(), TRIP.gaps(), TRIP.average());
+        boolean known = TRIP.known();
+        show(u, known ? TRIP.minutes(Core.elapsed()) : -1, known ? TRIP.metres() : Double.NaN, TRIP.gaps(), TRIP.average());
     }
 
-    /** @param average metres per second, or NaN */
+    /** @param minutes less than 0 for unknown. @param metres or NaN. @param average metres per second, or NaN */
     void show(Units u, long minutes, double metres, boolean more, double average) {
         Context c = getContext();
         String hours = TripMeter.time(minutes);
@@ -95,7 +96,7 @@ final class TripView extends View implements PositionSource.Listener {
         String distance = (more ? "≥ " : "") + distance(u, metres, label);
         String distanceUnit = c.getString(label);
         String fast = u.speed(average);
-        boolean changed = time.set(hours, c.getString(R.string.obd_unit_hours), minutes == 0 ? Float.NaN : minutes % ROUND_MINUTES / ROUND_MINUTES);
+        boolean changed = time.set(hours, c.getString(R.string.obd_unit_hours), minutes <= 0 ? Float.NaN : minutes % ROUND_MINUTES / ROUND_MINUTES);
         changed |= this.average.set(fast, c.getString(R.string.frame_average_unit, c.getString(u.speedLabel())),
                 (float) (average / FULL_SPEED));
         if (!distance.equals(way) || !distanceUnit.equals(wayUnit)) {

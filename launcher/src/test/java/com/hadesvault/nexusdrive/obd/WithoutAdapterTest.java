@@ -56,10 +56,13 @@ public class WithoutAdapterTest {
 
     @Test
     public void aTripAddsUp() {
+        assertFalse("without a place nobody knows how far the car has come", trip.known());
+        assertEquals("\u2013", TripMeter.time(-1));
         assertEquals(-1, trip.direction());
         assertTrue(Double.isNaN(trip.average()));
         long t = drive(1000, 60, 0);
         assertEquals("standing is no trip", 0, trip.minutes(t));
+        assertTrue(trip.known());
         t = drive(t, 601, 20);
         assertEquals(12_000, trip.metres(), 30);
         assertEquals(20, trip.average(), 0.01);

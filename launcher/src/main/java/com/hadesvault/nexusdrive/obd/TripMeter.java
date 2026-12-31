@@ -4,6 +4,8 @@
  */
 package com.hadesvault.nexusdrive.obd;
 
+import com.hadesvault.nexusdrive.core.Units;
+
 /**
  * Adds up the present trip from the positions: how long, how far, how fast on average. While another app hides the home
  * screen no positions come; the straight line over such a gap is added, which is never too much, and gaps() says so.
@@ -82,6 +84,11 @@ final class TripMeter {
         return metres;
     }
 
+    /** False until GPS has told the first place: then nobody knows whether the car has moved. */
+    boolean known() {
+        return known;
+    }
+
     /** The distance has parts that are only straight lines, so the real way is longer. */
     boolean gaps() {
         return gaps;
@@ -97,8 +104,9 @@ final class TripMeter {
         return Double.isNaN(heading) ? -1 : (int) Math.round(heading / 45) % 8;
     }
 
+    /** @param minutes less than 0 for unknown */
     static String time(long minutes) {
-        return minutes / 60 + ":" + (minutes % 60 < 10 ? "0" : "") + minutes % 60;
+        return minutes < 0 ? Units.DASH : minutes / 60 + ":" + (minutes % 60 < 10 ? "0" : "") + minutes % 60;
     }
 
     private static double metres(double a, double b, double c, double d) {
