@@ -149,9 +149,18 @@ final class MediaWidget extends Panel {
         view = null;
     }
 
-    /** Cover at the left if the card is wide enough, texts, and the buttons below. */
-    private final class Content extends LinearLayout {
+    /**
+     * Cover at the left if the card is wide enough, texts, and the buttons below. In the narrow place of the weather: the
+     * title, and below it the cover and one button.
+     */
+    final class Content extends LinearLayout {
+        private static final int NARROW_DP = 260;
+        private static final int SMALL_DP = 56;
         private final ImageView cover;
+        /** The cover in a narrow card. */
+        private final ImageView small;
+        private final View previous;
+        private final View next;
         private final TextView title;
         private final TextView artist;
         private final ImageView play;
@@ -168,15 +177,7 @@ final class MediaWidget extends Panel {
             top = new LinearLayout(c);
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.setPadding(gap, gap / 2, gap, 0);
-            cover = new ImageView(c);
-            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cover.setClipToOutline(true);
-            cover.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View v, Outline o) {
-                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(v.getContext(), 8));
-                }
-            });
+            cover = picture(c);
             top.addView(cover, new LayoutParams(0, 0));
 
             LinearLayout texts = new LinearLayout(c);
@@ -192,22 +193,40 @@ final class MediaWidget extends Panel {
             LinearLayout buttons = new LinearLayout(c);
             buttons.setGravity(Gravity.CENTER);
             LayoutParams each = new LayoutParams(0, Ui.dp(c, Ui.TOUCH), 1);
-            buttons.addView(Ui.iconButton(c, palette, R.drawable.info_previous,
-                    c.getString(R.string.info_media_previous), () -> {
-                        if (link != null) link.previous();
-                    }), each);
+            small = picture(c);
+            small.setOnClickListener(v -> openPlayer());
+            LayoutParams square = new LayoutParams(Ui.dp(c, SMALL_DP), Ui.dp(c, SMALL_DP));
+            square.leftMargin = gap;
+            buttons.addView(small, square);
+            previous = Ui.iconButton(c, palette, R.drawable.info_previous, c.getString(R.string.info_media_previous), () -> {
+                if (link != null) link.previous();
+            });
+            buttons.addView(previous, each);
             play = Ui.iconButton(c, palette, R.drawable.info_play, c.getString(R.string.info_media_play), () -> {
                 if (link != null) link.toggle();
             });
             play.setImageTintList(ColorStateList.valueOf(palette.accentText));
             buttons.addView(play, each);
-            buttons.addView(Ui.iconButton(c, palette, R.drawable.info_next,
-                    c.getString(R.string.info_media_next), () -> {
-                        if (link != null) link.next();
-                    }), each);
+            next = Ui.iconButton(c, palette, R.drawable.info_next, c.getString(R.string.info_media_next), () -> {
+                if (link != null) link.next();
+            });
+            buttons.addView(next, each);
             addView(buttons, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             cover(null);
+        }
+
+        private ImageView picture(Context c) {
+            ImageView v = new ImageView(c);
+            v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            v.setClipToOutline(true);
+            v.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline o) {
+                    o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Ui.dp(view.getContext(), 8));
+                }
+            });
+            return v;
         }
 
         private TextView line(Context c, int color, int sp) {
@@ -240,16 +259,21 @@ final class MediaWidget extends Panel {
         }
 
         void cover(Bitmap b) {
+            cover(cover, b);
+            cover(small, b);
+        }
+
+        private void cover(ImageView v, Bitmap b) {
             if (b == null) {
-                cover.setScaleType(ImageView.ScaleType.CENTER);
-                cover.setImageResource(R.drawable.info_media);
-                cover.setImageTintList(ColorStateList.valueOf(palette.textDim));
-                cover.setBackgroundColor(palette.raised);
+                v.setScaleType(ImageView.ScaleType.CENTER);
+                v.setImageResource(R.drawable.info_media);
+                v.setImageTintList(ColorStateList.valueOf(palette.textDim));
+                v.setBackgroundColor(palette.raised);
             } else {
-                cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                cover.setImageTintList(null);
-                cover.setImageBitmap(b);
-                cover.setBackground(null);
+                v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                v.setImageTintList(null);
+                v.setImageBitmap(b);
+                v.setBackground(null);
             }
         }
 
@@ -261,10 +285,14 @@ final class MediaWidget extends Panel {
             int gap = Ui.dp(getContext(), Ui.GAP);
             int texts = MeasureSpec.getSize(heightSpec) - Ui.dp(getContext(), Ui.TOUCH);
             int above = Math.max(0, Math.min(gap / 2, texts - high(title)));
-            roomForArtist = texts - above >= high(title) + high(artist);
+            boolean narrow = w < Ui.dp(getContext(), NARROW_DP);
+            MediaStrip.see(previous, !narrow);
+            MediaStrip.see(next, !narrow);
+            MediaStrip.see(small, narrow && w >= Ui.dp(getContext(), SMALL_DP + Ui.TOUCH + 2 * Ui.GAP));
+            roomForArtist = !narrow && texts - above >= high(title) + high(artist);
             showArtist();
             if (top.getPaddingTop() != above) top.setPadding(gap, above, gap, 0);
-            int size = w < Ui.dp(getContext(), 260) ? 0
+            int size = narrow ? 0
                     : Math.max(0, Math.min(Math.min(h, w * 2 / 5), Ui.dp(getContext(), COVER_DP)));
             LayoutParams lp = (LayoutParams) cover.getLayoutParams();
             if (lp.width != size) {
