@@ -121,4 +121,13 @@ final class FirstPlan {
     private int px(float value) {
         return Math.round(value * dp);
     }
+
+    /** One tile with a note moves the line of its whole row up, so that all titles of the row stay in line. */
+    boolean[] noted(boolean[] note) {
+        boolean[] out = new boolean[note.length];
+        for (int i = 0; i < note.length; i++) {
+            for (int j = 0; j < note.length; j++) out[i] |= note[j] && tiles.get(i).top == tiles.get(j).top;
+        }
+        return out;
+    }
 }

@@ -12,6 +12,7 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.widget.ImageView;
@@ -25,19 +26,39 @@ import com.hadesvault.nexusdrive.core.Ui;
 @SuppressLint("AppCompatCustomView")
 final class RailIcon extends ImageView {
     private static final float CORNER = 0.235f;
+    /** Over a pressed icon: the touch area behind it would hardly be seen. */
+    private static final int PRESSED = 0x66000000;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
+    private final Paint press = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Areas on top of each other that together look like a soft shadow, and how far the largest one reaches out, in dp. */
+    private static final int SHADES = 6;
+    private static final float REACH = 6.5f;
     /** The picture when it is square, else null. */
     private Bitmap square;
+    private boolean pressed;
 
     RailIcon(Context c) {
         super(c);
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(Ui.dp(c, 1));
-        shade.setColor(0x24000000);
+        shade.setColor(0x14000000);
+        press.setColor(PRESSED);
+    }
+
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        boolean now = isPressed() || isFocused();
+        if (now == pressed) return;
+        pressed = now;
+        // The colour filter follows the shape of an icon that has one of its own.
+        if (now) setColorFilter(PRESSED, PorterDuff.Mode.SRC_ATOP);
+        else clearColorFilter();
+        invalidate();
     }
 
     @Override
@@ -93,14 +114,15 @@ final class RailIcon extends ImageView {
         }
         float dp = edge.getStrokeWidth();
         float r = box.width() * CORNER;
-        // Four plain areas look like a soft shadow and cost less than a blurred one.
-        for (int i = 0; i < 4; i++) {
-            float out = (4 - 2 * i) * dp;
+        // Plain areas cost less than a blurred one.
+        for (int i = 0; i < SHADES; i++) {
+            float out = (REACH - 1.6f * i) * dp;
             canvas.drawRoundRect(box.left - out, box.top - out + 2.7f * dp, box.right + out, box.bottom + out + 2.7f * dp,
                     r + out, r + out, shade);
         }
         canvas.drawRoundRect(box, r, r, paint);
         float in = dp / 2;
         canvas.drawRoundRect(box.left + in, box.top + in, box.right - in, box.bottom - in, r - in, r - in, edge);
+        if (pressed) canvas.drawRoundRect(box, r, r, press);
     }
 }

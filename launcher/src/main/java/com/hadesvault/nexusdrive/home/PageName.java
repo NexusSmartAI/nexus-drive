@@ -43,8 +43,6 @@ final class PageName extends LinearLayout {
         palette = p;
         icon = iconRes;
         setGravity(Gravity.CENTER);
-        // The sign weighs less than the word, so the middle of the two looks right a little further left.
-        setPadding(0, 0, Ui.dp(c, 14), 0);
         sign = Ui.sign(c, iconRes, p.textDim, 28, null);
         addView(sign);
         word = Ui.text(c, p.textDim, 21);
@@ -79,7 +77,9 @@ final class PageName extends LinearLayout {
                 // Half of it below: a key keeps the rest for its shadow.
                 : Ui.touchArea(c, 0, palette.text, KEY_RADIUS), first ? inset : 0, inset, last ? inset : 0, inset / 2));
         // An inset drawable brings its own padding.
-        setPadding(0, 0, Ui.dp(c, 14), 0);
+        // The sign weighs less than the word, so the middle of the two looks right a little further left. The key of the last name
+        // ends before the view does, so there is more of it.
+        setPadding(0, Ui.dp(c, 2), Ui.dp(c, last && !first ? 18 : 14), 0);
         setSelected(chosen);
         setContentDescription(off ? c.getString(R.string.info_radar_off) : word.getText());
     }

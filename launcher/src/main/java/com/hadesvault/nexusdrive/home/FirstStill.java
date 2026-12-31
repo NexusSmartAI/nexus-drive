@@ -16,7 +16,7 @@ import java.util.List;
 final class FirstStill implements Still {
     enum Kind { KEY, ANSWERS, THEME, LINE, MAIN }
 
-    /** Where things stand in a tile, in dp from its lower edge; one with a note needs more room below. */
+    /** Where things stand in a tile, in dp from its lower edge; a row in which one has a note needs more room below. */
     static final int LINE = 62;
     static final int LINE_WITH_NOTE = 72;
     /** The field with the answers: from the upper edge, and inside the well. */

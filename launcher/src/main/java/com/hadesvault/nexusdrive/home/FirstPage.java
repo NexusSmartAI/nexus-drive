@@ -121,12 +121,18 @@ final class FirstPage extends ViewGroup {
     private void bake() {
         getLocationInWindow(corner);
         FirstStill s = plan.scrolls ? new FirstStill(0, -above()) : new FirstStill(corner[0], corner[1]);
+        boolean[] note = new boolean[tiles.size()];
+        for (int i = 0; i < note.length; i++) {
+            SettingsTile t = tiles.get(i);
+            note[i] = t.answers.isEmpty() && t.note != null && t.note.length() > 0;
+        }
+        note = plan.noted(note);
         for (int i = 0; i < tiles.size(); i++) {
             SettingsTile t = tiles.get(i);
+            views.get(i).high(note[i]);
             FirstStill.Kind kind = t.id.equals(THEME) ? FirstStill.Kind.THEME
                     : t.answers.isEmpty() ? FirstStill.Kind.KEY : FirstStill.Kind.ANSWERS;
-            s.add(plan.tiles.get(i), kind, t.picture instanceof TileArt ? (TileArt) t.picture : null, t.note != null && t.note.length() > 0,
-                    t.columns);
+            s.add(plan.tiles.get(i), kind, t.picture instanceof TileArt ? (TileArt) t.picture : null, note[i], t.columns);
         }
         s.add(plan.more, FirstStill.Kind.LINE, null, false, 1);
         if (plan.finish != null) s.add(plan.finish, FirstStill.Kind.MAIN, null, false, 1);

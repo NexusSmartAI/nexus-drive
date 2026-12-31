@@ -121,6 +121,11 @@ public final class Material {
         around.offset(0, 3 * dp);
         canvas.drawPath(around, blurred(5, depth));
         canvas.restore();
+        lip(x, y, w, h, radius);
+    }
+
+    /** The light on the edge around a sunken field. */
+    public void lip(float x, float y, float w, float h, float radius) {
         frame(x - dp, y - dp, w + 2 * dp, h + 2 * dp, radius + dp, dp, down(y - dp, y + h + dp,
                 new int[]{0x4D000000, 0x0A888888, 0x17FFFFFF}, new float[]{0, 0.5f, 1}));
     }

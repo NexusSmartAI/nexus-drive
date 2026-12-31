@@ -79,7 +79,7 @@ public final class Ui {
     public static Drawable tile(Context c, Palette p) {
         // Over a landscape the ground shines through a little, as in the baked tile.
         float share = p.land == null ? 1 : 0.8f;
-        return face(c, Palette.part(p.tile0, share), Palette.part(p.tile1, share), RADIUS);
+        return face(c, Palette.part(p.tile0, share), Palette.part(p.tile1, share), RADIUS, Face.TILE);
     }
 
     /** The same, when a tap on the whole tile does something. */
@@ -90,7 +90,7 @@ public final class Ui {
     /** A raised key that answers to touch. The colours are pairs of Palette, such as key0 and key1. */
     public static Drawable key(Context c, Palette p, int top, int bottom, int radius) {
         GradientDrawable under = area(c, 0x40000000, radius);
-        LayerDrawable all = new LayerDrawable(new Drawable[]{under, face(c, top, bottom, radius)});
+        LayerDrawable all = new LayerDrawable(new Drawable[]{under, face(c, top, bottom, radius, Face.KEY)});
         // The shadow lies inside the bounds, so that no neighbour has to leave room for it.
         all.setLayerInset(0, 0, dp(c, 2), 0, 0);
         all.setLayerInset(1, 0, 0, 0, dp(c, 2));
@@ -106,11 +106,8 @@ public final class Ui {
         return d;
     }
 
-    private static Drawable face(Context c, int top, int bottom, int radius) {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
-        d.setCornerRadius(dp(c, radius));
-        d.setStroke(dp(c, 1), 0x1CFFFFFF);
-        return d;
+    private static Drawable face(Context c, int top, int bottom, int radius, float strength) {
+        return new Face(top, bottom, dp(c, radius), dp(c, 1), strength);
     }
 
     /** An area that answers to touch. */

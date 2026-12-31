@@ -48,6 +48,8 @@ final class TileView extends ViewGroup {
     private Drawable picture;
     private int columns = 1;
     private boolean choice;
+    /** The line stands higher, because a tile of this row has a note. */
+    private boolean high;
 
     /** @param arrowRes 0 for none */
     TileView(Context c, Palette p, Kind kind, int arrowRes) {
@@ -79,6 +81,13 @@ final class TileView extends ViewGroup {
         } else {
             tap(t.tap);
         }
+        place();
+        invalidate();
+    }
+
+    void high(boolean on) {
+        if (high == on) return;
+        high = on;
         place();
         invalidate();
     }
@@ -136,9 +145,11 @@ final class TileView extends ViewGroup {
         int h = MeasureSpec.getSize(heightSpec);
         setMeasuredDimension(w, h);
         if (answers.isEmpty()) return;
-        int high = MeasureSpec.makeMeasureSpec(h - px(78), MeasureSpec.EXACTLY);
+        int high = h - px(78);
+        if (kind != Kind.THEME) high += px(Answer.SHADOW);
         for (int i = 0; i < answers.size(); i++) {
-            answers.get(i).measure(MeasureSpec.makeMeasureSpec(left(i + 1, w) - left(i, w) - between(), MeasureSpec.EXACTLY), high);
+            answers.get(i).measure(MeasureSpec.makeMeasureSpec(left(i + 1, w) - left(i, w) - between(), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(high, MeasureSpec.EXACTLY));
         }
     }
 
@@ -174,12 +185,12 @@ final class TileView extends ViewGroup {
         if (w == 0) return;
         if (arrow != null) {
             int half = px(12.6f);
-            float up = kind == Kind.TILE ? h - px(note.isEmpty() ? 31 : 36) : h / 2f;
+            float up = kind == Kind.TILE ? h - px(high ? 36 : 31) : h / 2f;
             int x = w - px(32);
             arrow.setBounds(x - half, Math.round(up) - half, x + half, Math.round(up) + half);
         }
         if (picture == null) return;
-        float room = h - px(note.isEmpty() ? FirstStill.LINE : FirstStill.LINE_WITH_NOTE);
+        float room = h - px(high ? FirstStill.LINE_WITH_NOTE : FirstStill.LINE);
         float dp = getResources().getDisplayMetrics().density;
         float k = FirstStill.scale(w / dp, room / dp, columns);
         int halfW = Math.round(picture.getIntrinsicWidth() * k / 2);
@@ -198,7 +209,7 @@ final class TileView extends ViewGroup {
         } else if (choice) {
             canvas.drawText(titleSeen, x, px(39), titlePaint);
         } else {
-            canvas.drawText(titleSeen, x, h - px(noteSeen.isEmpty() ? 23 : 41), titlePaint);
+            canvas.drawText(titleSeen, x, h - px(!noteSeen.isEmpty() ? 41 : high ? 28 : 23), titlePaint);
             if (!noteSeen.isEmpty()) canvas.drawText(noteSeen, x, h - px(17), notePaint);
             if (picture != null) picture.draw(canvas);
         }
@@ -207,6 +218,8 @@ final class TileView extends ViewGroup {
 
     /** One answer: its drawing and its word. For the themes both the drawing and the raised key are in the picture behind. */
     private static final class Answer extends View {
+        /** Below the raised key, over the edge of the field, in dp. */
+        static final int SHADOW = 2;
         private final Palette palette;
         private final boolean theme;
         private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -262,7 +275,7 @@ final class TileView extends ViewGroup {
         protected void onDraw(Canvas canvas) {
             if (picture != null) picture.draw(canvas);
             float base = theme ? getHeight() - Ui.dp(getContext(), 21)
-                    : picture == null ? getHeight() / 2f + Ui.dp(getContext(), 7) : getHeight() - Ui.dp(getContext(), 24);
+                    : picture == null ? getHeight() / 2f + Ui.dp(getContext(), 6) : getHeight() - Ui.dp(getContext(), 24 + SHADOW);
             canvas.drawText(seen, getWidth() / 2f, base, paint);
         }
     }

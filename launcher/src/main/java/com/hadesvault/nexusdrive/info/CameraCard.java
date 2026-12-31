@@ -44,7 +44,8 @@ final class CameraCard extends ArtTile {
         note = words(p.textDim, Ui.TEXT_MIN, false);
         move = Ui.iconButton(c, p, R.drawable.info_move, c.getString(R.string.info_camera_place),
                 () -> Toast.makeText(c, R.string.info_camera_place_how, Toast.LENGTH_LONG).show());
-        move.setImageTintList(ColorStateList.valueOf(p.textDim));
+        // Seldom needed, so it stays in the background.
+        move.setImageTintList(ColorStateList.valueOf(Palette.part(p.faint, 0.6f)));
         move.setVisibility(GONE);
         addView(move);
     }
@@ -55,6 +56,8 @@ final class CameraCard extends ArtTile {
      */
     void show(CharSequence name, boolean large, CharSequence more, CharSequence spoken) {
         word.setTextSize(large ? 30 : 24);
+        // The sign for degrees weighs little, so its digits stand in the middle and not the whole.
+        word.setTranslationX(large ? dp(3) : 0);
         set(word, name);
         if (note.getText().length() == 0 != (more.length() == 0)) requestLayout();
         set(note, more);

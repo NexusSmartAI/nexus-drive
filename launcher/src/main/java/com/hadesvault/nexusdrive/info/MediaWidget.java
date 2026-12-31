@@ -155,7 +155,7 @@ final class MediaWidget extends Panel {
      */
     final class Content extends LinearLayout {
         private static final int NARROW_DP = 260;
-        private static final int SMALL_DP = 56;
+        private static final int SMALL_DP = 50;
         private final ImageView cover;
         /** The cover in a narrow card. */
         private final ImageView small;
@@ -283,9 +283,19 @@ final class MediaWidget extends Panel {
             int h = MeasureSpec.getSize(heightSpec) - Ui.dp(getContext(), Ui.TOUCH + Ui.GAP);
             // The buttons keep their size in a low card; there the title stands alone.
             int gap = Ui.dp(getContext(), Ui.GAP);
-            int texts = MeasureSpec.getSize(heightSpec) - Ui.dp(getContext(), Ui.TOUCH);
-            int above = Math.max(0, Math.min(gap / 2, texts - high(title)));
             boolean narrow = w < Ui.dp(getContext(), NARROW_DP);
+            title.setTextSize(narrow ? 18 : 20);
+            int texts = MeasureSpec.getSize(heightSpec) - Ui.dp(getContext(), Ui.TOUCH);
+            // A narrow card has no artist, and cuts most titles after two words: with room, a second line.
+            boolean two = narrow && texts >= 2 * high(title) + gap;
+            if (title.getMaxLines() != (two ? 2 : 1)) {
+                title.setSingleLine(!two);
+                title.setMaxLines(two ? 2 : 1);
+            }
+            int below = two ? Math.min(gap * 2 / 3, texts - 2 * high(title) - gap / 4) : 0;
+            if (getPaddingBottom() != below) setPadding(0, 0, 0, below);
+            texts -= below;
+            int above = Math.max(0, Math.min(gap / 2, texts - (two ? 2 : 1) * high(title)));
             ArtTile.see(previous, !narrow);
             ArtTile.see(next, !narrow);
             ArtTile.see(small, narrow && w >= Ui.dp(getContext(), SMALL_DP + Ui.TOUCH + 2 * Ui.GAP));

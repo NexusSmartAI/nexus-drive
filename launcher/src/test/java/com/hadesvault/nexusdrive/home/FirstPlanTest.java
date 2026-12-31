@@ -78,4 +78,14 @@ public class FirstPlanTest {
         double whole = (double) (w - gap) * (p.height - Math.round(78 * dp));
         assertEquals(1, area / whole, 0.02);
     }
+
+    @Test
+    public void aNoteMovesTheLineOfItsRowOnly() {
+        FirstPlan p = FirstPlan.of(1280, 720, 1, TRIAL, false);
+        boolean[] note = new boolean[7];
+        assertFalse(p.noted(note)[4]);
+        note[4] = true;
+        boolean[] high = p.noted(note);
+        for (int i = 0; i < 7; i++) assertEquals("" + i, i >= 3, high[i]);
+    }
 }

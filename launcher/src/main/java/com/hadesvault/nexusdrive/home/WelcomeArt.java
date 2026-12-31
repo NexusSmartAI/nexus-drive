@@ -23,6 +23,7 @@ final class WelcomeArt {
     private static final int HALF_WIDTH = 290;
     private static final int HALF_HEIGHT = 176;
     private static final int CAMERA = 0xFF101012;
+    private static final int RING = 34;
 
     private WelcomeArt() {
     }
@@ -43,8 +44,8 @@ final class WelcomeArt {
         camera(m, 0, 88);
         camera(m, -40, -8);
         camera(m, 40, -8);
-        unseen(m, 210, -138);
-        unseen(m, -236, 138);
+        unseen(m, 206, -136);
+        unseen(m, -240, 136);
         m.canvas.restore();
     }
 
@@ -59,25 +60,28 @@ final class WelcomeArt {
         m.ring(x, y, 5, 2.6f, m.p.accent);
     }
 
-    /** Somebody from above, walking, in a dashed ring with a question mark. */
+    /** Somebody who walks, in a dashed ring with a question mark. Seen from the side, so that he is known at a glance. */
     private static void unseen(Material m, float x, float y) {
         Palette p = m.p;
-        Path legs = new Path();
-        legs.moveTo(x - 7, y);
-        legs.lineTo(x - 7, y + 13);
-        legs.moveTo(x + 7, y);
-        legs.lineTo(x + 7, y - 13);
-        m.line(legs, 7, p.other1);
-        m.rect(x - 17, y - 7, 34, 14, 7, p.otherMiddle);
-        m.circle(x, y, 7.5f, p.textDim);
+        m.canvas.save();
+        m.canvas.translate(x, y);
+        m.canvas.scale(0.82f, 0.82f);
+        m.line(Shapes.path("M2 7L5 17 10 26.5l3.5-.5"), 5.6f, p.other0);
+        m.line(Shapes.path("M4.5-11.5L9.5-3 13.5 2.5"), 4.2f, p.other0);
+        m.line(Shapes.path("M-1.5 7L-3.5 17-8 27h4"), 5.8f, p.textDim);
+        m.fill(Shapes.path("M-7.5-8C-7.5-13.5-4-15.5 0-15.5S7.5-13.5 7.5-8L6 9.5Q0 11.5-6 9.5z"), p.textDim);
+        m.line(Shapes.path("M-5.5-11L-9.5-2-7 5.5"), 4.4f, Palette.mix(p.textDim, p.text, 0.3f));
+        m.rect(-2.2f, -19, 4.4f, 6, 2, p.textDim);
+        m.circle(0.6f, -23.5f, 5.9f, Palette.mix(p.textDim, p.text, 0.3f));
+        m.canvas.restore();
         Paint dashes = m.pen(2, p.textDim);
         dashes.setPathEffect(new DashPathEffect(new float[]{7, 6}, 0));
-        m.canvas.drawCircle(x, y, 30, dashes);
+        m.canvas.drawCircle(x, y, RING, dashes);
         dashes.setPathEffect(null);
         Paint mark = m.fill(p.text);
         mark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         mark.setTextSize(26);
         mark.setTextAlign(Paint.Align.CENTER);
-        m.canvas.drawText("?", x + 48, y + 9, mark);
+        m.canvas.drawText("?", x + RING + 18, y + 9, mark);
     }
 }

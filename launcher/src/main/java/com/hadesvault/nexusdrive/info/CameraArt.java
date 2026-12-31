@@ -40,8 +40,10 @@ final class CameraArt {
         for (int side = 0; side < 360; side += 90) m.lit(Shapes.arc(x, y, GROOVE * k, side - 29, side + 29), 5 * k);
         float in = INSIDE * k;
         m.canvas.save();
-        m.canvas.clipPath(Material.round(x - in, y - in, 2 * in, 2 * in, in));
-        m.circle(x, y, in, Material.around(x, y, 150 * k, p.camera0, p.camera1));
+        // A little further than the field goes: the ring is drawn over the end, so that its edge is smooth.
+        float out = in + 3 * k;
+        m.canvas.clipPath(Material.round(x - out, y - out, 2 * out, 2 * out, out));
+        m.circle(x, y, out, Material.around(x, y, 150 * k, p.camera0, p.camera1));
         Path lanes = new Path();
         for (int side = -1; side <= 1; side += 2) {
             lanes.moveTo(x + side * 64 * k, y - 160 * k);
@@ -59,8 +61,11 @@ final class CameraArt {
         camera(m, x, y + 92 * k, k);
         camera(m, x - 41 * k, y - 8 * k, k);
         camera(m, x + 41 * k, y - 8 * k, k);
-        m.canvas.restore();
         m.wellEdge(x - in, y - in, 2 * in, 2 * in, in, Material.INNER);
+        m.canvas.restore();
+        float edge = GROOVE * k - 4 * k;
+        m.ring(x, y, (in + edge) / 2, edge - in, Material.down(y - RADIUS * k, y + RADIUS * k, p.ring0, p.ring1));
+        m.lip(x - in, y - in, 2 * in, 2 * in, in);
     }
 
     /** What one camera sees. */
