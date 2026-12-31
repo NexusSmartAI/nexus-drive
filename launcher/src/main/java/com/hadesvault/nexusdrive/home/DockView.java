@@ -6,6 +6,8 @@ package com.hadesvault.nexusdrive.home;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
+import android.graphics.drawable.InsetDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,7 +26,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** All apps, the favourites, and the settings: a rail in landscape, a bar in portrait. */
+/**
+ * All apps, the favourites, and the settings: a rail in landscape, a bar in portrait. Its tile is in the picture behind the
+ * screen, see RailStill, and a little smaller than this view, so that the finger has more room than the eye sees.
+ */
 final class DockView extends LinearLayout {
     interface Actions {
         void openDrawer();
@@ -36,6 +41,12 @@ final class DockView extends LinearLayout {
         void menu(AppEntry app);
     }
 
+    /** Icons of apps, their distance when there is room for it, and the signs, in dp. */
+    private static final int ICON = 54;
+    private static final int PITCH = 70;
+    private static final int APPS_SIGN = 30;
+    private static final int SETTINGS_SIGN = 31;
+
     private final Core core;
     private final Actions actions;
     private final List<Cancel> loading = new ArrayList<>();
@@ -45,6 +56,10 @@ final class DockView extends LinearLayout {
     /** The apps come from DockMemory. */
     private boolean remembered;
     private boolean built;
+    private ImageView all;
+    private LinearLayout row;
+    /** From the edges of this view to the tile. */
+    private final Rect around = new Rect();
 
     DockView(Context c, Core core, Palette p, Actions actions) {
         super(c);
@@ -69,7 +84,7 @@ final class DockView extends LinearLayout {
         boolean same = this.remembered ? DockMemory.same(list, apps) : list.equals(apps) && iconsShown();
         apps = list;
         this.remembered = remembered;
-        // Before the first layout the direction is not known yet; vertical() builds then.
+        // Before the first layout the direction is not known yet; place() builds then.
         if (built && !same) build();
     }
 
@@ -81,11 +96,22 @@ final class DockView extends LinearLayout {
         return true;
     }
 
-    void vertical(boolean vertical) {
+    /** @param tile and @param dock the drawn menu and this view, as HomePlan has placed them */
+    void place(boolean vertical, HomePlan.Box tile, HomePlan.Box dock) {
         int wanted = vertical ? VERTICAL : HORIZONTAL;
-        if (built && getOrientation() == wanted) return;
+        int l = tile.left - dock.left;
+        int t = tile.top - dock.top;
+        int r = dock.right() - tile.right();
+        int b = dock.bottom() - tile.bottom();
+        if (built && getOrientation() == wanted && around.left == l && around.top == t && around.right == r && around.bottom == b) return;
+        around.set(l, t, r, b);
         setOrientation(wanted);
         build();
+    }
+
+    /** While the list of all apps is open its key closes it again. */
+    void open(boolean open) {
+        if (all != null) all.setSelected(open);
     }
 
     private void build() {
@@ -96,20 +122,23 @@ final class DockView extends LinearLayout {
         removeAllViews();
         Context c = getContext();
         boolean vertical = getOrientation() == VERTICAL;
+        boolean open = all != null && all.isSelected();
         int touch = Ui.dp(c, Ui.TOUCH);
         int gap = Ui.dp(c, 8);
-        setPadding(vertical ? 0 : gap / 2, vertical ? gap : 0, vertical ? 0 : gap / 2, vertical ? gap : 0);
+        // The last cell ends a little before the tile, so that its sign has the same room on all sides.
+        int last = Ui.dp(c, RailStill.SIGN) - touch / 2;
+        setPadding(vertical ? 0 : around.left, vertical ? around.top : 0, vertical ? 0 : around.right + last,
+                vertical ? around.bottom + last : 0);
 
-        ImageView all = Ui.iconButton(c, palette, R.drawable.home_apps, c.getString(R.string.home_all_apps),
-                actions::openDrawer);
-        all.setBackground(Ui.touchArea(c, palette.accent, palette.onAccent));
-        all.setImageTintList(ColorStateList.valueOf(palette.onAccent));
-        addView(all, new LayoutParams(touch, touch));
+        all = key(R.drawable.home_apps, c.getString(R.string.home_all_apps), APPS_SIGN, vertical);
+        all.setOnClickListener(v -> actions.openDrawer());
+        all.setSelected(open);
+        addView(all, cell(vertical, touch));
 
-        LinearLayout row = new LinearLayout(c);
+        row = new LinearLayout(c);
         row.setOrientation(getOrientation());
         row.setGravity(Gravity.CENTER);
-        for (AppEntry app : apps) row.addView(favourite(app), new LayoutParams(touch, touch));
+        for (AppEntry app : apps) row.addView(favourite(app, vertical), cell(vertical, touch));
         ViewGroup scroll = vertical ? new ScrollView(c) : new HorizontalScrollView(c);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -118,23 +147,71 @@ final class DockView extends LinearLayout {
         scroll.addView(row, new ViewGroup.LayoutParams(vertical ? ViewGroup.LayoutParams.MATCH_PARENT
                 : ViewGroup.LayoutParams.WRAP_CONTENT, vertical ? ViewGroup.LayoutParams.WRAP_CONTENT
                 : ViewGroup.LayoutParams.MATCH_PARENT));
-        LayoutParams middle = vertical ? new LayoutParams(touch, 0, 1) : new LayoutParams(0, touch, 1);
-        if (vertical) middle.setMargins(0, gap, 0, gap);
-        else middle.setMargins(gap, 0, gap, 0);
+        LayoutParams middle = cell(vertical, 0);
+        middle.weight = 1;
+        // It ends at the line, and has as much room at the other end: so the icons stand in the middle of the tile.
+        if (vertical) middle.setMargins(0, gap, 0, gap / 2);
+        else middle.setMargins(gap, 0, gap / 2, 0);
         addView(scroll, middle);
 
-        addView(Ui.iconButton(c, palette, R.drawable.home_settings, c.getString(R.string.home_settings_title),
-                actions::openSettings), new LayoutParams(touch, touch));
+        ImageView settings = key(R.drawable.home_settings, c.getString(R.string.home_settings_title), SETTINGS_SIGN, vertical);
+        settings.setOnClickListener(v -> actions.openSettings());
+        addView(settings, cell(vertical, touch));
     }
 
-    private View favourite(AppEntry app) {
+    /** As wide as the whole view: a finger beside the tile still counts. */
+    private static LayoutParams cell(boolean vertical, int length) {
+        return vertical ? new LayoutParams(LayoutParams.MATCH_PARENT, length) : new LayoutParams(length, LayoutParams.MATCH_PARENT);
+    }
+
+    /** The icons stand as in the drawing when there is room, and closer together before one of them has to be scrolled to. */
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        boolean vertical = getOrientation() == VERTICAL;
         Context c = getContext();
-        ImageView v = new ImageView(c);
-        int pad = Ui.dp(c, (Ui.TOUCH - 48) / 2f);
-        v.setPadding(pad, pad, pad, pad);
-        v.setContentDescription(app.label);
-        v.setBackground(Ui.touchArea(c, 0, palette.text));
+        int touch = Ui.dp(c, Ui.TOUCH);
+        int n = row == null ? 0 : row.getChildCount();
+        int room = (vertical ? MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom()
+                : MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight()) - 2 * touch - Ui.dp(c, 12);
+        int length = n == 0 ? touch : Math.max(touch, Math.min(Ui.dp(c, PITCH), room / n));
+        for (int i = 0; i < n; i++) {
+            ViewGroup.LayoutParams lp = row.getChildAt(i).getLayoutParams();
+            if ((vertical ? lp.height : lp.width) == length) continue;
+            if (vertical) lp.height = length;
+            else lp.width = length;
+            row.getChildAt(i).setLayoutParams(lp);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private ImageView key(int sign, CharSequence words, int size, boolean vertical) {
+        ImageView v = new ImageView(getContext());
+        v.setImageResource(sign);
+        v.setImageTintList(ColorStateList.valueOf(palette.text));
+        prepare(v, words, size, vertical);
+        return v;
+    }
+
+    /** @param size of the picture in dp; a very narrow tile makes it smaller */
+    private void prepare(ImageView v, CharSequence words, int size, boolean vertical) {
+        Context c = getContext();
+        int in = Ui.dp(c, 6);
+        int pad = Ui.dp(c, 5);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        // Across only the sides of the tile count; the size comes from the length of the cell, which is never less than 64.
+        int end = Ui.dp(c, (Ui.TOUCH - size) / 2f);
+        if (vertical) v.setPadding(around.left + pad, end, around.right + pad, end);
+        else v.setPadding(end, around.top + pad, end, around.bottom + pad);
+        v.setContentDescription(words);
+        v.setBackground(new InsetDrawable(Ui.touchArea(c, 0, palette.text, Ui.KEY_RADIUS),
+                vertical ? around.left + in : in, vertical ? in : around.top + in,
+                vertical ? around.right + in : in, vertical ? in : around.bottom + in));
         v.setFocusable(true);
+    }
+
+    private View favourite(AppEntry app, boolean vertical) {
+        ImageView v = new RailIcon(getContext());
+        prepare(v, app.label, ICON, vertical);
         v.setOnClickListener(x -> actions.open(app));
         v.setOnLongClickListener(x -> {
             actions.menu(app);

@@ -23,15 +23,15 @@ public class ClockTextTest {
 
     private String text(String utc, TimeZone zone) {
         clock.set(at(utc), zone);
-        return new String(clock.text);
+        return new String(clock.text) + " " + clock.date;
     }
 
     @Test
     public void looksAsWanted() {
-        assertEquals("2026-01-01 10:08:05", text("2026-01-01T04:38:05Z", COLOMBO));
-        assertEquals("2026-01-01 10:08", clock.spoken());
-        assertEquals("the day of the place, and 24 hours", "2027-01-01 00:00:00", text("2026-12-31T18:30:00.999Z", COLOMBO));
-        assertEquals("another time zone counts at once", "2026-12-31 18:30:00",
+        assertEquals("10:08 Thu 1 Jan", text("2026-01-01T04:38:05Z", COLOMBO));
+        assertEquals("10:08, Thu 1 Jan", clock.spoken());
+        assertEquals("the day of the place, and 24 hours", "00:00 Fri 1 Jan", text("2026-12-31T18:30:00.999Z", COLOMBO));
+        assertEquals("another time zone counts at once", "18:30 Thu 31 Dec",
                 text("2026-12-31T18:30:00Z", TimeZone.getTimeZone("UTC")));
     }
 

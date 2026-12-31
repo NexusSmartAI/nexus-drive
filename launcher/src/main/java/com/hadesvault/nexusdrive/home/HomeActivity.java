@@ -6,6 +6,7 @@ package com.hadesvault.nexusdrive.home;
 
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.Process;
@@ -98,6 +99,7 @@ public final class HomeActivity extends NexusActivity {
         arrange();
         pane.page(PageMemory.now(core().settings(), FreeWindow.bootCount(this), slept()));
         tick();
+        pane.started(true);
         deck.started(true);
         lights = core().status().listen(this::showStatus);
         core().work().shown(true, Core.elapsed());
@@ -112,6 +114,7 @@ public final class HomeActivity extends NexusActivity {
         started = false;
         second.cancel();
         welcome.cancel();
+        pane.started(false);
         deck.started(false);
         apps.cancel();
         lights.cancel();
@@ -349,8 +352,14 @@ public final class HomeActivity extends NexusActivity {
             drawer = new DrawerView(this, core(), palette(), new DrawerActions());
             root.addView(drawer);
         }
+        // The menu stays beside it. Asked each time, because the screen may have been turned.
+        Rect beside = pane.besideDock();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        lp.setMargins(beside.left, beside.top, beside.right, beside.bottom);
+        drawer.setLayoutParams(lp);
         deck.covered(true);
-        pane.setVisibility(View.GONE);
+        pane.drawer(true);
         drawer.setVisibility(View.VISIBLE);
         drawer.opened();
         drawer.setAlpha(0);
@@ -362,7 +371,7 @@ public final class HomeActivity extends NexusActivity {
         if (!drawerOpen()) return;
         drawer.closed();
         drawer.setVisibility(View.GONE);
-        pane.setVisibility(View.VISIBLE);
+        pane.drawer(false);
         deck.covered(false);
         tick();
     }
@@ -384,7 +393,8 @@ public final class HomeActivity extends NexusActivity {
     private final class DockActions implements DockView.Actions {
         @Override
         public void openDrawer() {
-            HomeActivity.this.openDrawer();
+            if (drawerOpen()) closeDrawer();
+            else HomeActivity.this.openDrawer();
         }
 
         @Override
