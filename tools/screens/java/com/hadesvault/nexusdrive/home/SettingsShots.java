@@ -63,6 +63,8 @@ final class SettingsShots {
             Palette p = host.core().theme().palette();
             return Arrays.asList(
                     SettingsTile.key("copy", copy, TileArt.copyToUsb(host.activity(), p), "12 GB, not copied yet", () -> { }, 2),
+                    // The samples have internet, and this PC has no network that Android would know.
+                    SettingsTile.key(FirstPage.INTERNET, R.string.home_tile_internet, TileArt.internet(host.activity(), p), null, () -> { }, 1),
                     SettingsTile.choice("recording", title, Arrays.asList(
                             new SettingsTile.Answer("On", TileArt.record(host.activity(), p, true), true, () -> { }),
                             new SettingsTile.Answer("Pause", TileArt.pause(host.activity(), p, false), false, () -> { })), 1));

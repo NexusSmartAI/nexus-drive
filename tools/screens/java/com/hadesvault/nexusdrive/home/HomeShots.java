@@ -74,6 +74,7 @@ final class HomeShots {
         s.add("home-pressed", () -> {
             Home home = evening(Theme.GRAPHITE);
             home.dock().getChildAt(0).setPressed(true);
+            Stage.find(home.dock(), RailIcon.class).setPressed(true);
             home.card(WidgetSpec.WEATHER).getChildAt(0).setPressed(true);
             ((ViewGroup) home.card(WidgetSpec.OBD).getChildAt(0)).getChildAt(0).setPressed(true);
             return home.picture();

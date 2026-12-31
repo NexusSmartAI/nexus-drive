@@ -21,6 +21,7 @@ import android.graphics.drawable.Drawable;
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Material;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Shapes;
 import com.hadesvault.nexusdrive.core.Theme;
 
 import java.util.ArrayList;
@@ -111,31 +112,58 @@ public final class Packages extends PackageManager {
     @Override
     public Drawable getApplicationIcon(String name) {
         String label = apps.getOrDefault(name, "?");
-        if (label.equals("Music")) return new Sign(0xFFF28AAE, 0xFFD9517F, R.drawable.core_music);
-        if (label.equals("Messages")) return new Sign(0xFF5FB0FF, 0xFF2C7BE5, R.drawable.core_message);
-        if (label.equals("Phone")) return new Sign(0xFF62D08A, 0xFF2FA45C, R.drawable.core_call);
+        if (label.equals("Music")) return new Sign(0xFFF28AAE, 0xFFD9517F, NOTE, null);
+        if (label.equals("Messages")) return new Sign(0xFF5FB0FF, 0xFF2C7BE5, null, BUBBLE);
+        if (label.equals("Phone")) return new Sign(0xFF62D08A, 0xFF2FA45C, null, RECEIVER);
         if (label.equals("Car data")) return new Sign(0xFF8E9099, 0xFF5F6169, R.drawable.obd_gauge);
         return new Icon(label.charAt(0), new ArrayList<>(apps.keySet()).indexOf(name));
     }
+
+    private static final String NOTE = "M-1.5 5.5V-9C0-5.5 6.5-5.5 5.5 1";
+    /** Of the note. */
+    private static final String HEAD = "M-8.6 5.8a3.9 3.2 0 1 1 7.8 0a3.9 3.2 0 1 1-7.8 0z";
+    private static final String BUBBLE = "M-7-8.5H7a3 3 0 0 1 3 3V3a3 3 0 0 1-3 3H1.5L-3.5 10V6H-7a3 3 0 0 1-3-3V-5.5a3 3 0 0 1 3-3z";
+    private static final String RECEIVER = "M-6.5-9.5c-3 1-4 4-2 8.5s6 8.5 10.5 10.5c4 1.5 6.5-1 7-3.5l-5-4-3 2c-3-1-5-4-6-6.5l3-2.5z";
 
     /** As the samples of the design draw it. */
     private static final class Sign extends Icon {
         private final int top;
         private final int bottom;
-        private final int sign;
+        private int res;
+        private String line;
+        private String area;
 
-        Sign(int top, int bottom, int sign) {
+        Sign(int top, int bottom, int res) {
             super(' ', 0);
             this.top = top;
             this.bottom = bottom;
-            this.sign = sign;
+            this.res = res;
+        }
+
+        /** @param line and area are paths around the middle of 24 x 24 */
+        Sign(int top, int bottom, String line, String area) {
+            this(top, bottom, 0);
+            this.line = line;
+            this.area = area;
         }
 
         @Override
         public void draw(Canvas c) {
             float s = getBounds().width();
-            new Material(c, Palette.of(Theme.GRAPHITE), s / 54, Math.round(s), Math.round(s)).app(0, 0, s, top, bottom);
-            Drawable d = Stage.app().getDrawable(sign);
+            // A full square, as many players show them. Corners, edge and shadow are the work of the rail.
+            Material m = new Material(c, Palette.of(Theme.GRAPHITE), s / 54, Math.round(s), Math.round(s));
+            m.rect(0, 0, s, s, 0, Material.down(0, s, top, bottom));
+            if (res == 0) {
+                c.save();
+                c.translate(s / 2, s / 2);
+                c.scale(s * 0.6f / 24, s * 0.6f / 24);
+                if (line != null) m.line(Shapes.path(line), 2.4f, 0xFFFFFFFF);
+                m.fill(Shapes.path(area == null ? HEAD : area), 0xFFFFFFFF);
+                if (BUBBLE.equals(area)) m.line(Shapes.path("M-5.5-3.2H5.5M-5.5 1H1.5"), 2, bottom);
+                c.restore();
+                return;
+            }
+            Drawable d = Stage.app().getDrawable(res);
             int in = Math.round(s * 0.2f);
             d.setTint(0xFFFFFFFF);
             d.setBounds(in, in, Math.round(s) - in, Math.round(s) - in);

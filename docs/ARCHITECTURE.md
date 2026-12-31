@@ -304,7 +304,9 @@ line again, and there are at most two to the map server in one network. The call
   when Android wants memory and the screen is not seen. `Still` draws into it; it runs in the background, so it holds only final values and never a view.
 - `Material`: `ground, tile, key, app, well, wellRound, disc, soft, across, upright, lit, shadow` and plain shapes. Blurred shadows work only there, on the canvas of a bitmap. `Landscape` is the ground of Dusk and Teal;
   its blurred copy is made at a quarter of the size. `Shapes` turns SVG path texts into paths.
-- Home: `HomePane` puts the tiles of `HomePlan` into the picture; `WidgetHost.still()` adds the drawing of a card. Live values are drawn above by the views, with all objects made once. When the cards scroll, a second, clear `StillView` scrolls with them.
+- Home: `HomePane` puts the tiles of `HomePlan` into the picture; `WidgetHost.still()` adds the drawing of a card. Live values are drawn above by the views, with all objects made once. When the cards scroll, a second, clear `StillView` scrolls with them;
+  otherwise it has no height and so holds no picture.
+- `BakeOrder` (tested) adds up the parts that have to be drawn again. After a lack of memory the old picture stays, everything is tried again once after 5 seconds, and then with the next change.
 - Lists that scroll take `Ui.tile`, `Ui.key` and `Ui.well`: the same material without a blur.
 - `python tools/screens/screens.py` draws the real screens on a PC, with the real drawing of Radar in its place, and compares them with samples, see its README.
   `tools/pictures/make.py` takes the home screens of the README from it.
@@ -453,6 +455,10 @@ final class ObdGate {
   "on screen" for `WidgetDeck`. So both widgets are hidden first, which gives Radar's surface back, then the page slides, then the new one is shown: a surface of Android 9 does not
   move together with the views around it. A page gets its widget when it is seen for the first time.
 - `PageMemory` (tested) keeps the chosen page until the next start of the player (`Settings.Global.BOOT_COUNT`) or a sleep of a minute.
+- `StripPlan` (tested) says where clock and date stand: the date never runs through the ring of the speed.
+- `MapKeySide` (tested) says at which edge the keys of the map are, for the map and for the plate over it. `KeyPlan.carX/lowest` keep the car clear of both.
+  Names of streets lie along the street (`Label.turn`).
+- `RadarNews.askSound` answers false when Radar cannot be reached. While the page with the switch is open, `RadarWatch` first binds again and then hands the last wish on.
 - `StripView` draws clock and icons. `HomeActivity` wakes it at each full second (`ClockText.pause`, so it does not drift), only while home is visible and the drawer is closed.
   It is drawn again only at a new minute or another state.
 - `WarnPlate` (over the map) and `Veil` (darker tiles) follow `RadarNews`, as `SpeedView` does with its segment. They come and go at once.
