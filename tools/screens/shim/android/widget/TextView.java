@@ -348,6 +348,17 @@ public class TextView extends View {
         }
     }
 
+    /** Where the first line stands. */
+    public int getBaseline() {
+        int h = getMeasuredHeight() - down();
+        lines(getMeasuredWidth() - across());
+        Paint.FontMetricsInt m = paint.getFontMetricsInt();
+        int g = gravity & Gravity.VERTICAL_GRAVITY_MASK;
+        int high = high();
+        return getPaddingTop() + side(1) + (g == Gravity.CENTER_VERTICAL ? (h - high) / 2 : g == Gravity.BOTTOM ? h - high : 0)
+                - (pad ? m.top : m.ascent);
+    }
+
     private void sideDrawings(Canvas c, int w, int h, int x0, int y0) {
         for (int i = 0; i < 4; i++) {
             Drawable d = around[i];

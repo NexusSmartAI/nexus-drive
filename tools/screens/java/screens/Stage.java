@@ -256,4 +256,15 @@ public final class Stage {
         }
         return null;
     }
+
+    /** The view that shows exactly this text, or null. */
+    public static View text(View in, String text) {
+        if (in instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView) in).getText())) return in;
+        if (!(in instanceof ViewGroup)) return null;
+        for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+            View v = text(((ViewGroup) in).getChildAt(i), text);
+            if (v != null) return v;
+        }
+        return null;
+    }
 }
