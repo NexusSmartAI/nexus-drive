@@ -4,26 +4,208 @@
  */
 package com.hadesvault.nexusdrive.home;
 
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
+import com.hadesvault.nexusdrive.core.RadarNews;
+import com.hadesvault.nexusdrive.core.StatusBoard;
 import com.hadesvault.nexusdrive.core.Theme;
+import com.hadesvault.nexusdrive.core.WidgetSpec;
+import com.hadesvault.nexusdrive.info.FrontParts;
+import com.hadesvault.nexusdrive.obd.CarParts;
+import com.hadesvault.radar.client.RadarContract;
+
+import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 import screens.Shots;
 import screens.Stage;
 
-/** The home screen, as its real activity shows it. */
+/** The home screen, as its real activity shows it, with the values of the samples. */
 final class HomeShots {
+    private static final String[] CAR = {"coolant", "battery", "fuel_level", "engine_speed"};
+
     static void shots(Shots s) {
-        for (Theme t : Theme.values()) s.add(Players.number(t) + "-home", () -> home(t, null));
-        s.add("home-800", 800, 480, 1, () -> home(Theme.DUSK, null));
-        s.add("home-1024", 1024, 600, 1, () -> home(Theme.TEAL, null));
-        s.add("home-right", () -> home(Theme.DUSK, HomeKeys.Side.RIGHT));
-        s.add("home-scrolls", 800, 480, 1.5f, () -> home(Theme.TEAL, null));
-        s.add("home-upright", 600, 1024, 1, () -> home(Theme.GRAPHITE, null));
+        for (Theme t : Theme.values()) {
+            s.add(Players.number(t) + "-home", () -> evening(t).picture());
+            s.add(Players.number(t) + "-warning", () -> warning(t).picture());
+            s.add(Players.number(t) + "-map", () -> car(t).picture());
+            s.add(Players.number(t) + "-home-danger", () -> evening(t).page(WidgetSpec.MAP).warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
+        }
+        for (int[] size : new int[][]{{1024, 600}, {800, 480}}) {
+            int w = size[0];
+            int h = size[1];
+            s.add("home-" + w, w, h, 1, () -> evening(Theme.DUSK).picture());
+            s.add("home-" + w + "-car", w, h, 1, () -> car(Theme.DUSK).picture());
+            s.add("home-" + w + "-warning", w, h, 1, () -> warning(Theme.DUSK).page(WidgetSpec.MAP).picture());
+        }
+        s.add("home-right", () -> right(false));
+        s.add("home-right-warning", () -> right(true));
+        s.add("home-right-800", 800, 480, 1, () -> right(true));
+        s.add("home-scrolls", 800, 480, 1.5f, () -> evening(Theme.TEAL).picture());
+        s.add("home-upright", 600, 1024, 1, () -> evening(Theme.GRAPHITE).picture());
+        s.add("home-nothing", () -> new Home(Theme.GRAPHITE, null).picture());
+        s.add("home-nothing-800", 800, 480, 1, () -> new Home(Theme.GRAPHITE, null).picture());
+        s.add("home-front", () -> evening(Theme.GRAPHITE).page(WidgetSpec.MAP).warn(RadarNews.Side.FRONT, 2, "Careful: Person, front").picture());
+        s.add("home-both-sides", () -> evening(Theme.TEAL).page(WidgetSpec.MAP).warn(RadarNews.Side.UNKNOWN, 2,
+                "Careful: Vehicle, left, and one more person, right").picture());
+        for (int w : new int[]{1280, 800}) {
+            s.add("home-media-" + w, w, w == 800 ? 480 : 720, 1, () -> {
+                Core core = Players.with(Theme.GRAPHITE);
+                core.settings().set(HomeKeys.shown(WidgetSpec.MEDIA), true);
+                Home home = new Home(core, null);
+                home.card(WidgetSpec.MEDIA).content(FrontParts.media(home.activity, core.theme().palette(), "A song with a long name", "Its singer"));
+                return home.picture();
+            });
+        }
+        s.add("home-pressed", () -> {
+            Home home = evening(Theme.GRAPHITE);
+            home.dock().getChildAt(0).setPressed(true);
+            home.card(WidgetSpec.WEATHER).getChildAt(0).setPressed(true);
+            ((ViewGroup) home.card(WidgetSpec.OBD).getChildAt(0)).getChildAt(0).setPressed(true);
+            return home.picture();
+        });
+        s.add("home-drawer", () -> {
+            Home home = evening(Theme.GRAPHITE);
+            home.dock().getChildAt(0).performClick();
+            return home.picture();
+        });
+        for (String kind : FrontParts.kinds()) {
+            for (boolean day : new boolean[]{true, false}) {
+                s.add("sky-" + kind.toLowerCase() + (day ? "" : "-night"), () -> evening(Theme.GRAPHITE).weather(kind, day, "-12°", day ? "" : "2 h").picture());
+            }
+        }
     }
 
-    private static java.awt.image.BufferedImage home(Theme t, HomeKeys.Side driver) throws Exception {
-        Core core = Players.with(t);
-        if (driver != null) core.settings().set(HomeKeys.DRIVER_SIDE, driver);
-        return Stage.picture(Stage.start(HomeActivity.class, null));
+    private static Home evening(Theme t) throws Exception {
+        return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("48", 48 / 160f, 6).trip().clock(18, 12);
+    }
+
+    private static Home warning(Theme t) throws Exception {
+        return new Home(t, null).connected().weather("PARTLY", false, "24°", "").front("31", 31 / 160f, 6).trip().clock(21, 40)
+                .warn(RadarNews.Side.LEFT, 2, "Careful: Vehicle, left");
+    }
+
+    private static Home car(Theme t) throws Exception {
+        return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("92", 92 / 160f, 6).car().clock(9, 41)
+                .page(WidgetSpec.MAP);
+    }
+
+    private static BufferedImage right(boolean warning) throws Exception {
+        Home home = new Home(Theme.DUSK, HomeKeys.Side.RIGHT).connected().weather("RAIN", true, "7°", "").front("108", 108 / 160f, 1)
+                .trip().clock(18, 12);
+        if (warning) home.page(WidgetSpec.MAP).warn(RadarNews.Side.LEFT, 2, "Careful: Vehicle, left");
+        return home.picture();
+    }
+
+    /** One home screen that has come to rest and then gets its values. */
+    private static final class Home {
+        final Core core;
+        final HomeActivity activity;
+        final View decor;
+        final HomePane pane;
+
+        Home(Theme t, HomeKeys.Side driver) throws Exception {
+            this(Players.with(t), driver);
+        }
+
+        Home(Core core, HomeKeys.Side driver) throws Exception {
+            this.core = core;
+            if (driver != null) core.settings().set(HomeKeys.DRIVER_SIDE, driver);
+            activity = Stage.start(HomeActivity.class, null);
+            decor = activity.getWindow().getDecorView();
+            Stage.picture(activity);
+            pane = Stage.find(decor, HomePane.class);
+        }
+
+        BufferedImage picture() throws Exception {
+            return Stage.picture(activity);
+        }
+
+        DockView dock() {
+            return Stage.find(decor, DockView.class);
+        }
+
+        WidgetCard card(String id) {
+            return card(decor, id);
+        }
+
+        private static WidgetCard card(View in, String id) {
+            if (in instanceof WidgetCard && ((WidgetCard) in).spec.id.equals(id)) return (WidgetCard) in;
+            if (!(in instanceof ViewGroup)) return null;
+            for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+                WidgetCard c = card(((ViewGroup) in).getChildAt(i), id);
+                if (c != null) return c;
+            }
+            return null;
+        }
+
+        /** What moves is set by hand from here on. */
+        Home clock(int hour, int minute) throws Exception {
+            Field second = HomeActivity.class.getDeclaredField("second");
+            second.setAccessible(true);
+            ((Cancel) second.get(activity)).cancel();
+            Stage.find(decor, StripView.class).tick(LocalDateTime.of(2027, 1, 1, hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            return this;
+        }
+
+        Home connected() throws Exception {
+            Field f = HomeActivity.class.getDeclaredField("connections");
+            f.setAccessible(true);
+            Connections c = (Connections) f.get(activity);
+            Field net = Connections.class.getDeclaredField("net");
+            net.setAccessible(true);
+            net.set(c, Connections.Net.WIFI);
+            Field bluetooth = Connections.class.getDeclaredField("bluetooth");
+            bluetooth.setAccessible(true);
+            bluetooth.set(c, true);
+            core.status().set(StatusBoard.Light.GPS, StatusBoard.Level.OFF);
+            core.status().set(StatusBoard.Light.GPS, StatusBoard.Level.ON);
+            return this;
+        }
+
+        Home weather(String kind, boolean day, String temperature, String age) {
+            WidgetCard card = card(WidgetSpec.WEATHER);
+            card.content(FrontParts.weather(activity, core.theme().palette(), s -> {
+                card.still = s;
+                pane.stillChanged(card);
+            }, kind, day, temperature, age));
+            return this;
+        }
+
+        Home front(String speed, float part, int step) {
+            FrontParts.speed(decor, speed, part, step);
+            return this;
+        }
+
+        Home trip() {
+            CarParts.trip(decor, 76, 52_000, 41);
+            return this;
+        }
+
+        Home car() {
+            WidgetCard card = card(WidgetSpec.OBD);
+            card.content(CarParts.values(activity, core.theme().palette(), s -> {
+                card.still = s;
+                pane.stillChanged(card);
+            }, CAR, 88, 14.1, 62, 1850));
+            return this;
+        }
+
+        Home page(String id) throws Exception {
+            pane.page(id);
+            Stage.run(100);
+            return this;
+        }
+
+        Home warn(RadarNews.Side side, int level, String text) {
+            assert level >= RadarContract.LEVEL_WARNING;
+            core.radarNews().warning(side, level, text);
+            return this;
+        }
     }
 }
