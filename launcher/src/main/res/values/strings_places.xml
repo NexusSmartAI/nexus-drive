@@ -5,5 +5,7 @@
     <string name="info_phone_android_auto" translatable="false">Android Auto</string>
     <string name="info_camera_360" translatable="false">360°</string>
     <string name="info_camera_place_how">The 360 app draws its window itself. Move it onto this card with your finger.</string>
-    <string name="info_radar_off">Radar is not watching</string>
+    <string name="info_radar_off">Radar. It is not watching</string>
+    <string name="map_credit_line" translatable="false">© OpenStreetMap</string>
+    <string name="map_credit_open">Map data: OpenStreetMap. Opens the page about the rights</string>
 </resources>

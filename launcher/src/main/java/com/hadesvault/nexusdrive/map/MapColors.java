@@ -103,6 +103,20 @@ final class MapColors {
         return c == null ? fill(kind) : c;
     }
 
+    /** For the name of a thing of this kind. */
+    int label(Kind kind) {
+        switch (kind) {
+            case WATER:
+            case RIVER:
+                return waterLabel;
+            case GREEN:
+            case FOREST:
+                return parkLabel;
+            default:
+                return label;
+        }
+    }
+
     private void set(Kind kind, int color) {
         fill.put(kind, color);
     }

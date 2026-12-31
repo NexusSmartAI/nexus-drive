@@ -470,7 +470,7 @@ final class MapStore {
     }
 
     static float labelSize(Context c, Kind kind) {
-        return Ui.sp(c, kind == Kind.CITY ? 22 : kind == Kind.TOWN ? 20 : Ui.TEXT_MIN);
+        return Ui.sp(c, kind == Kind.CITY ? 22 : kind == Kind.TOWN ? 20 : 17);
     }
 
     private void dropped(Tile tile) {

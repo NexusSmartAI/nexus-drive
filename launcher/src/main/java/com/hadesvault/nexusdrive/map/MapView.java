@@ -10,7 +10,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.text.Layout;
@@ -34,8 +33,8 @@ final class MapView extends View {
     private static final long FRAME_MS = 50;
     private static final int CARD_FRAME_MS = 100;
     private static final int PARENT_LEVELS = 4;
-    /** On the home screen the card has little room; the full screen uses the normal smallest size. */
-    private static final int CREDIT_SMALL_SP = 14;
+    /** The line about the source, as in the design; it is not needed while driving. */
+    private static final int CREDIT_SP = 15;
     /** After this time the age of a saved online map is shown. */
     private static final long SHOW_AGE_DAYS = 8;
 
@@ -68,8 +67,10 @@ final class MapView extends View {
     /** When the oldest visible piece that should be renewed was loaded; 0 when all are new. */
     private long oldest;
     private long ageDays;
-    /** Room at the right edge for the buttons. The credit line stays beside them. */
+    /** Room at one edge for the keys. The credit line stays at the other one. */
     private int buttons;
+    /** The keys are at the left edge. */
+    private boolean keysLeft;
     private final Rect source = new Rect();
     private final RectF target = new RectF();
     private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -77,7 +78,7 @@ final class MapView extends View {
     private final Paint flat = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint creditPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final Path arrow = new Path();
+    private final PlaceMark mark;
     /** Only the full screen map is moved by a finger. On the home screen a swipe turns the page, and the map stays at the car. */
     private final boolean moves;
     private final GestureDetector gestures;
@@ -103,16 +104,12 @@ final class MapView extends View {
         moves = fullScreen;
         unit = Ui.dp(context, 100) / 100f;
         gap = 6 * unit;
-        halo = 3.5f * unit;
-        creditPaint.setTextSize(Ui.sp(context, fullScreen ? Ui.TEXT_MIN : CREDIT_SMALL_SP));
+        halo = 4 * unit;
+        mark = new PlaceMark(context, Core.get(context).exec(), this::invalidate);
+        creditPaint.setTextSize(Ui.sp(context, CREDIT_SP));
         online.setColorFilter(new ColorMatrixColorFilter(MapColors.darkPicture()));
         text.setTextAlign(Paint.Align.CENTER);
         text.setStrokeJoin(Paint.Join.ROUND);
-        arrow.moveTo(0, -17 * unit);
-        arrow.lineTo(12 * unit, 14 * unit);
-        arrow.lineTo(0, 7 * unit);
-        arrow.lineTo(-12 * unit, 14 * unit);
-        arrow.close();
         gestures = new GestureDetector(context, new Touch());
         pinch = new ScaleGestureDetector(context, new Pinch());
         setContentDescription(context.getString(R.string.map_picture));
@@ -122,7 +119,8 @@ final class MapView extends View {
     void theme(Palette p) {
         palette = p;
         colors = MapColors.of(p.theme);
-        creditPaint.setColor(colors.label);
+        creditPaint.setColor(p.textDim);
+        mark.theme(p);
         invalidate();
     }
 
@@ -148,10 +146,11 @@ final class MapView extends View {
         invalidate();
     }
 
-    /** How wide the column of buttons at the right edge is, with its margins. */
-    void setButtons(int width) {
-        if (buttons == width) return;
+    /** @param width of the column of keys, with its margins */
+    void setButtons(int width, boolean left) {
+        if (buttons == width && keysLeft == left) return;
         buttons = width;
+        keysLeft = left;
         layoutCredit();
     }
 
@@ -163,9 +162,9 @@ final class MapView extends View {
     private void layoutCredit() {
         int w = getWidth();
         if (w <= 0) return;
-        String line = getResources().getString(R.string.map_credit);
+        String line = getResources().getString(R.string.map_credit_line);
         if (ageDays > 0) line += "\n" + getResources().getString(R.string.map_saved_age, ageDays);
-        int room = Math.max(1, w - Math.round(3 * gap) - buttons);
+        int room = Math.max(1, w - Math.round(6 * gap) - buttons);
         int width = Math.min(room, (int) Math.ceil(Layout.getDesiredWidth(line, creditPaint)) + 1);
         credit = StaticLayout.Builder.obtain(line, 0, line.length(), creditPaint, width)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
@@ -179,7 +178,7 @@ final class MapView extends View {
 
     /** With the driving direction up, more of the road ahead is shown than of the road behind. */
     private float anchorY() {
-        return getHeight() * (camera.isHeadingUp() ? 0.66f : 0.5f);
+        return getHeight() * (camera.isHeadingUp() ? 0.6f : 0.5f);
     }
 
     @Override
@@ -187,7 +186,7 @@ final class MapView extends View {
         boolean busy = camera.step(Core.elapsed());
         int w = getWidth();
         int h = getHeight();
-        canvas.drawColor(quiet ? palette.surface : colors.outside);
+        canvas.drawColor(quiet ? palette.screen1 : colors.outside);
         MapHeader header = store.header();
         if (header != null || store.onlineAllowed() && isPlaceKnown()) {
             double r = Math.toRadians(camera.bearing);
@@ -196,7 +195,7 @@ final class MapView extends View {
             plan.compute(camera, w, h, anchorX(), anchorY(), store.tilePixels, store.maxTiles, firstZoom(header),
                     colors.theme);
             tiles(canvas);
-            if (quiet) canvas.drawColor(palette.surface);
+            if (quiet) canvas.drawColor(palette.screen1);
             else names(canvas, w, h);
         }
         if (quiet) return;
@@ -339,7 +338,7 @@ final class MapView extends View {
     private void names(Canvas canvas, int w, int h) {
         double world = camera.world(store.tilePixels);
         placer.begin();
-        if (credit != null) placer.place("", 0, h - credit.getHeight() - 3 * gap, creditWidth + 4 * gap, h);
+        if (credit != null) placer.place("", creditLeft() - gap, h - creditHeight(), creditLeft() + creditWidth() + gap, h);
         for (int rank = 0; rank < Label.RANKS; rank++) {
             for (int i = 0; i < plan.count; i++) {
                 if (shown[i] == null) continue;
@@ -375,7 +374,7 @@ final class MapView extends View {
         text.setColor(colors.halo);
         canvas.drawText(l.text, x, base, text);
         text.setStyle(Paint.Style.FILL);
-        text.setColor(colors.label);
+        text.setColor(colors.label(l.kind));
         canvas.drawText(l.text, x, base, text);
     }
 
@@ -389,34 +388,37 @@ final class MapView extends View {
         double s = Math.sin(r);
         double x = anchorX() + dx * c + dy * s;
         double y = anchorY() + dy * c - dx * s;
-        if (x < -50 * unit || y < -50 * unit || x > getWidth() + 50 * unit || y > getHeight() + 50 * unit) return;
+        if (x < -60 * unit || y < -60 * unit || x > getWidth() + 60 * unit || y > getHeight() + 60 * unit) return;
         canvas.save();
         canvas.translate((float) x, (float) y);
-        boolean round = Double.isNaN(camera.course);
-        if (!round) canvas.rotate((float) (camera.course - camera.bearing));
-        for (int pass = 0; pass < 2; pass++) {
-            flat.setStyle(pass == 0 ? Paint.Style.STROKE : Paint.Style.FILL);
-            flat.setStrokeWidth(5 * unit);
-            flat.setStrokeJoin(Paint.Join.ROUND);
-            flat.setColor(pass == 0 ? palette.surface : stale ? palette.textDim : palette.accent);
-            if (round) canvas.drawCircle(0, 0, 10 * unit, flat);
-            else canvas.drawPath(arrow, flat);
-        }
+        mark.draw(canvas, (float) (camera.course - camera.bearing), stale);
         canvas.restore();
     }
 
+    /** A small plate at the lower edge, on the side without keys. */
     private void credit(Canvas canvas, int h) {
         if (credit == null) return;
-        float top = h - credit.getHeight() - 2 * gap;
+        float left = creditLeft();
+        float bottom = h - gap;
         flat.setStyle(Paint.Style.FILL);
-        flat.setColor(Palette.alpha(colors.halo, 215));
-        canvas.drawRect(0, top - gap / 2, creditWidth + 3 * gap, h, flat);
+        flat.setColor(Palette.part(colors.land, 0.85f));
+        canvas.drawRoundRect(left, bottom - credit.getHeight() - gap, left + creditWidth(), bottom, 7 * unit, 7 * unit, flat);
         canvas.save();
-        canvas.translate(1.5f * gap, top + gap / 2);
+        canvas.translate(left + 1.5f * gap, bottom - credit.getHeight() - gap / 2);
         credit.draw(canvas);
         canvas.restore();
     }
 
+    private float creditLeft() {
+        return keysLeft ? getWidth() - gap - creditWidth() : gap;
+    }
+
+    /** Of the plate. */
+    float creditWidth() {
+        return creditWidth + 3 * gap;
+    }
+
+    /** From the upper edge of the plate, with a gap, to the lower edge of the map. */
     float creditHeight() {
         return credit == null ? 0 : credit.getHeight() + 3 * gap;
     }

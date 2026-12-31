@@ -9,7 +9,6 @@
     <string name="map_zoom_out">Zoom out</string>
     <string name="map_centre">Back to the car</string>
     <string name="map_navigate">Open the navigation app</string>
-    <string name="map_google">Google\nMaps</string>
     <string name="map_google_about">Open Google Maps</string>
     <string name="map_back">Back</string>
     <string name="map_heading_up">Driving direction up</string>

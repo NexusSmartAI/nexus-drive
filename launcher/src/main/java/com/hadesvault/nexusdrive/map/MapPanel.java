@@ -8,16 +8,16 @@ import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
@@ -36,7 +36,8 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private static final long RECENTRE_MS = 15000;
     /** A piece of the online map needs some seconds; only after that the map says that something is missing. */
     private static final long NO_PICTURE_MS = 4000;
-    private static final int EDGE_DP = 3;
+    /** The same page as in the settings of the map. */
+    private static final String COPYRIGHT_PAGE = "https://www.openstreetmap.org/copyright";
 
     private enum Ask { SET_UP, ALLOW, ZOOM_IN }
 
@@ -74,7 +75,6 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     private View message;
     private TextView chip;
     private View centre;
-    private LayoutParams centrePlace;
     private View zoomIn;
     private View zoomOut;
     private ImageView orientation;
@@ -95,6 +95,9 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     /** What the action of the present message does. */
     private Ask asks = Ask.SET_UP;
     private View navigation;
+    private LinearLayout top;
+    /** Lies over the line about the source, which is too low for a finger. */
+    private View credit;
 
     /** @param guard gets the faults of everything that calls this panel directly */
     MapPanel(Context context, Core core, Palette palette, Owner owner, Guard guard) {
@@ -127,114 +130,107 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         messageText = "";
         addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         Context c = getContext();
-        LinearLayout right = column();
-        right.setGravity(Gravity.END);
-        zoomIn = button(R.drawable.map_plus, R.string.map_zoom_in, () -> zoom(1));
-        zoomOut = button(R.drawable.map_minus, R.string.map_zoom_out, () -> zoom(-1));
-        right.addView(zoomIn, cell());
-        right.addView(zoomOut, cell());
-        navigation = googleMaps ? googleButton()
-                : button(R.drawable.map_navigate, R.string.map_navigate, this::navigate);
-        LinearLayout.LayoutParams below = cell();
-        if (googleMaps) {
-            below.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-            below.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        }
-        right.addView(navigation, below);
-        addView(right, place(Gravity.END | Gravity.BOTTOM));
-        map.setButtons(navigationSize(true) + 2 * Ui.dp(c, EDGE_DP) + Ui.dp(c, Ui.GAP / 2f));
+        credit = new View(c);
+        credit.setBackground(Ui.touchArea(c, 0, palette.text, Ui.KEY_RADIUS));
+        credit.setContentDescription(c.getString(R.string.map_credit_open));
+        credit.setOnClickListener(v -> openCredit());
+        addView(credit, new LayoutParams(0, 0));
+        zoomIn = key(R.drawable.map_plus, R.string.map_zoom_in, () -> zoom(1));
+        zoomOut = key(R.drawable.map_minus, R.string.map_zoom_out, () -> zoom(-1));
+        // The one key with a colour. Its picture is our own sign, and the voice says the name of the app.
+        ImageView go = key(googleMaps ? R.drawable.map_open : R.drawable.map_navigate,
+                googleMaps ? R.string.map_google_about : R.string.map_navigate, this::navigate);
+        go.setBackground(Ui.key(c, palette, palette.button0, palette.button1, Ui.KEY_RADIUS));
+        go.setImageTintList(ColorStateList.valueOf(palette.onAccent));
+        navigation = go;
+        centre = key(R.drawable.map_centre, R.string.map_centre, this::centre);
+        for (View v : new View[]{zoomIn, zoomOut, navigation, centre}) addView(v, new LayoutParams(0, 0));
 
-        centre = button(R.drawable.map_centre, R.string.map_centre, this::centre);
-        LayoutParams low = place(Gravity.START | Gravity.BOTTOM);
-        low.width = Ui.dp(c, Ui.TOUCH);
-        low.height = low.width;
-        low.bottomMargin = aboveCredit();
-        centrePlace = low;
-        addView(centre, low);
-
-        LinearLayout top = new LinearLayout(c);
+        top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         orientation = null;
+        int size = Ui.dp(c, Ui.TOUCH);
+        LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(size, size);
+        cell.rightMargin = Ui.dp(c, KeyPlan.GAP);
         if (owner.back() != null) {
-            top.addView(button(R.drawable.map_back, R.string.map_back, owner.back()), cell());
-            orientation = button(R.drawable.map_heading, R.string.map_heading_up, this::turn);
-            top.addView(orientation, cell());
+            top.addView(key(R.drawable.map_back, R.string.map_back, owner.back()), cell);
+            orientation = key(R.drawable.map_heading, R.string.map_heading_up, this::turn);
+            top.addView(orientation, cell);
         }
         chip = Ui.text(c, palette.text, Ui.TEXT_MIN);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setMaxLines(2);
         int pad = Ui.dp(c, Ui.GAP);
         chip.setPadding(pad, 0, pad, 0);
-        chip.setBackground(Ui.touchArea(c, palette.surface, palette.text));
-        LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        lp.setMargins(pad / 2, pad / 2, pad / 2, pad / 2);
-        top.addView(chip, lp);
-        addView(top, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START));
+        top.addView(chip, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        addView(top, new LayoutParams(0, 0));
         orientationChanged();
         update();
     }
 
-    private int aboveCredit() {
-        return Math.max(Ui.dp(getContext(), 40), (int) Math.ceil(map.creditHeight()));
-    }
-
-    private LinearLayout column() {
-        LinearLayout l = new LinearLayout(getContext());
-        l.setOrientation(LinearLayout.VERTICAL);
-        return l;
-    }
-
-    private LayoutParams place(int gravity) {
-        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, gravity);
-        int m = Ui.dp(getContext(), Ui.GAP / 2f);
-        lp.setMargins(m, m, m, m);
-        return lp;
-    }
-
-    private LinearLayout.LayoutParams cell() {
-        int size = Ui.dp(getContext(), Ui.TOUCH);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-        int m = Ui.dp(getContext(), EDGE_DP);
-        lp.setMargins(m, m, m, m);
-        return lp;
-    }
-
-    private ImageView button(int icon, int label, Runnable tap) {
+    private ImageView key(int icon, int label, Runnable tap) {
         ImageView v = Ui.iconButton(getContext(), palette, icon, getContext().getString(label), tap);
-        v.setBackground(Ui.touchArea(getContext(), palette.surface, palette.text));
+        v.setBackground(Ui.key(getContext(), palette, palette.mapKey0, palette.mapKey1, Ui.KEY_RADIUS));
         return v;
     }
 
-    /** Our own sign and the name in plain letters. */
-    private View googleButton() {
+    /** Puts everything that lies on the map at its place for the present size. */
+    private void arrange(boolean ok) {
         Context c = getContext();
-        TextView t = Ui.text(c, palette.text, Ui.TEXT_MIN);
-        t.setText(R.string.map_google);
-        t.setGravity(Gravity.CENTER);
-        t.setMinWidth(Ui.dp(c, Ui.TOUCH));
-        t.setMinHeight(Ui.dp(c, Ui.TOUCH));
-        int pad = Ui.dp(c, 6);
-        t.setPadding(pad, pad, pad, pad);
-        Drawable icon = c.getDrawable(R.drawable.map_open);
-        if (icon != null) {
-            icon = icon.mutate();
-            icon.setTint(palette.text);
-            t.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
-        }
-        t.setBackground(Ui.touchArea(c, palette.surface, palette.text));
-        t.setContentDescription(c.getString(R.string.map_google_about));
-        t.setFocusable(true);
-        t.setOnClickListener(v -> navigate());
-        return t;
+        float dp = getResources().getDisplayMetrics().density;
+        boolean left = keysLeft();
+        KeyPlan k = new KeyPlan((int) (getWidth() / dp), (int) (getHeight() / dp), left);
+        see(zoomIn, ok && k.zoom);
+        see(zoomOut, ok && k.zoom);
+        see(credit, ok);
+        int side = left ? Gravity.LEFT : Gravity.RIGHT;
+        int other = left ? Gravity.RIGHT : Gravity.LEFT;
+        place(zoomIn, side | Gravity.TOP, k.plusSide, KeyPlan.EDGE);
+        place(zoomOut, side | Gravity.TOP, k.minusSide, k.minusTop);
+        place(navigation, side | Gravity.BOTTOM, KeyPlan.EDGE, KeyPlan.EDGE);
+        map.setButtons(Ui.dp(c, KeyPlan.COLUMN), left);
+        int lines = Math.max(Ui.dp(c, Ui.TOUCH), (int) Math.ceil(map.creditHeight()));
+        place(credit, other | Gravity.BOTTOM, 0, 0, (int) map.creditWidth() + Ui.dp(c, 2 * 6), lines);
+        place(centre, other | Gravity.BOTTOM, KeyPlan.EDGE, Math.round(lines / dp));
+        int room = getWidth() - Ui.dp(c, 2 * KeyPlan.EDGE + (ok ? k.taken : 0));
+        chip.setMaxWidth(Math.max(1, room - (owner.back() == null ? 0 : 2 * Ui.dp(c, KeyPlan.KEY + KeyPlan.GAP))));
+        place(top, other | Gravity.TOP, KeyPlan.EDGE, KeyPlan.EDGE, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
     }
 
-    /** Width or height of the lowest button; asked before the first layout too. */
-    private int navigationSize(boolean width) {
-        if (!googleMaps) return Ui.dp(getContext(), Ui.TOUCH);
-        navigation.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
-        return width ? navigation.getMeasuredWidth() : navigation.getMeasuredHeight();
+    /** On the home screen the keys are at the edge near the driver: with the menu on the right, that is the left one. */
+    private boolean keysLeft() {
+        if (owner.back() != null || getWidth() <= 0) return false;
+        View all = getRootView();
+        if (getWidth() > all.getWidth() * 0.7f) return false;
+        int[] at = new int[2];
+        getLocationInWindow(at);
+        return at[0] + getWidth() / 2 > all.getWidth() / 2;
+    }
+
+    private void place(View v, int gravity, int fromSide, int fromEnd) {
+        int size = Ui.dp(getContext(), KeyPlan.KEY);
+        place(v, gravity, fromSide, fromEnd, size, size);
+    }
+
+    /** Changes only what is different, because a change asks for another layout. @param fromSide in dp, as fromEnd */
+    private void place(View v, int gravity, int fromSide, int fromEnd, int w, int h) {
+        int x = Ui.dp(getContext(), fromSide);
+        int y = Ui.dp(getContext(), fromEnd);
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        if (lp.gravity == gravity && lp.width == w && lp.height == h && lp.leftMargin == x && lp.topMargin == y) return;
+        lp = new LayoutParams(w, h, gravity);
+        lp.setMargins(x, y, x, y);
+        v.setLayoutParams(lp);
+    }
+
+    private static void see(View v, boolean on) {
+        int wanted = on ? VISIBLE : GONE;
+        if (v.getVisibility() != wanted) v.setVisibility(wanted);
+    }
+
+    private void openCredit() {
+        if (Launch.start(getContext(), new Intent(Intent.ACTION_VIEW, Uri.parse(COPYRIGHT_PAGE)))) return;
+        Toast.makeText(getContext(), COPYRIGHT_PAGE, Toast.LENGTH_LONG).show();
     }
 
     /** An app that the user has chosen in the settings comes before Google Maps. */
@@ -376,9 +372,9 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
                             ? R.string.map_zoom_in : ask == Ask.ALLOW ? R.string.map_allow : R.string.map_set_up),
                     ask == Ask.ZOOM_IN ? this::zoomToFile : ask == Ask.ALLOW ? owner::askLocation : owner::setup);
             LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-            lp.topMargin = owner.back() == null ? 0 : Ui.dp(getContext(), Ui.TOUCH + Ui.GAP);
+            lp.topMargin = owner.back() == null ? 0 : Ui.dp(getContext(), Ui.TOUCH + KeyPlan.EDGE);
             // The way to the navigation app stays, at the lower edge.
-            lp.bottomMargin = navigationSize(false) + Ui.dp(getContext(), Ui.GAP);
+            lp.bottomMargin = Ui.dp(getContext(), KeyPlan.KEY + KeyPlan.EDGE);
             addView(message, 1, lp);
         } else if (ok && message != null) {
             removeView(message);
@@ -387,16 +383,9 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         messageText = ok ? "" : sentence;
         map.setQuiet(!ok);
         if (ok && store.header() != null && !map.isPlaceKnown()) startView(store.header());
-        boolean tall = getHeight() >= Ui.dp(getContext(), 2 * (Ui.TOUCH + 2 * EDGE_DP) + 2 * EDGE_DP
-                + 2 * Ui.GAP) + navigationSize(false);
-        zoomIn.setVisibility(ok && tall ? VISIBLE : GONE);
-        zoomOut.setVisibility(ok && tall ? VISIBLE : GONE);
         // Also beside a message: the user may have moved the map to where there is none.
         centre.setVisibility((ok || noPicture) && map.camera.hasCar && !map.camera.following ? VISIBLE : GONE);
-        if (centrePlace.bottomMargin != aboveCredit()) {
-            centrePlace.bottomMargin = aboveCredit();
-            centre.setLayoutParams(centrePlace);
-        }
+        arrange(ok);
         chip();
         map.invalidate();
     }
@@ -492,6 +481,8 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         chip.setVisibility(line == null || message != null ? GONE : VISIBLE);
         if (line != null) chip.setText(line);
         chip.setMinHeight(Ui.dp(getContext(), tap == null ? 36 : Ui.TOUCH));
+        chip.setBackground(tap == null ? Ui.area(getContext(), Palette.part(palette.mapLand, 0.9f), 10)
+                : Ui.key(getContext(), palette, palette.mapKey0, palette.mapKey1, Ui.KEY_RADIUS));
         Runnable action = tap;
         chip.setOnClickListener(tap == null ? null : v -> action.run());
         chip.setClickable(tap != null);

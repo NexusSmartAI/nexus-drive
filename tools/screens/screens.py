@@ -101,8 +101,10 @@ def main():
     shutil.rmtree(shots, ignore_errors=True)
     shots.mkdir()
     sources = sorted((HERE / "java/com").rglob("*.java"))
+    # A writer of map files that the tests have too.
+    sources.append(DRIVE / "launcher/src/test/java/com/hadesvault/nexusdrive/map/MapEncoder.java")
     run(javac, "-nowarn", "-proc:none", "-encoding", "UTF-8", "-d", shots, "-cp", path(pc, tool, *app), *sources)
-    names = ";".join(str(f.relative_to(HERE / "java").with_suffix("")).replace(os.sep, ".") for f in sources if f.stem.endswith("Shots"))
+    names = ";".join(str(f.relative_to(HERE / "java").with_suffix("")).replace(os.sep, ".") for f in sources if f.stem.endswith("Shots") and HERE in f.parents)
     o.out.mkdir(parents=True, exist_ok=True)
     folders = [DRIVE / "launcher/src/main/res", *(o.radar / m / "src/main/res" for m in ("radar-host", "radar-client"))]
     done = subprocess.run([str(java), "-Djava.awt.headless=true", f"-Dfonts={o.fonts or ''}", f"-Donly={o.only}", "-cp", path(shots, tool, *app, pc), "screens.Shots",

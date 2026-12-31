@@ -15,6 +15,8 @@ import java.util.List;
 final class Scene implements MapFile.Sink {
     static final int MAX_VALUES = 1_200_000;
     static final int MAX_SHAPES = 40_000;
+    /** An area must be so wide, as a share of a tile, to get its name. */
+    private static final float LEAST_AREA = 0.25f;
     static final int MAX_LABELS = 48;
     private static final int KEEP_VALUES = 200_000;
     private static final Kind[] KINDS = Kind.values();
@@ -131,7 +133,7 @@ final class Scene implements MapFile.Sink {
     public int wantsWay(int[] tags, int count) {
         wayKind = Kind.of(wayKinds, tags, count);
         if (wayKind == null || wayKind.minZoom > zoom || full) return MapFile.SKIP;
-        return wayKind.type == Kind.Type.ROAD && zoom >= nameZoom(wayKind)
+        return (wayKind.type == Kind.Type.ROAD || named(wayKind)) && zoom >= nameZoom(wayKind)
                 ? MapFile.SHAPE_AND_NAMES : MapFile.SHAPE;
     }
 
@@ -162,6 +164,7 @@ final class Scene implements MapFile.Sink {
             if (!project(coords, start, end)) return;
             int values = (end - start) * 2;
             if (!room(values * 4)) break;
+            if (area && r == 0 && name != null) areaName(name, values);
             if (area) area(values);
             else line(values);
             start = end;
@@ -169,7 +172,7 @@ final class Scene implements MapFile.Sink {
         if (partCount == before) return;
         int firstPart = before;
         endShape(wayKind, layer);
-        if (name != null || ref != null) roadName(firstPart, name, ref);
+        if (!area && (name != null || ref != null)) roadName(firstPart, name, ref);
     }
 
     private boolean project(int[] coords, int start, int end) {
@@ -270,8 +273,37 @@ final class Scene implements MapFile.Sink {
         shapeCount++;
     }
 
+    /** Water and parks help to find one's way; the name of a field does not. */
+    private static boolean named(Kind kind) {
+        return kind == Kind.WATER || kind == Kind.RIVER || kind == Kind.GREEN || kind == Kind.FOREST;
+    }
+
+    /** In the middle of a large area. Only the tile that holds this point shows it. Call it before the area is clipped. */
+    private void areaName(String name, int values) {
+        float left = ring[0];
+        float right = ring[0];
+        float top = ring[1];
+        float bottom = ring[1];
+        for (int i = 2; i < values; i += 2) {
+            left = Math.min(left, ring[i]);
+            right = Math.max(right, ring[i]);
+            top = Math.min(top, ring[i + 1]);
+            bottom = Math.max(bottom, ring[i + 1]);
+        }
+        float x = (left + right) / 2;
+        float y = (top + bottom) / 2;
+        if (right - left < LEAST_AREA * size || x < 0 || y < 0 || x >= size || y >= size) return;
+        label(Label.pick(name, language), wayKind, (tileX + x / size) / tiles, (tileY + y / size) / tiles);
+    }
+
     private static int nameZoom(Kind kind) {
         switch (kind) {
+            case WATER:
+            case RIVER:
+                return 12;
+            case GREEN:
+            case FOREST:
+                return 14;
             case MOTORWAY:
             case TRUNK:
             case PRIMARY:
