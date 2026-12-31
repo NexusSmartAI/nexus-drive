@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A fuel pump. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="12" android:translateY="12">
+        <path android:pathData="M-8 9V-7a2 2 0 0 1 2-2H1a2 2 0 0 1 2 2V9zM-5-5H0V-1H-5zM3 0h2a2 2 0 0 1 2 2v3a1.7 1.7 0 0 0 3 0V-3L6-7"
+            android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A cross-hair. -->
+<!-- A ring with four marks and a point. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="28dp" android:height="28dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M12,6 a6,6 0 1 1 0,12 a6,6 0 1 1 0,-12 M12,2.5 V6 M12,18 V21.5 M2.5,12 H6 M18,12 H21.5"
-        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:strokeColor="#FFFFFFFF" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,10 a2,2 0 1 1 0,4 a2,2 0 1 1 0,-4 Z" />
+    <group android:translateX="12" android:translateY="12">
+        <path android:pathData="M-6,0 a6,6 0 1 1 12,0 a6,6 0 1 1 -12,0 Z"
+            android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M-2.2,0 a2.2,2.2 0 1 1 4.4,0 a2.2,2.2 0 1 1 -4.4,0 Z"
+            android:fillColor="#FFFFFF" />
+        <path android:pathData="M0-9.5v3M0 9.5v-3M-9.5 0h3M9.5 0h-3"
+            android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
 </vector>

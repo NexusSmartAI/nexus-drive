@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A loudspeaker with a cross. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="12" android:translateY="12">
+        <path android:pathData="M-11-3.5h4.5L-1-8.3V8.3L-6.5 3.5H-11z"
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M4.2-3.1l6.2 6.2M10.4-3.1l-6.2 6.2"
+            android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>
