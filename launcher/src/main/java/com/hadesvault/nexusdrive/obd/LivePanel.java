@@ -54,10 +54,10 @@ final class LivePanel implements Panel {
         int gap = Ui.dp(activity, Ui.GAP);
         root = new LinearLayout(activity);
         root.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        root.setPadding(gap, gap / 2, gap, gap / 2);
+        root.setPadding(gap, 0, gap, 0);
 
         graph = new GraphView(activity, palette);
-        graph.setBackground(Ui.area(activity, palette.surface));
+        graph.setBackground(Ui.tile(activity, palette));
         LinearLayout.LayoutParams graphPlace = wide ? new LinearLayout.LayoutParams(0, -1, 2)
                 : new LinearLayout.LayoutParams(-1, 0, 2);
         root.addView(graph, graphPlace);
@@ -66,6 +66,7 @@ final class LivePanel implements Panel {
         grid = new LinearLayout(activity);
         grid.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(grid);
         gridPlace.addView(scroll);
         LinearLayout.LayoutParams lp = wide ? new LinearLayout.LayoutParams(0, -1, 3)
@@ -119,11 +120,13 @@ final class LivePanel implements Panel {
     private void fill() {
         grid.removeAllViews();
         tiles.clear();
-        int gap = Ui.dp(activity, Ui.GAP / 2f);
+        int gap = Ui.dp(activity, Ui.GAP);
         if (metrics.isEmpty()) {
             TextView hint = Ui.text(activity, palette.textDim, Ui.TEXT_MIN);
             hint.setText(R.string.obd_live_empty);
-            grid.addView(hint);
+            hint.setBackground(Ui.tile(activity, palette));
+            hint.setPadding(2 * gap, 2 * gap, 2 * gap, 2 * gap);
+            grid.addView(hint, new LinearLayout.LayoutParams(-1, -2));
             return;
         }
         LinearLayout row = null;
@@ -134,13 +137,13 @@ final class LivePanel implements Panel {
             }
             Tile t = tile(metrics.get(i));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-            lp.setMargins(0, 0, gap, gap);
+            lp.setMargins(i % columns == 0 ? 0 : gap, 0, 0, gap);
             row.addView(t.box, lp);
             tiles.add(t);
         }
         for (int i = metrics.size(); i % columns != 0; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1);
-            lp.setMargins(0, 0, gap, gap);
+            lp.setMargins(i % columns == 0 ? 0 : gap, 0, 0, gap);
             row.addView(new View(activity), lp);
         }
         mark();
@@ -152,7 +155,7 @@ final class LivePanel implements Panel {
         t.box = new LinearLayout(activity);
         t.box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(activity, Ui.GAP);
-        t.box.setPadding(pad, pad / 2, pad, pad / 2);
+        t.box.setPadding(pad * 4 / 3, pad, pad, pad);
         t.box.setMinimumHeight(Ui.dp(activity, Ui.TOUCH));
         TextView title = Ui.text(activity, palette.textDim, Ui.TEXT_MIN);
         title.setText(m.titleRes);
@@ -183,7 +186,8 @@ final class LivePanel implements Panel {
         for (Tile t : tiles) {
             boolean on = t.metric == chosen;
             t.box.setSelected(on);
-            t.box.setBackground(Ui.touchArea(activity, on ? palette.raised : palette.surface, palette.accent));
+            // A raised key among flat tiles, so that the choice can be told without its colour.
+            t.box.setBackground(on ? Ui.key(activity, palette, palette.key0, palette.key1, Ui.RADIUS) : Ui.touchTile(activity, palette));
         }
     }
 }

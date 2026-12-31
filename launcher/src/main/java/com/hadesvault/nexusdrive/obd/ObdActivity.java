@@ -10,7 +10,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,6 +18,7 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.NexusActivity;
 import com.hadesvault.nexusdrive.core.Launch;
+import com.hadesvault.nexusdrive.core.PageHead;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.PermissionQuestion;
 import com.hadesvault.nexusdrive.core.Ui;
@@ -119,27 +119,31 @@ public final class ObdActivity extends NexusActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
+        root.addView(new PageHead(this, p, getString(R.string.obd_app_name), getString(R.string.home_back), this::finish));
+
         LinearLayout tabs = new LinearLayout(this);
-        tabs.setPadding(gap, gap / 2, gap, gap / 2);
+        int in = Ui.dp(this, 4);
+        tabs.setPadding(in, in, in, in);
+        tabs.setBackground(Ui.well(this, p, Ui.KEY_RADIUS));
         for (Page choice : Page.values()) {
-            TextView tab = Ui.button(this, p, getString(choice.titleRes), choice == page, () -> open(choice));
-            tab.setSelected(choice == page);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.rightMargin = gap / 2;
-            tabs.addView(tab, lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            if (tabs.getChildCount() > 0) lp.leftMargin = in;
+            tabs.addView(Ui.answer(this, p, null, getString(choice.titleRes), choice == page, () -> open(choice)), lp);
         }
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.addView(tabs);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.setMargins(gap, Ui.dp(this, 8), gap, 0);
+        root.addView(tabs, place);
 
         LinearLayout state = new LinearLayout(this);
         state.setGravity(Gravity.CENTER_VERTICAL);
-        state.setPadding(gap, 0, gap, 0);
+        state.setMinimumHeight(Ui.dp(this, 48));
+        state.setPadding(Ui.dp(this, 34), 0, gap, 0);
         phaseText = Ui.text(this, p.textDim, Ui.TEXT_MIN);
         state.addView(phaseText, new LinearLayout.LayoutParams(0, -2, 1));
         again = Ui.button(this, p, getString(R.string.obd_try_now), false, () -> link().retryNow());
-        state.addView(again, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams free = new LinearLayout.LayoutParams(-2, -2);
+        free.setMargins(gap, gap, 0, gap);
+        state.addView(again, free);
         root.addView(state, new LinearLayout.LayoutParams(-1, -2));
 
         panel = panel();
@@ -180,8 +184,8 @@ public final class ObdActivity extends NexusActivity {
         Phase phase = link().board().phase();
         CharSequence text = getText(phase.textRes);
         if (!text.toString().contentEquals(phaseText.getText())) phaseText.setText(text);
-        phaseText.setTextColor(phase == Phase.CONNECTED ? palette().good
-                : phase.needsUser() ? palette().warning : palette().textDim);
+        // Brighter when it stands still. No colour: a missing connection is no fault of the car.
+        phaseText.setTextColor(phase == Phase.CONNECTED || phase.needsUser() ? palette().text : palette().textDim);
         boolean pausing = phase == Phase.RETRY || phase == Phase.WAITING_CAR || phase.needsUser()
                 && phase != Phase.NO_ADAPTER;
         again.setVisibility(pausing ? View.VISIBLE : View.GONE);
