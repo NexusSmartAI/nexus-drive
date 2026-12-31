@@ -8,6 +8,8 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Theme;
 import com.hadesvault.nexusdrive.core.View360;
 
+import java.util.Arrays;
+
 import screens.Packages;
 import screens.Stage;
 
@@ -17,9 +19,11 @@ public final class Players {
     }
 
     public static Core with(Theme t) {
-        Stage.packages(new Packages().add(View360.COMPONENT.split("/")[0], "360 view"));
+        Stage.packages(new Packages().add(View360.COMPONENT.split("/")[0], "360 view").add("com.zjinnova.zlink", "Phone link"));
         Core core = Core.get(Stage.app());
         core.theme().choose(t);
+        Favourites.save(core.settings(), Arrays.asList("com.example.music/com.example.music.Main", "com.example.messages/com.example.messages.Main",
+                "com.example.phone/com.example.phone.Main", "com.example.car_data/com.example.car_data.Main"));
         return core;
     }
 

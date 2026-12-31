@@ -12,6 +12,17 @@ LINE = 1.172                                    # height of a line of Android's 
 MIDDLE = .3415                                  # from the middle of a line to its base
 
 
+def colours(radar):
+    """Those of the pages of Radar in the first theme: the plain ones, and the class Skin has the two ends of each area."""
+    host = Path(radar) / "radar-host/src/main"
+    p = dict(re.findall(r'<color name="([^"]+)">(#\w{6})<', (host / "res/values/colors.xml").read_text(encoding="utf-8")))
+    skin = (host / "java/com/hadesvault/radar/ui/Skin.java").read_text(encoding="utf-8")
+    ends = re.findall(r"0xFF(\w{6})", re.search(r"GRAPHITE\(.*?new int.*?new int\[\]\{(.*?)\}", skin, re.S).group(1))
+    for i, name in enumerate(("ground", "tile", "key", "chosen_key", "main", "well")):
+        p[name + "0"], p[name + "1"] = "#" + ends[2 * i], "#" + ends[2 * i + 1]
+    return p
+
+
 def _font():
     for f in ("C:/Windows/Fonts/arial.ttf", "/Library/Fonts/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf",
               "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"):
@@ -55,6 +66,14 @@ def text(s, x, y, size, color, anchor="start", medium=False, scale=1):
 def rect(x, y, w, h, color, r=0, opacity=1):
     o = f' fill-opacity="{opacity:g}"' if opacity != 1 else ""
     return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:g}" fill="{color}"{o}/>\n'
+
+
+def area(x, y, w, h, p, name, r):
+    """A raised area with a light edge, as Look makes it. name: one of those of colours()"""
+    key = f"{name}{x:.0f}-{y:.0f}"
+    return (f'<linearGradient id="{key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{p[name + "0"]}"/>'
+            f'<stop offset="1" stop-color="{p[name + "1"]}"/></linearGradient>\n'
+            + rect(x, y, w, h, f"url(#{key})", r) + frame(x, y, w, h, "#FFFFFF", 1, .1, r))
 
 
 def frame(x, y, w, h, color, wide, opacity=1, r=0):

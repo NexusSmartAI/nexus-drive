@@ -14,7 +14,9 @@ import com.hadesvault.nexusdrive.core.StatusBoard;
 import com.hadesvault.nexusdrive.core.Theme;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 import com.hadesvault.nexusdrive.info.FrontParts;
+import com.hadesvault.nexusdrive.map.Town;
 import com.hadesvault.nexusdrive.obd.CarParts;
+import com.hadesvault.radar.car.RadarScene;
 import com.hadesvault.radar.client.RadarContract;
 
 import java.awt.image.BufferedImage;
@@ -22,6 +24,7 @@ import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
+import screens.Packages;
 import screens.Shots;
 import screens.Stage;
 
@@ -34,6 +37,12 @@ final class HomeShots {
             s.add(Players.number(t) + "-home", () -> evening(t).picture());
             s.add(Players.number(t) + "-warning", () -> warning(t).picture());
             s.add(Players.number(t) + "-map", () -> car(t).picture());
+            for (RadarNews.Side side : new RadarNews.Side[]{RadarNews.Side.FRONT, RadarNews.Side.RIGHT}) {
+                s.add(Players.number(t) + "-warning-" + side.name().toLowerCase(), () -> warning(t, side).picture());
+            }
+            s.add(Players.number(t) + "-map-warning", () -> warning(t).page(WidgetSpec.MAP).picture());
+            s.add(Players.number(t) + "-warning-rear", () -> evening(t).radar("reversing").front("4", 4 / 160f, 6)
+                    .warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
             s.add(Players.number(t) + "-home-danger", () -> evening(t).page(WidgetSpec.MAP).warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
         }
         for (int[] size : new int[][]{{1024, 600}, {800, 480}}) {
@@ -81,29 +90,36 @@ final class HomeShots {
         }
     }
 
-    private static Home evening(Theme t) throws Exception {
-        return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("48", 48 / 160f, 6).trip().clock(18, 12);
+    static Home evening(Theme t) throws Exception {
+        return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("48", 48 / 160f, 6).trip().clock(18, 12).radar("around");
     }
 
     private static Home warning(Theme t) throws Exception {
-        return new Home(t, null).connected().weather("PARTLY", false, "24°", "").front("31", 31 / 160f, 6).trip().clock(21, 40)
-                .warn(RadarNews.Side.LEFT, 2, "Careful: Vehicle, left");
+        return warning(t, RadarNews.Side.LEFT);
     }
 
-    private static Home car(Theme t) throws Exception {
+    private static Home warning(Theme t, RadarNews.Side side) throws Exception {
+        String at = side.name().toLowerCase();
+        boolean front = side == RadarNews.Side.FRONT;
+        return new Home(t, null).connected().weather("PARTLY", false, "24°", "").front("31", 31 / 160f, 6).trip().clock(21, 40)
+                .radar(front ? "warning" : at).warn(side, 2, "Careful: " + (front ? "Person, " : "Vehicle, ") + at);
+    }
+
+    static Home car(Theme t) throws Exception {
         return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("92", 92 / 160f, 6).car().clock(9, 41)
-                .page(WidgetSpec.MAP);
+                .radar("around").page(WidgetSpec.MAP);
     }
 
     private static BufferedImage right(boolean warning) throws Exception {
         Home home = new Home(Theme.DUSK, HomeKeys.Side.RIGHT).connected().weather("RAIN", true, "7°", "").front("108", 108 / 160f, 1)
-                .trip().clock(18, 12);
+                .trip().clock(18, 12).radar(warning ? "left" : "around");
         if (warning) home.page(WidgetSpec.MAP).warn(RadarNews.Side.LEFT, 2, "Careful: Vehicle, left");
         return home.picture();
     }
 
     /** One home screen that has come to rest and then gets its values. */
-    private static final class Home {
+    static final class Home {
+        private final Town town;
         final Core core;
         final HomeActivity activity;
         final View decor;
@@ -116,6 +132,8 @@ final class HomeShots {
         Home(Core core, HomeKeys.Side driver) throws Exception {
             this.core = core;
             if (driver != null) core.settings().set(HomeKeys.DRIVER_SIDE, driver);
+            ((Packages) Stage.packages()).add("com.google.android.apps.maps", "Maps");
+            town = Town.open(core);
             activity = Stage.start(HomeActivity.class, null);
             decor = activity.getWindow().getDecorView();
             Stage.picture(activity);
@@ -198,7 +216,15 @@ final class HomeShots {
 
         Home page(String id) throws Exception {
             pane.page(id);
-            Stage.run(100);
+            Stage.picture(activity);
+            if (id.equals(WidgetSpec.MAP)) town.drive(decor, 9, false);
+            return this;
+        }
+
+        /** @param scene what Radar sees, see Examples */
+        Home radar(String scene) throws Exception {
+            card(WidgetSpec.RADAR).content(FrontParts.radar(activity, core.theme().palette(), RadarScene.of(activity, scene)));
+            core.radarNews().watching(true);
             return this;
         }
 

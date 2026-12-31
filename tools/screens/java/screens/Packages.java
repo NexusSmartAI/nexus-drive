@@ -18,17 +18,22 @@ import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
+import com.hadesvault.nexusdrive.R;
+import com.hadesvault.nexusdrive.core.Material;
+import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Theme;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Made up apps, each with one screen named ".Main" and a plain coloured icon with its first letter. */
+/** Made up apps, each with one screen named ".Main" and an icon of our own: a sign, or its first letter. */
 public final class Packages extends PackageManager {
     private final Map<String, String> apps = new LinkedHashMap<>();
 
     public Packages() {
-        String[] names = {"Music", "Radio", "Phone link", "Navigation", "Video", "Files", "Browser", "Weather", "Tyres", "Dash cam",
+        String[] names = {"Music", "Messages", "Phone", "Car data", "Radio", "Navigation", "Video", "Files", "Browser", "Weather", "Tyres", "Dash cam",
                 "Calculator", "Player settings"};
         for (String n : names) add("com.example." + n.toLowerCase().replace(' ', '_'), n);
     }
@@ -95,7 +100,7 @@ public final class Packages extends PackageManager {
 
     @Override
     public Intent getLaunchIntentForPackage(String name) {
-        return apps.containsKey(name) ? new Intent(Intent.ACTION_MAIN) : null;
+        return apps.containsKey(name) ? new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(name, name + ".Main")) : null;
     }
 
     @Override
@@ -106,10 +111,39 @@ public final class Packages extends PackageManager {
     @Override
     public Drawable getApplicationIcon(String name) {
         String label = apps.getOrDefault(name, "?");
+        if (label.equals("Music")) return new Sign(0xFFF28AAE, 0xFFD9517F, R.drawable.core_music);
+        if (label.equals("Messages")) return new Sign(0xFF5FB0FF, 0xFF2C7BE5, R.drawable.core_message);
+        if (label.equals("Phone")) return new Sign(0xFF62D08A, 0xFF2FA45C, R.drawable.core_call);
+        if (label.equals("Car data")) return new Sign(0xFF8E9099, 0xFF5F6169, R.drawable.obd_gauge);
         return new Icon(label.charAt(0), new ArrayList<>(apps.keySet()).indexOf(name));
     }
 
-    private static final class Icon extends Drawable {
+    /** As the samples of the design draw it. */
+    private static final class Sign extends Icon {
+        private final int top;
+        private final int bottom;
+        private final int sign;
+
+        Sign(int top, int bottom, int sign) {
+            super(' ', 0);
+            this.top = top;
+            this.bottom = bottom;
+            this.sign = sign;
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            float s = getBounds().width();
+            new Material(c, Palette.of(Theme.GRAPHITE), s / 54, Math.round(s), Math.round(s)).app(0, 0, s, top, bottom);
+            Drawable d = Stage.app().getDrawable(sign);
+            int in = Math.round(s * 0.2f);
+            d.setTint(0xFFFFFFFF);
+            d.setBounds(in, in, Math.round(s) - in, Math.round(s) - in);
+            d.draw(c);
+        }
+    }
+
+    private static class Icon extends Drawable {
         private final char letter;
         private final float hue;
 

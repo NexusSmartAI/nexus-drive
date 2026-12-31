@@ -5,12 +5,15 @@
 package com.hadesvault.nexusdrive.info;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.view.SurfaceView;
 import android.view.View;
 
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.Ui;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import screens.Stage;
@@ -39,6 +42,16 @@ public final class FrontParts {
         MediaWidget.Content v = (MediaWidget.Content) w.content(c);
         v.set(title, artist, true);
         v.cover(null);
+        return v;
+    }
+
+    /** Radar runs, and its own process draws this. */
+    public static View radar(Context c, Palette p, BiConsumer<View, Canvas> draws) {
+        RadarView v = new RadarView(c, p, state -> { }, sign -> { });
+        v.show(RadarSign.LIVE);
+        SurfaceView s = Stage.find(v, SurfaceView.class);
+        s.other = draws;
+        s.setVisibility(View.VISIBLE);
         return v;
     }
 

@@ -12,6 +12,7 @@ public class Intent {
     public static final String ACTION_MAIN = "android.intent.action.MAIN";
     private final Map<String, Object> extras = new HashMap<>();
     private String action;
+    private ComponentName component;
 
     public Intent() {
     }
@@ -53,7 +54,12 @@ public class Intent {
     }
 
     public Intent setComponent(ComponentName c) {
+        component = c;
         return this;
+    }
+
+    public ComponentName getComponent() {
+        return component;
     }
 
     public Intent putExtra(String k, String v) {

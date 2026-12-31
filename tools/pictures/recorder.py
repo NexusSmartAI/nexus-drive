@@ -52,7 +52,7 @@ class Recorder(Live):
         h = max(64, 16 + tall(len(ls), 18))
         y = self.space(h)
         color = self.p["on_accent" if main else "text"]
-        self.o += rect(self.x, y, self.w, h, self.p["accent" if main else "raised"], 14)
+        self.o += area(self.x, y, self.w, h, self.p, "main" if main else "key", 14)
         if icon:
             self.o += self.icon(icon, self.x + 16, y + 18, 28, color) + text(s, self.x + 56, y + 32 + 18 * MIDDLE, 18, color, medium=True)
         else:
@@ -65,7 +65,7 @@ class Recorder(Live):
         h = max(64, 14 + high)
         y = self.space(h)
         x, top = self.x, y + (h - high) / 2
-        self.o += rect(x, y, self.w, h, self.p["surface"], 14) + self.icon(icon, x + 14, y + h / 2 - 14, 28, self.p["text_dim"])
+        self.o += area(x, y, self.w, h, self.p, "tile", 14) + self.icon(icon, x + 14, y + h / 2 - 14, 28, self.p["text_dim"])
         self.o += text(name, x + 56, top + 18 * 1.056, 18, self.p["text"])
         for i, l in enumerate(below):
             self.o += text(l, x + 56, top + tall(1, 18) + 15 * 1.056 + i * 15 * LINE, 15, self.p["text_dim"])
@@ -85,7 +85,7 @@ class Recorder(Live):
         for start in (0, 4):
             for (x, y, w, h), g in zip(self.cells(4, 64, 4), GRIDS[start:start + 4]):
                 on = g == marked
-                self.o += rect(x, y, w, h, self.p["accent" if on else "raised"], 14)
+                self.o += area(x, y, w, h, self.p, "chosen_key" if on else "key", 14)
                 sh = min(h - 16, (w - 16) * 9 / 16)
                 sw = sh * 16 / 9
                 sx, sy = x + (w - sw) / 2, y + (h - sh) / 2

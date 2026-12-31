@@ -1,14 +1,14 @@
 # Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
 # SPDX-License-Identifier: Apache-2.0
-"""Makes all pictures of the two README files again, from the present code. One command, no build before it:
+"""Makes all pictures of the two README files again, from the present code. One command, after a debug build of :launcher:
 
     python tools/pictures/make.py
 
-Places, words, colours, icons and the drawing of Radar come from the sources and from the compiled classes of the apps.
+The home screens are the real ones, drawn by tools/screens. For the pages of Radar the words, colours, icons and the road from
+above come from its sources; their places are drawn after its classes.
 What Radar has seen, the camera pictures and all values are made up here. See README.md in this folder.
 """
 import argparse
-import json
 import os
 import re
 import shutil
@@ -22,6 +22,8 @@ DRIVE = HERE.parent.parent
 EDGE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
         "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
 WIDE, HIGH = 1280, 720
+# Drawn by ReadmeShots in tools/screens, under the same names.
+HOME = ("home-dark", "home-map", "home-reversing", "home-360-window")
 
 
 def run(*command, **more):
@@ -55,28 +57,29 @@ def names_of_resources(res):
 
 
 def compile_and_run(radar, work, java, javac, android):
-    drive_java = DRIVE / "launcher/src/main/java"
     host, core = radar / "radar-host/src/main", radar / "radar-core/src/main/java"
     out, parts = work / "classes", work / "parts"
     out.mkdir()
     parts.mkdir()
     (work / "R.java").write_text(names_of_resources(host / "res"), encoding="utf-8")
     options = ["-nowarn", "-proc:none", "-encoding", "UTF-8", "-d", out, "-cp", android]
-    here = HERE / "java/com/hadesvault"
-    run(javac, *options, "-sourcepath", drive_java, *sorted((here / "nexusdrive").rglob("*.java")))
     path = os.pathsep.join(map(str, (host / "java", core)))
-    run(javac, *options, "-sourcepath", path, work / "R.java", *sorted((here / "radar").rglob("*.java")))
+    run(javac, *options, "-sourcepath", path, work / "R.java", *sorted((HERE / "java").rglob("*.java")))
     classes = os.pathsep.join(map(str, (out, android)))
-    numbers = json.loads(run(java, "-cp", classes, "com.hadesvault.nexusdrive.home.HomeNumbers", WIDE, HIGH))
-    numbers["map"] = json.loads(run(java, "-cp", classes, "com.hadesvault.nexusdrive.map.MapNumbers"))
-    big = numbers["window"]["BIG"]
-    card = [big[2], big[3] - 64]                # below the names of the two pages
-    plain = numbers["plain"]["BIG"]
-    card += [plain[2], plain[3] - 64] if plain[2:] != big[2:] else []
     run(java, "-Djava.awt.headless=true", "-cp", classes, "com.hadesvault.radar.car.CarParts",
-        host / "res/values", parts, 1096, 540, *card)
-    run(java, "-Djava.awt.headless=true", "-cp", classes, "com.hadesvault.radar.ui.LiveParts", host / "res/values", parts, 928, 522, 162, 91, 78, 41)
-    return numbers
+        host / "res/values", parts, 1088, 528)
+    run(java, "-Djava.awt.headless=true", "-cp", classes, "com.hadesvault.radar.ui.LiveParts", host / "res/values", parts, 920, 518, 162, 91, 78, 41)
+
+
+def screens(o, android, work):
+    """The home screens with the real classes of the last debug build."""
+    from PIL import Image
+    out = work / "screens"
+    command = [sys.executable, DRIVE / "tools/screens/screens.py", out, "--only", "|".join(HOME), "--radar", o.radar, "--android", android]
+    for name, value in (("--jdk", o.jdk), ("--fonts", o.fonts)):
+        command += [name, value] if value else []
+    run(*command)
+    return {n: Image.open(out / f"{n}.png").convert("RGB") for n in HOME}
 
 
 def photograph(folder, names, program):
@@ -107,9 +110,10 @@ def main():
     a.add_argument("--drive-pictures", type=Path, default=DRIVE / "docs/pictures")
     a.add_argument("--android", type=Path, help="android.jar; else platforms/android-35 below ANDROID_HOME")
     a.add_argument("--jdk", type=Path, default=home and Path(home), help="JDK 17 or newer; else JAVA_HOME or the search path")
+    a.add_argument("--fonts", type=Path, help="folder with Roboto-Regular.ttf and Roboto-Medium.ttf for the home screens, see tools/screens")
     a.add_argument("--browser", help="Edge, Chrome or Chromium")
     a.add_argument("--recorder", type=Path, help="only the pages for the set-up of another recorder, into this folder")
-    a.add_argument("--svg", type=Path, help="write the drawings as SVG into this folder instead, and no pictures. For the website")
+    a.add_argument("--svg", type=Path, help="write the pages of Radar as SVG and the home screens as PNG into this folder instead. For the website")
     o = a.parse_args()
     android = o.android or Path(os.environ.get("ANDROID_HOME", "")) / "platforms/android-35/android.jar"
     if not android.is_file():
@@ -119,18 +123,25 @@ def main():
     targets = {"radar": o.radar_pictures or o.radar / "docs/pictures", "drive": o.drive_pictures}
     with tempfile.TemporaryDirectory(prefix="nexus-pictures-", ignore_cleanup_errors=True) as t:
         work = Path(t)
-        numbers = compile_and_run(o.radar.resolve(), work, tool("java"), tool("javac"), android.resolve())
+        compile_and_run(o.radar.resolve(), work, tool("java"), tool("javac"), android.resolve())
         if o.recorder:
             from recorder import Recorder
             targets["recorder"] = o.recorder
             drawings = {n: ("recorder", svg) for n, svg in Recorder(o.radar.resolve(), work / "parts").all().items()}
         else:
             import scenes
-            drawings = scenes.all(DRIVE, o.radar.resolve(), work / "parts", numbers)
+            drawings = scenes.all(o.radar.resolve(), work / "parts")
         to = o.svg or work
         to.mkdir(parents=True, exist_ok=True)
         for name, (_, svg) in drawings.items():
             (to / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
+        homes = {} if o.recorder else screens(o, android.resolve(), work)
+        for name, picture in homes.items():
+            # In all their colours: with fewer of them the soft areas get stripes.
+            folder = o.svg or targets["drive"]
+            folder.mkdir(parents=True, exist_ok=True)
+            picture.save(folder / f"{name}.png", optimize=True)
+            print(f"drive: {name}.png")
         if o.svg:
             return print(f"{len(drawings)} drawings")
         for name, picture in photograph(work, list(drawings), program).items():

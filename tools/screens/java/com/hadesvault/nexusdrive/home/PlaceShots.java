@@ -30,7 +30,6 @@ final class PlaceShots {
     static void shots(Shots s) {
         for (Theme t : Theme.values()) {
             String n = Players.number(t);
-            s.add(n + "-map", () -> map(t, HomeKeys.Side.LEFT, 9, false));
             s.add(n + "-map-full", () -> {
                 Town town = Town.open(Players.with(t));
                 MapActivity a = Stage.start(MapActivity.class, null);
@@ -66,7 +65,7 @@ final class PlaceShots {
 
     private static HomeActivity town(Theme t, HomeKeys.Side driver, float course, boolean stale) throws Exception {
         Core core = Players.with(t);
-        ((Packages) Stage.packages()).add("com.google.android.apps.maps", "Maps").add("com.zjinnova.zlink", "Phone link");
+        ((Packages) Stage.packages()).add("com.google.android.apps.maps", "Maps");
         core.settings().set(HomeKeys.DRIVER_SIDE, driver);
         Town town = Town.open(core);
         HomeActivity a = Stage.start(HomeActivity.class, null);
