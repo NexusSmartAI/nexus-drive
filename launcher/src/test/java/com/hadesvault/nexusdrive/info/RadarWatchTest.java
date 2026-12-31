@@ -24,12 +24,13 @@ public class RadarWatchTest {
     private long now;
     private long due;
     private Runnable job;
+    private boolean binds = true;
 
     private final RadarWatch watch = new RadarWatch(new RadarWatch.Actions() {
         @Override
         public boolean bind() {
             done.add("bind");
-            return true;
+            return binds;
         }
 
         @Override
@@ -174,5 +175,29 @@ public class RadarWatchTest {
         assertEquals("the same connection goes on", "[bind]", done.toString());
         watch.home(false);
         assertEquals("[bind, unbind]", done.toString());
+    }
+
+    /** Android may end the process of a stopped Radar while the settings are open. */
+    @Test
+    public void aTapOnTheSoundBringsAnEndedConnectionBack() {
+        watch.page(true);
+        watch.onConnected();
+        watch.onSound(true);
+        watch.onEnded();
+        assertEquals("not by itself", "[bind]", done.toString());
+        assertTrue(news.askSound(true));
+        assertTrue(news.askSound(false));
+        assertEquals("[bind, bind]", done.toString());
+        watch.onConnected();
+        assertEquals("only the last wish", "[bind, bind, mute]", done.toString());
+        watch.onEnded();
+        news.askSound(true);
+        watch.page(false);
+        watch.page(true);
+        watch.onConnected();
+        assertFalse("nobody waits for it any more", done.contains("sound"));
+        watch.onEnded();
+        binds = false;
+        assertFalse("the page has to say it", news.askSound(true));
     }
 }

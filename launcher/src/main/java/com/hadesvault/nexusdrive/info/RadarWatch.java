@@ -46,14 +46,27 @@ public final class RadarWatch {
     private boolean page;
     private boolean bound;
     private boolean connected;
+    /** What the user has asked of the sound without a connection; null for nothing. */
+    private Boolean wish;
 
     RadarWatch(Actions actions, Retry.Later timer, RadarNews news) {
         this.actions = actions;
         this.timer = timer;
         this.news = news;
-        news.onAskSound(on -> {
-            if (connected) actions.sound(on);
-        });
+        news.onAskSound(this::ask);
+    }
+
+    /** The process of Radar may have ended while the page with the switch is open. Then a tap brings the connection back. */
+    private boolean ask(boolean on) {
+        if (connected) {
+            actions.sound(on);
+            return true;
+        }
+        if (!page) return false;
+        wish = on;
+        update();
+        if (!bound) wish = null;
+        return bound;
     }
 
     /** Once in each process of the home screen. */
@@ -94,6 +107,7 @@ public final class RadarWatch {
 
     void page(boolean open) {
         page = open;
+        if (!open) wish = null;
         update();
     }
 
@@ -117,6 +131,8 @@ public final class RadarWatch {
 
     void onConnected() {
         connected = true;
+        if (wish != null) actions.sound(wish);
+        wish = null;
         tell();
     }
 
@@ -124,6 +140,7 @@ public final class RadarWatch {
     void onEnded() {
         bound = false;
         connected = false;
+        wish = null;
         tell();
     }
 

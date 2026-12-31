@@ -6,7 +6,7 @@ package com.hadesvault.nexusdrive.core;
 
 import com.hadesvault.radar.client.RadarContract;
 
-import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The last word of Radar, for all parts of the home screen: the line, the plate and the signs have one source. Main thread only.
@@ -22,7 +22,7 @@ public final class RadarNews {
     private String text = "";
     private boolean watching;
     private Boolean sound;
-    private Consumer<Boolean> askSound;
+    private Predicate<Boolean> askSound;
 
     public Side side() {
         return side;
@@ -80,13 +80,13 @@ public final class RadarNews {
         listeners.fire();
     }
 
-    /** Asks Radar to change its sound. sound() changes only when Radar answers. Without a connection nothing happens. */
-    public void askSound(boolean on) {
-        if (askSound != null) askSound.accept(on);
+    /** Asks Radar to change its sound. sound() changes only when Radar answers. @return false when Radar cannot be reached */
+    public boolean askSound(boolean on) {
+        return askSound != null && askSound.test(on);
     }
 
-    /** Who carries askSound() to Radar; null for nobody. */
-    public void onAskSound(Consumer<Boolean> to) {
+    /** Who carries askSound() to Radar, and says whether that can be done; null for nobody. */
+    public void onAskSound(Predicate<Boolean> to) {
         askSound = to;
     }
 

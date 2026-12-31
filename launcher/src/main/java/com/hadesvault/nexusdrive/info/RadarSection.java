@@ -65,8 +65,8 @@ final class RadarSection implements SettingsSection {
     private static SettingsTile.Answer answer(RowHost host, Activity a, Palette p, boolean on, boolean chosen) {
         return new SettingsTile.Answer(a.getString(on ? R.string.info_sound_on : R.string.info_sound_off),
                 TileArt.sound(a, p, on, chosen), chosen, () -> {
-                    if (host.core().radarNews().sound() == null) host.message(a.getString(R.string.info_sound_unknown));
-                    host.core().radarNews().askSound(on);
+                    boolean unknown = host.core().radarNews().sound() == null;
+                    if (!host.core().radarNews().askSound(on) || unknown) host.message(a.getString(R.string.info_sound_unknown));
                 });
     }
 
