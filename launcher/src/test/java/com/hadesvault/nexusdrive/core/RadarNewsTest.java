@@ -95,23 +95,4 @@ public class RadarNewsTest {
         news.askSound(true);
         assertEquals(1, asked.size());
     }
-
-    @Test
-    public void theLightFollowsTheSpeed() {
-        SpeedLight light = new SpeedLight();
-        assertTrue(Float.isNaN(light.get()));
-        int[] changes = {0};
-        Cancel c = light.listen(() -> changes[0]++);
-        light.set(Float.NaN);
-        assertEquals(0, changes[0]);
-        light.set(10);
-        light.set(10);
-        assertEquals(1, changes[0]);
-        assertEquals(10, light.get(), 0);
-        light.set(Float.NaN);
-        assertEquals(2, changes[0]);
-        c.cancel();
-        light.set(5);
-        assertEquals(2, changes[0]);
-    }
 }

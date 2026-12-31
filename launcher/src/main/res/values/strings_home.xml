@@ -47,7 +47,7 @@
     <string name="home_move_down_name">Move %1$s down</string>
     <string name="home_remove_name">Remove %1$s</string>
     <string name="home_hide_app">Hide</string>
-    <string name="home_hidden_hint">Hidden. You can show it again in Settings, Home screen.</string>
+    <string name="home_hidden_hint">Hidden. You can show it again in Settings, More, Home screen.</string>
     <string name="home_app_info">App info</string>
     <string name="home_uninstall">Uninstall</string>
     <string name="home_app_none">No app</string>

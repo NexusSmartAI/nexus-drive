@@ -152,11 +152,6 @@
     <string name="obd_unit_minutes">min</string>
     <string name="obd_adapter_auto">Find by itself</string>
     <string name="obd_adapter_auto_use">Look among the paired devices</string>
-    <string name="obd_no_adapter">No car adapter</string>
-    <string name="obd_trip_time">Trip time</string>
-    <string name="obd_trip_distance">Distance</string>
-    <string name="obd_trip_average">Average</string>
-    <string name="obd_trip_direction">Direction</string>
     <string name="obd_unit_hours">h</string>
     <string-array name="obd_directions">
         <item>N</item>
