@@ -45,7 +45,7 @@ class Live:
         return self.whole(o + self.foot(title, side, self.p[color]), True)
 
     def running(self):
-        return self.car("road", self.words["title_running"])
+        return self.car("waiting", self.words["title_running"])
 
     def careful(self):
         s = self.words

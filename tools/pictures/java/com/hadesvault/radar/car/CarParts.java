@@ -156,6 +156,12 @@ public final class CarParts implements Pen {
     private static final class Street implements Places {
         private final List<AroundThing> all = new ArrayList<>();
         private final Scene[] scenes = {new Scene(), new Scene(), new Scene(), new Scene()};
+        /** The own car. Only while it stands an oncoming vehicle has an arrow. */
+        private final boolean stands;
+
+        Street(boolean stands) {
+            this.stands = stands;
+        }
 
         @Override
         public int read(long now, AroundThing[] out) {
@@ -171,6 +177,11 @@ public final class CarParts implements Pen {
         @Override
         public Traffic traffic() {
             return Traffic.LEFT_HAND;
+        }
+
+        @Override
+        public boolean stands(long now) {
+            return stands;
         }
 
         /** @param x to the right of the own middle, in metres. @param y ahead */
@@ -221,7 +232,25 @@ public final class CarParts implements Pen {
     /** Only names that the present model can give: a three-wheeler or a van is a Vehicle. One drives on the left here. */
     private static Map<String, CarState> examples(PictureWords words) {
         Map<String, CarState> all = new LinkedHashMap<>();
-        all.put("road", new Street()
+        all.put("road", street(false));
+        all.put("waiting", street(true));
+        all.put("warning", new Street(true)
+                .add(Kind.VEHICLE, -3, -.6, Lane.LEFT, Way.STANDING)
+                .add(Kind.CAR, .1, -6.5, Lane.OWN, Way.SAME)
+                .add(Kind.PERSON, .3, 4.2, Lane.OWN, Way.CROSSING).alert(Place.FRONT, AlertLevel.WARNING)
+                .state(say(words, AlertLevel.WARNING, Kind.PERSON, "front"), Place.RIGHT, Place.FRONT));
+        all.put("reversing", new Street(false)
+                .add(Kind.CAR, -3, -.8, Lane.LEFT, Way.STANDING)
+                .add(Kind.VEHICLE, 3.1, .8, Lane.RIGHT, Way.STANDING)
+                .add(Kind.CAR, 3.1, -6.5, Lane.RIGHT, Way.STANDING)
+                .add(Kind.PERSON, .4, -4, Lane.OWN, Way.STANDING).alert(Place.REAR, AlertLevel.DANGER)
+                .state(say(words, AlertLevel.DANGER, Kind.PERSON, "rear"), null, Place.REAR));
+        return all;
+    }
+
+    /** The same things while the own car drives, and while it waits in traffic. */
+    private static CarState street(boolean stands) {
+        return new Street(stands)
                 .add(Kind.CAR, .1, 7.5, Lane.OWN, Way.SAME)
                 .add(Kind.VEHICLE, 3.4, 6, Lane.RIGHT, Way.ONCOMING)
                 .add(Kind.BUS, 3.5, -2.6, Lane.RIGHT, Way.ONCOMING)
@@ -229,19 +258,7 @@ public final class CarParts implements Pen {
                 .add(Kind.PERSON, -5, 7.5, Lane.ROADSIDE, Way.STANDING)
                 .add(Kind.MOTORCYCLE, -2.7, -.8, Lane.LEFT, Way.SAME)
                 .add(Kind.VEHICLE, 0, -7, Lane.OWN, Way.SAME)
-                .state(CarState.Say.NOTHING, null, null));
-        all.put("warning", new Street()
-                .add(Kind.VEHICLE, -3, -.6, Lane.LEFT, Way.STANDING)
-                .add(Kind.CAR, .1, -6.5, Lane.OWN, Way.SAME)
-                .add(Kind.PERSON, .3, 4.2, Lane.OWN, Way.CROSSING).alert(Place.FRONT, AlertLevel.WARNING)
-                .state(say(words, AlertLevel.WARNING, Kind.PERSON, "front"), Place.RIGHT, Place.FRONT));
-        all.put("reversing", new Street()
-                .add(Kind.CAR, -3, -.8, Lane.LEFT, Way.STANDING)
-                .add(Kind.VEHICLE, 3.1, .8, Lane.RIGHT, Way.STANDING)
-                .add(Kind.CAR, 3.1, -6.5, Lane.RIGHT, Way.STANDING)
-                .add(Kind.PERSON, .4, -4, Lane.OWN, Way.STANDING).alert(Place.REAR, AlertLevel.DANGER)
-                .state(say(words, AlertLevel.DANGER, Kind.PERSON, "rear"), null, Place.REAR));
-        return all;
+                .state(CarState.Say.NOTHING, null, null);
     }
 
     /** As {@link CarPainter} makes them. */
