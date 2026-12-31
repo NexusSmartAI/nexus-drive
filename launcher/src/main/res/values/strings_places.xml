@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of the big place, the phone and camera cards, the drawer and the first start. -->
+<resources>
+    <string name="info_phone_carplay" translatable="false">CarPlay</string>
+    <string name="info_phone_android_auto" translatable="false">Android Auto</string>
+    <string name="info_camera_360" translatable="false">360°</string>
+    <string name="info_camera_place_how">The 360 app draws its window itself. Move it onto this card with your finger.</string>
+    <string name="info_radar_off">Radar is not watching</string>
+</resources>

@@ -6,19 +6,19 @@ package com.hadesvault.nexusdrive.home;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.graphics.Typeface;
-import android.graphics.drawable.InsetDrawable;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
+import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Material;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.RadarNews;
 import com.hadesvault.nexusdrive.core.Still;
+import com.hadesvault.nexusdrive.core.StillView;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 
@@ -44,7 +44,18 @@ final class BigPlace extends ViewGroup {
     static final int CARD_RADIUS = 12;
     private static final int NAMES_RADIUS = 13;
 
+    /** How high the strips are that lie over the upper and the lower edge of the page, in dp. */
+    private static final int STRIP = 14;
+
     private final LinearLayout names;
+    /**
+     * The shadow of the edge of the sunken field, which must lie over the page. Only two strips: where a view lies above it,
+     * Android has to mix the picture of Radar with our window, and these strips also give that picture its round corners.
+     */
+    private final StillView upper;
+    private final StillView lower;
+    private final RadarNews news;
+    private Cancel listening = Cancel.NONE;
     private final Runnable seenChanged;
     private final Consumer<String> turned;
     private final int least;
@@ -52,6 +63,8 @@ final class BigPlace extends ViewGroup {
     private List<WidgetCard> cards = Collections.emptyList();
     private int current;
     private boolean sliding;
+    /** Of the page, for which the strips are drawn. */
+    private int edgeHeight;
     private float downX;
     private float downY;
     /** The present touch cannot become a swipe any more: it was one already, or there are two fingers. */
@@ -69,6 +82,26 @@ final class BigPlace extends ViewGroup {
         least = Ui.dp(c, Swipe.LEAST_DP);
         names = new LinearLayout(c);
         addView(names);
+        Core core = Core.get(c);
+        news = core.radarNews();
+        upper = new StillView(c, core.exec(), p, true);
+        lower = new StillView(c, core.exec(), p, true);
+        addView(upper);
+        addView(lower);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        listening = news.listen(this::markName);
+        markName();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        listening.cancel();
+        listening = Cancel.NONE;
+        super.onDetachedFromWindow();
     }
 
     /** Whether a widget with this ID is one of the pages. */
@@ -100,7 +133,7 @@ final class BigPlace extends ViewGroup {
         }
         cards = now;
         for (WidgetCard c : cards) {
-            if (c.getParent() == null) addView(c);
+            if (c.getParent() == null) addView(c, 1); // Below the strips.
         }
         current = find(before);
         drawNames();
@@ -119,6 +152,8 @@ final class BigPlace extends ViewGroup {
 
     void palette(Palette p) {
         palette = p;
+        upper.palette(p);
+        lower.palette(p);
         drawNames();
     }
 
@@ -179,29 +214,19 @@ final class BigPlace extends ViewGroup {
         Context c = getContext();
         for (int i = 0; i < cards.size(); i++) {
             int page = i;
-            TextView t = Ui.text(c, palette.text, 20);
-            t.setText(cards.get(i).spec.titleRes);
-            t.setGravity(Gravity.CENTER);
-            t.setSingleLine(true);
-            t.setFocusable(true);
-            t.setOnClickListener(v -> {
-                if (page != current) turn(page, page > current ? 1 : -1);
-            });
+            WidgetSpec spec = cards.get(i).spec;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1);
-            names.addView(t, lp);
+            names.addView(new PageName(c, palette, spec.iconRes, spec.titleRes, () -> {
+                if (page != current) turn(page, page > current ? 1 : -1);
+            }), lp);
         }
         markName();
     }
 
-    /** Changes the names in place, so that a screen reader stays where it is. "Selected" is spoken by Android. */
     private void markName() {
         for (int i = 0; i < names.getChildCount(); i++) {
-            TextView t = (TextView) names.getChildAt(i);
-            boolean on = i == current;
-            t.setTextColor(on ? palette.text : palette.textDim);
-            t.setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-            t.setBackground(new InsetDrawable(Ui.answerArea(getContext(), palette, on), Ui.dp(getContext(), 4)));
-            t.setSelected(on);
+            boolean off = cards.get(i).spec.id.equals(WidgetSpec.RADAR) && !news.watching();
+            ((PageName) names.getChildAt(i)).state(i == current, off);
         }
     }
 
@@ -253,6 +278,9 @@ final class BigPlace extends ViewGroup {
         names.measure(wide, MeasureSpec.makeMeasureSpec(Ui.dp(getContext(), HomePlan.NAMES_HEIGHT), MeasureSpec.EXACTLY));
         int high = MeasureSpec.makeMeasureSpec(Math.max(0, h - above() - in), MeasureSpec.EXACTLY);
         for (WidgetCard c : cards) c.measure(wide, high);
+        int strip = MeasureSpec.makeMeasureSpec(Ui.dp(getContext(), STRIP), MeasureSpec.EXACTLY);
+        upper.measure(wide, strip);
+        lower.measure(wide, strip);
     }
 
     @Override
@@ -260,7 +288,24 @@ final class BigPlace extends ViewGroup {
         int above = above();
         int in = Ui.dp(getContext(), INSET);
         names.layout(in, in, r - l - in, in + names.getMeasuredHeight());
-        for (WidgetCard c : cards) c.layout(in, above, r - l - in, b - t - in);
+        int right = r - l - in;
+        int bottom = b - t - in;
+        for (WidgetCard c : cards) c.layout(in, above, right, bottom);
+        if (edgeHeight != bottom - above) {
+            edgeHeight = bottom - above;
+            upper.still(edge(edgeHeight, 0));
+            lower.still(edge(edgeHeight, edgeHeight - lower.getMeasuredHeight()));
+        }
+        upper.layout(in, above, right, above + upper.getMeasuredHeight());
+        lower.layout(in, bottom - lower.getMeasuredHeight(), right, bottom);
+    }
+
+    /** @param from the strip shows the field from here on, in pixels */
+    private static Still edge(int height, int from) {
+        return (m, w, h) -> {
+            m.canvas.translate(0, -from);
+            m.wellEdge(0, 0, w, height, CARD_RADIUS * m.dp, Material.INNER);
+        };
     }
 
     private int above() {

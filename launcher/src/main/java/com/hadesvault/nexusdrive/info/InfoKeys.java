@@ -32,8 +32,10 @@ final class InfoKeys {
     static final Key<Long> CAMERA_AUTO_AT = Key.number("info.camera_auto_at", -1, -1, Long.MAX_VALUE);
     /** Boot count of the last automatic opening. */
     static final Key<Long> CAMERA_AUTO_BOOT = Key.number("info.camera_auto_boot", -1, -1, Integer.MAX_VALUE);
-    /** The line on the camera card that asks to move the window of the 360 app there. */
+    /** The sign on the camera card that the window of the 360 app can be moved there. */
     static final Key<Boolean> CAMERA_PLACE_HINT = Key.bool("info.camera_place_hint", true);
+    /** On so many starts of home that sign has been shown. */
+    static final Key<Long> CAMERA_PLACE_SEEN = Key.number("info.camera_place_seen", 0, 0, 1000);
     /** The 360 app of the player has once been chosen by itself. After that only the user decides. */
     static final Key<Boolean> CAMERA_APP_FOUND = Key.bool("info.camera_app_found", false);
     /** Flattened component name of the app for the phone, or "" for the known one that is installed. */

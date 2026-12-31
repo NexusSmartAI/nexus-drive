@@ -68,9 +68,9 @@
     <string name="info_camera_permission">The direct preview needs the camera permission.</string>
     <string name="info_camera_missing">The camera app cannot be opened.</string>
     <string name="info_camera_tap">Tap to open</string>
-    <string name="info_camera_tap_window_off">Tap to open. Window off: see Settings, Camera.</string>
+    <string name="info_camera_tap_window_off">Window off: see Settings, Camera</string>
     <string name="info_camera_tap_window">Tap to open here</string>
-    <string name="info_camera_tap_window_busy">A camera is in use. Tap to open here.</string>
+    <string name="info_camera_tap_window_busy">A camera is in use. Tap to open here</string>
     <string name="info_camera_open">Open the camera app</string>
     <string name="info_camera_starting">Starting camera</string>
     <string name="info_camera_busy">Another app uses the camera.</string>
@@ -79,7 +79,7 @@
     <string name="info_camera_reversing">The camera preview is off while the car drives backwards.</string>
     <string name="info_camera_place">Move the 360 window here</string>
     <string name="info_camera_place_row">Note about the 360 window</string>
-    <string name="info_camera_place_note">In landscape the camera card is as big as the floating window of the 360 app, if the screen has room for that. The app draws the window itself, so you move it there with your finger. This switch shows or hides the line \"Move the 360 window here\".</string>
+    <string name="info_camera_place_note">In landscape the camera card is as big as the floating window of the 360 app, if the screen has room for that. The app draws the window itself, so you move it there with your finger. This switch allows the small sign with the four arrows on the card. It comes only on the first starts.</string>
     <string name="info_camera_gone">This camera is not available.</string>
     <string name="info_camera_app">Camera app</string>
     <string name="info_camera_app_note">The app for your 360, front or reversing camera, often part of the player.</string>

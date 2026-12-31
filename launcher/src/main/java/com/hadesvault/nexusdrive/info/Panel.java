@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.Widget;
 import com.hadesvault.nexusdrive.core.WidgetHost;
@@ -27,6 +28,8 @@ abstract class Panel implements Widget {
     private int textRes;
     private int buttonRes;
     private Runnable tap;
+    /** The content has a drawing in the picture behind the screen. */
+    private boolean drawn;
 
     @Override
     public final View create(WidgetHost host) {
@@ -92,6 +95,13 @@ abstract class Panel implements Widget {
         return box;
     }
 
+    /** The drawing of the live content, for the picture behind the screen. It ends by itself when a message comes. */
+    final void art(Still still) {
+        if (still == null && !drawn) return;
+        drawn = still != null;
+        host.still(still);
+    }
+
     /** Shows a sentence instead of the content. buttonRes 0 means no action. */
     final void say(WidgetState.Status status, String code, int text, int button, Runnable onTap) {
         state(status, code);
@@ -116,6 +126,7 @@ abstract class Panel implements Widget {
 
     /** Forgets what is on the screen, so that the next call builds it again. */
     final void reset() {
+        art(null);
         box.removeAllViews();
         textRes = 0;
         buttonRes = 0;
@@ -129,6 +140,7 @@ abstract class Panel implements Widget {
 
     private void drawMessage() {
         Context c = host.context();
+        art(null);
         box.removeAllViews();
         place(message(c, c.getString(textRes), buttonRes == 0 ? null : c.getString(buttonRes), this::tapped));
     }

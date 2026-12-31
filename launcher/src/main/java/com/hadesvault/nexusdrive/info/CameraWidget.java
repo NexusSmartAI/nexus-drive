@@ -10,16 +10,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
-import android.text.TextUtils;
 import android.os.SystemClock;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
@@ -30,7 +23,6 @@ import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.nexusdrive.core.Reversing;
 import com.hadesvault.nexusdrive.core.Settings;
-import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.View360;
 import com.hadesvault.radar.core.source.CameraGuard;
 import com.hadesvault.nexusdrive.core.WidgetState;
@@ -42,14 +34,11 @@ import java.util.Locale;
 
 /** The camera card: a direct preview, a floating window over the card, or a card that opens the camera app. */
 final class CameraWidget extends Panel {
-    /** Below this height name and hint have three lines together, not four. */
-    private static final int LOW_CARD_DP = 116;
-    /** From this height on, the icon stands above the name. */
-    private static final int HIGH_CARD_DP = 200;
     /** The window opens by itself only after home was quiet, with all cameras free, in two looks in a row. */
     private static final long LOOK_MS = 3000;
     private static final int QUIET_LOOKS = 2;
     private static final int MOST_LOOKS = 40;
+    private static final int PLACE_TIMES = 3;
     /** A camera that has just appeared gets this time to start. */
     private static final long APPEARED_MS = 5000;
     /** After running so long, earlier troubles of the direct preview do not count any more. */
@@ -69,9 +58,14 @@ final class CameraWidget extends Panel {
     private String app = "";
     private String cameraId = "";
     private DirectView direct;
-    private Card card;
+    private CameraCard card;
     private CharSequence appName;
-    private Drawable appIcon;
+    /** No app is chosen, or it cannot be found: the card leads to the settings. */
+    private boolean none;
+    /** The window did not open by itself, because a camera was in use all the time. */
+    private boolean busy;
+    /** This start of home has been counted for the note about the window. */
+    private Boolean placeHint;
     private Cancel loading = Cancel.NONE;
     private Cancel auto = Cancel.NONE;
     private Cancel trying = Cancel.NONE;
@@ -107,7 +101,6 @@ final class CameraWidget extends Panel {
         if (wanted != mode || off != windowOff || !id.equals(cameraId) || !component.equals(app)) {
             reset();
             appName = null;
-            appIcon = null;
         }
         mode = wanted;
         windowOff = off;
@@ -177,7 +170,7 @@ final class CameraWidget extends Panel {
             }
             return direct;
         }
-        card = new Card(c);
+        card = new CameraCard(c, palette, placeHint(), this::art, this::tapped);
         fillCard();
         return card;
     }
@@ -188,7 +181,6 @@ final class CameraWidget extends Panel {
         if (host != null) host.keepBars(false);
         direct = null;
         card = null;
-        appIcon = null;
     }
 
     // Direct preview
@@ -290,8 +282,7 @@ final class CameraWidget extends Panel {
 
     private void startCard(boolean fresh) {
         if (app.isEmpty()) {
-            say(WidgetState.Status.NEEDS_SETUP, "no_app", R.string.info_camera_choose, R.string.info_set_up,
-                    this::openSettings);
+            showNone("no_app");
             return;
         }
         if (missing == null) missing = new Retry(core().exec()::later, 5000, 15000, 30000, 60000);
@@ -304,13 +295,11 @@ final class CameraWidget extends Panel {
         loading = core().exec().load(() -> {
             if (name == null) throw new PackageManager.NameNotFoundException();
             ActivityInfo info = pm.getActivityInfo(name, 0);
-            return new Object[]{info.loadLabel(pm), info.loadIcon(pm)};
+            return info.loadLabel(pm);
         }, found -> host.guard(() -> {
-            appName = (CharSequence) found[0];
-            appIcon = (Drawable) found[1];
+            appName = found;
             missing.reset();
             showCard();
-            fillCard();
             startAuto();
         }).run(), e -> {
             // The app is there, only its picture could not be loaded: the card works without it.
@@ -324,7 +313,10 @@ final class CameraWidget extends Panel {
     }
 
     private void showCard() {
+        none = false;
+        busy = false;
         live(WidgetState.Status.OK, mode == CameraMode.WINDOW ? "window" : "shortcut");
+        fillCard();
     }
 
     /** Once for each start of home the window opens without a tap, but only while nothing uses a camera. */
@@ -363,9 +355,9 @@ final class CameraWidget extends Panel {
             if (now >= QUIET_LOOKS) openItself();
             else if (looks < MOST_LOOKS) lookLater(looks + 1, now);
             else {
-                boolean busy = watch.inUse();
+                busy = watch.inUse();
                 endAuto();
-                if (busy && card != null) card.hint.setText(R.string.info_camera_tap_window_busy);
+                fillCard();
             }
         }));
     }
@@ -385,7 +377,8 @@ final class CameraWidget extends Panel {
     private void openApp() {
         if (!visible) return;
         endAuto();
-        if (card != null) card.showHint();
+        busy = false;
+        fillCard();
         boolean ok;
         Rect bounds = mode == CameraMode.WINDOW ? FreeWindow.over(frame()) : null;
         ComponentName name = ComponentName.unflattenFromString(app);
@@ -420,8 +413,35 @@ final class CameraWidget extends Panel {
     }
 
     private void sayMissing() {
-        say(WidgetState.Status.NEEDS_SETUP, "app_missing", R.string.info_camera_missing, R.string.info_set_up,
-                this::openSettings);
+        endAuto();
+        showNone("app_missing");
+    }
+
+    /** The same drawing, with "Choose app" below it. */
+    private void showNone(String code) {
+        if (mode == CameraMode.DIRECT) {
+            say(WidgetState.Status.NEEDS_SETUP, code, R.string.info_camera_missing, R.string.info_set_up, this::openSettings);
+            return;
+        }
+        none = true;
+        live(WidgetState.Status.NEEDS_SETUP, code);
+        fillCard();
+    }
+
+    private void tapped() {
+        if (none) openSettings();
+        else openApp();
+    }
+
+    /** The sign for the window of the 360 app: on the first three starts of home, and only where that window has room. */
+    private boolean placeHint() {
+        if (placeHint == null) {
+            Settings s = core().settings();
+            long seen = s.get(InfoKeys.CAMERA_PLACE_SEEN);
+            placeHint = mode == CameraMode.SHORTCUT && View360.is(app) && s.get(InfoKeys.CAMERA_PLACE_HINT) && seen < PLACE_TIMES;
+            if (placeHint) s.set(InfoKeys.CAMERA_PLACE_SEEN, seen + 1);
+        }
+        return placeHint;
     }
 
     private void openSettings() {
@@ -430,103 +450,18 @@ final class CameraWidget extends Panel {
 
     private void fillCard() {
         if (card == null) return;
-        card.name.setText(appName == null ? "" : appName);
-        if (appIcon != null) {
-            card.icon.setImageTintList(null);
-            card.icon.setImageDrawable(appIcon);
+        Context c = host.context();
+        // Only what differs from the usual tap is written out.
+        int note = none ? 0 : busy ? R.string.info_camera_tap_window_busy : windowOff ? R.string.info_camera_tap_window_off : 0;
+        String more = note == 0 ? "" : c.getString(note);
+        if (none) {
+            card.show(c.getString(R.string.info_phone_choose_button), false, more,
+                    c.getString(app.isEmpty() ? R.string.info_camera_choose : R.string.info_camera_missing));
+            return;
         }
-    }
-
-    /**
-     * Icon, name of the app and what a tap does: side by side in a low card, below each other in a high one. On a player
-     * with the 360 app the card can be as big as the window of that app; then a line at the lower edge says so.
-     */
-    private final class Card extends LinearLayout {
-        final ImageView icon;
-        final TextView name;
-        final TextView hint;
-        private final LinearLayout middle;
-        private final LinearLayout texts;
-        private final TextView place;
-        private final int low;
-        private final int high;
-        private final int gap;
-
-        @Override
-        protected void onMeasure(int widthSpec, int heightSpec) {
-            arrange(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec));
-            super.onMeasure(widthSpec, heightSpec);
-        }
-
-        /** Changes only what is different, because a change asks for another layout. */
-        private void arrange(int w, int h) {
-            int lines = h < low ? 1 : 2;
-            if (name.getMaxLines() != lines) name.setMaxLines(lines);
-            boolean tall = h >= high;
-            if (tall != (middle.getOrientation() == VERTICAL)) {
-                middle.setOrientation(tall ? VERTICAL : HORIZONTAL);
-                LayoutParams lp = (LayoutParams) icon.getLayoutParams();
-                lp.setMargins(0, 0, tall ? 0 : gap, tall ? gap : 0);
-                icon.setLayoutParams(lp);
-                texts.setGravity(tall ? Gravity.CENTER_HORIZONTAL : Gravity.START);
-                name.setGravity(tall ? Gravity.CENTER : Gravity.START);
-                hint.setGravity(tall ? Gravity.CENTER : Gravity.START);
-            }
-            boolean room = mode == CameraMode.SHORTCUT && View360.is(app) && w >= View360.WINDOW_WIDTH
-                    && h >= View360.WINDOW_HEIGHT && core().settings().get(InfoKeys.CAMERA_PLACE_HINT);
-            int seen = room ? VISIBLE : GONE;
-            if (place.getVisibility() != seen) place.setVisibility(seen);
-        }
-
-        void showHint() {
-            hint.setText(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window
-                    : windowOff ? R.string.info_camera_tap_window_off : R.string.info_camera_tap);
-        }
-
-        Card(Context c) {
-            super(c);
-            low = Ui.dp(c, LOW_CARD_DP);
-            high = Ui.dp(c, HIGH_CARD_DP);
-            gap = Ui.dp(c, Ui.GAP);
-            setOrientation(VERTICAL);
-            setPadding(gap, gap, gap, gap);
-            setBackground(Ui.touchArea(c, 0, palette.text));
-            setOnClickListener(v -> openApp());
-
-            middle = new LinearLayout(c);
-            middle.setGravity(Gravity.CENTER);
-            icon = new ImageView(c);
-            icon.setImageResource(R.drawable.info_camera);
-            icon.setImageTintList(ColorStateList.valueOf(palette.accentText));
-            int size = Ui.dp(c, 56);
-            LayoutParams lp = new LayoutParams(size, size);
-            lp.rightMargin = gap;
-            middle.addView(icon, lp);
-
-            texts = new LinearLayout(c);
-            texts.setOrientation(VERTICAL);
-            name = Ui.text(c, palette.text, 20);
-            name.setMaxLines(2);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            texts.addView(name, wrap());
-            hint = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-            showHint();
-            hint.setMaxLines(2);
-            hint.setEllipsize(TextUtils.TruncateAt.END);
-            texts.addView(hint, wrap());
-            middle.addView(texts, wrap());
-            addView(middle, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
-
-            place = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-            place.setText(R.string.info_camera_place);
-            place.setGravity(Gravity.CENTER);
-            place.setMaxLines(2);
-            place.setVisibility(GONE);
-            addView(place, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        }
-
-        private LayoutParams wrap() {
-            return new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        }
+        boolean round = View360.is(app);
+        CharSequence name = appName == null ? "" : appName;
+        card.show(round ? c.getString(R.string.info_camera_360) : name, round, more, name + ". " + (note != 0 ? more
+                : c.getString(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window : R.string.info_camera_tap)));
     }
 }
