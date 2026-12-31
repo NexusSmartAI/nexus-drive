@@ -56,11 +56,11 @@ final class AdapterPanel extends ListPanel {
 
     @Override
     public void hide() {
-        list.removeAllViews();
+        clear();
     }
 
     private void draw() {
-        list.removeAllViews();
+        clear();
         line(string(R.string.obd_read_only_text));
         AdapterAddress.Kind kind = core.settings().get(ObdKeys.KIND);
 
@@ -129,7 +129,7 @@ final class AdapterPanel extends ListPanel {
         f.setMinHeight(Ui.dp(activity, Ui.TOUCH));
         int pad = Ui.dp(activity, Ui.GAP);
         f.setPadding(pad, 0, pad, 0);
-        f.setBackground(Ui.area(activity, palette.raised));
+        f.setBackground(Ui.well(activity, palette, Ui.KEY_RADIUS));
         f.setContentDescription(string(R.string.obd_wifi_address));
         f.setText(draft.address != null ? draft.address : core.settings().get(ObdKeys.WIFI));
         f.setSelection(f.length());

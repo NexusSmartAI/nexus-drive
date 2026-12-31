@@ -50,7 +50,7 @@ final class FaultPanel extends ListPanel {
         Object[] now = {board.phase(), reading, board.stored(), board.pending(), board.permanent()};
         if (drawn != null && Arrays.equals(drawn, now)) return;
         drawn = now;
-        list.removeAllViews();
+        clear();
         line(string(R.string.obd_faults_note));
         if (reading) {
             line(string(board.phase() == Phase.CONNECTED ? R.string.obd_reading : R.string.obd_reads_later));

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first page of the settings and the names of its groups. -->
+<resources>
+    <string name="info_sound_title">Radar sound</string>
+    <string name="info_sound_on">On</string>
+    <string name="info_sound_off">Off</string>
+    <string name="info_sound_unknown">Radar is not running</string>
+
+    <string name="home_tile_internet">Internet</string>
+    <string name="home_tile_no_internet">No internet</string>
+    <string name="home_tile_apps">My apps</string>
+    <string name="home_tile_player">Player settings</string>
+    <string name="home_tile_finish">Finish set-up</string>
+    <string name="home_more_note">Units, driver, map, Radar, camera</string>
+    <!-- Spoken: name of a tile and what it says besides. -->
+    <string name="home_tile_spoken">%1$s. %2$s</string>
+
+    <string name="home_group_car">Car</string>
+    <string name="home_group_camera">Camera and phone</string>
+    <string name="home_group_adapter">Car adapter</string>
+</resources>

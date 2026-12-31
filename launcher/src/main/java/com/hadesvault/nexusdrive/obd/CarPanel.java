@@ -45,7 +45,7 @@ final class CarPanel extends ListPanel {
                 board.vehicleIdAsked()};
         if (drawn != null && Arrays.equals(drawn, now)) return;
         drawn = now;
-        list.removeAllViews();
+        clear();
         int later = board.phase() == Phase.CONNECTED ? R.string.obd_reading : R.string.obd_reads_later;
 
         heading(string(R.string.obd_vin));
@@ -73,7 +73,7 @@ final class CarPanel extends ListPanel {
         } else {
             entry(string(r.lampOn ? R.string.obd_lamp_on : R.string.obd_lamp_off),
                     activity.getResources().getQuantityString(R.plurals.obd_code_count, r.codeCount, r.codeCount),
-                    r.lampOn ? palette.warning : palette.good);
+                    r.lampOn ? palette.warning : palette.text);
             line(string(R.string.obd_readiness_note));
             for (Readiness.Monitor m : r.monitors) {
                 entry(string(m.titleRes), string(m.complete ? R.string.obd_test_done : R.string.obd_test_open),

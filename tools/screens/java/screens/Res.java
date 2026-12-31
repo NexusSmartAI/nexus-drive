@@ -17,6 +17,7 @@ public final class Res {
     private static final Map<Integer, String> NAMES = new HashMap<>();
     private static final Map<String, Element> VALUES = new HashMap<>();
     private static final Map<String, File> FILES = new HashMap<>();
+    private static final Map<Integer, String> EXTRA = new HashMap<>();
 
     private Res() {
     }
@@ -69,7 +70,15 @@ public final class Res {
     }
 
     public static String value(int id) {
-        return text(element(id));
+        String own = EXTRA.get(id);
+        return own != null ? own : text(element(id));
+    }
+
+    /** A text that only another edition of the app has. @return its number, to use like one of R.string */
+    public static int extra(String text) {
+        int id = 0x7E000000 + EXTRA.size();
+        EXTRA.put(id, text);
+        return id;
     }
 
     private static String text(Element e) {

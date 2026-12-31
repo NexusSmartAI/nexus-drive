@@ -19,6 +19,10 @@ public abstract class Context {
         resources = new Resources();
     }
 
+    public Resources.Theme getTheme() {
+        return new Resources.Theme();
+    }
+
     public Resources getResources() {
         if (resources == null) fresh();
         return resources;

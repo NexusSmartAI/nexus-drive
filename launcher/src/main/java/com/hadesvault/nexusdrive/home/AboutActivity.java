@@ -15,7 +15,7 @@ public final class AboutActivity extends NexusActivity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        PageView page = new PageView(this, palette(), getString(R.string.home_about_title), true);
+        PageView page = new PageView(this, palette(), getString(R.string.home_about_title));
         page.heading(getString(R.string.core_app_name));
         page.text(getString(R.string.home_version, core().version()));
         page.text(getString(R.string.home_maker));

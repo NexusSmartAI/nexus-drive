@@ -62,7 +62,8 @@ final class WidgetsSection extends HomeSection {
         return rows;
     }
 
-    private static void dock(RowHost host) {
+    /** The apps of the rail, to add, remove and sort. */
+    static void dock(RowHost host) {
         Activity a = host.activity();
         AppRepo repo = AppRepo.get(host.core());
         if (repo.state() != AppRepo.State.READY) {

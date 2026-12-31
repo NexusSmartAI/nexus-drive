@@ -166,6 +166,7 @@ public final class Stage {
     public static <T extends Activity> T start(Class<T> type, Intent intent) throws Exception {
         T a = type.getDeclaredConstructor().newInstance();
         if (intent != null) a.setIntent(intent);
+        call(a, "attachBaseContext", new Class<?>[]{android.content.Context.class}, app());
         call(a, "onCreate", new Class<?>[]{Bundle.class}, new Object[]{null});
         call(a, "onStart", new Class<?>[0]);
         call(a, "onResume", new Class<?>[0]);
@@ -253,6 +254,17 @@ public final class Stage {
         for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
             T t = find(((ViewGroup) in).getChildAt(i), type);
             if (t != null) return t;
+        }
+        return null;
+    }
+
+    /** The view that shows exactly this text, or null. */
+    public static View text(View in, String text) {
+        if (in instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView) in).getText())) return in;
+        if (!(in instanceof ViewGroup)) return null;
+        for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+            View v = text(((ViewGroup) in).getChildAt(i), text);
+            if (v != null) return v;
         }
         return null;
     }

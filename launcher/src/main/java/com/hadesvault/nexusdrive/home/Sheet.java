@@ -8,11 +8,13 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -44,7 +46,11 @@ final class Sheet {
         dialog = new Dialog(activity, android.R.style.Theme_Material_Dialog);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         frame = column();
-        frame.setBackground(Ui.area(activity, p.surface));
+        // Opaque in every theme, because words of the page lie behind it.
+        GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{p.tile0, p.tile1});
+        face.setCornerRadius(Ui.dp(activity, Ui.RADIUS));
+        face.setStroke(Ui.dp(activity, 1), 0x2EFFFFFF);
+        frame.setBackground(face);
         int pad = Ui.dp(activity, Ui.GAP);
         frame.setPadding(pad, pad, pad, pad);
         TextView head = Ui.text(activity, p.text, 22);
@@ -131,7 +137,11 @@ final class Sheet {
 
     void show() {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        dialog.setContentView(frame);
+        // Never from edge to edge, so that it is always seen as something that lies above the page.
+        FrameLayout air = new FrameLayout(activity);
+        air.setPadding(0, Ui.dp(activity, Ui.GAP), 0, Ui.dp(activity, Ui.GAP));
+        air.addView(frame);
+        dialog.setContentView(air);
         dialog.setCanceledOnTouchOutside(true);
         dialog.setOnDismissListener(d -> {
             OPEN.remove(this);
@@ -141,6 +151,7 @@ final class Sheet {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0));
             w.setElevation(0);
+            w.setDimAmount(0.55f);
             int screen = activity.getResources().getDisplayMetrics().widthPixels;
             w.setLayout(Math.min(Ui.dp(activity, 560), screen * 92 / 100), WindowManager.LayoutParams.WRAP_CONTENT);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);

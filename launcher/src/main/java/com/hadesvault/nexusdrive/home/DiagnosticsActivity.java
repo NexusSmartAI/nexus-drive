@@ -35,12 +35,12 @@ public final class DiagnosticsActivity extends NexusActivity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        PageView page = new PageView(this, palette(), getString(R.string.home_diagnostics_title), true);
+        PageView page = new PageView(this, palette(), getString(R.string.home_diagnostics_title));
         page.text(getString(R.string.home_diagnostics_text));
         page.button(getString(R.string.home_diagnostics_save), true, this::pick);
+        page.button(getString(R.string.home_diagnostics_clear), false, this::askClear);
         result = page.text("");
         result.setTextColor(palette().text);
-        page.button(getString(R.string.home_diagnostics_clear), false, this::askClear);
         page.heading(getString(R.string.home_diagnostics_preview));
         preview = page.text(getString(R.string.home_diagnostics_loading));
         preview.setTypeface(Typeface.MONOSPACE);

@@ -37,11 +37,11 @@ final class GraphView extends View {
 
     GraphView(Context c, Palette p) {
         super(c);
-        pad = Ui.dp(c, Ui.GAP);
+        pad = Ui.dp(c, 18);
         curve.setColor(p.accent);
         curve.setStrokeWidth(Ui.dp(c, 3));
         curve.setStrokeCap(Paint.Cap.ROUND);
-        lines.setColor(p.line);
+        lines.setColor(0x17FFFFFF);
         lines.setStrokeWidth(Math.max(1, Ui.dp(c, 1)));
         title.setColor(p.text);
         title.setTextSize(Ui.sp(c, 20));
