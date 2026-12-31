@@ -57,7 +57,7 @@ final class WelcomeArt {
 
     private static void camera(Material m, float x, float y) {
         m.circle(x, y, 5, CAMERA);
-        m.ring(x, y, 5, 2.6f, m.p.accent);
+        m.ring(x, y, 5, 2.6f, m.p.lens);
     }
 
     /** Somebody who walks, in a dashed ring with a question mark. Seen from the side, so that he is known at a glance. */

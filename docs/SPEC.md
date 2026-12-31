@@ -129,7 +129,7 @@ Its own icon in the app drawer, same APK, own activity.
 
 ## Look
 Original design. Calm instrument-panel feeling: tiles with depth on a dark ground, keys that stand out, fields that lie lower, large tabular numerals for speed, touch targets of at least 64 dp, text at least 18 sp in the driving view, contrast at least 4.5:1. Light, shadows and landscapes are drawn once into one picture for each screen; nothing is blurred while something moves.
-One design in **three themes**: Graphite (the first one), Dusk and Teal, chosen by one tap in the settings. All are dark, day and night, with a dark map and without a white flash at any start. Nothing else changes the colours. Amber and red are only for warnings of Radar and real faults. Icons are drawn for this project as vector drawables.
+One design in **three themes**: Graphite (the first one), Dusk and Teal, chosen by one tap in the settings. All are dark, day and night, with a dark map and without a white flash at any start. Nothing else changes the colours. Amber and red are only for warnings of Radar and real faults. What a camera sees is drawn in blue in every theme: four green-blue arcs around the car would read as if all were well. Icons are drawn for this project as vector drawables.
 
 ## Not included
 Camera alerts of its own (they come from the built-in Radar). Own turn-by-turn navigation, video player, themes store, phone mirroring, voice, languages other than English.

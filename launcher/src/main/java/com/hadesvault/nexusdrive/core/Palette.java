@@ -89,8 +89,12 @@ public final class Palette {
 
     // ---- Drawings
 
-    /** What a camera sees, in the picture of the 360 tile. Alpha belongs to the caller. */
+    /** What a camera sees, in the drawings of the own car. Alpha belongs to the caller. Blue also in Teal, as Radar draws it. */
     public final int beam;
+    /** The arc of a camera around the own car, and its lens. Four of them in the green-blue of Teal would read as if all were well. */
+    public final int view0;
+    public final int view1;
+    public final int lens;
     public final int camera0;
     public final int camera1;
     /** Cars beside the own one. */
@@ -199,7 +203,10 @@ public final class Palette {
         lit1 = of(0xFF3588F4, 0xFF3588F4, 0xFF25A89D);
         unlit = of(0xFF5B5B60, 0xFF5C6B76, 0xFF556D6A);
 
-        beam = of(0xFF6AB0FF, 0xFF6AB0FF, 0xFF58C9BE);
+        beam = of(0xFF6AB0FF, 0xFF6AB0FF, 0xFF6FA9D8);
+        view0 = of(lit0, lit0, 0xFFA9D6F6);
+        view1 = of(lit1, lit1, 0xFF6FB4E8);
+        lens = of(accent, accent, 0xFF6FB4E8);
         camera0 = of(0xFF3A3A3E, 0xFF34414C, 0xFF2F4143);
         camera1 = of(0xFF1C1C1F, 0xFF172028, 0xFF141F21);
         other0 = of(0xFF7C7D83, 0xFF76828B, 0xFF748283);

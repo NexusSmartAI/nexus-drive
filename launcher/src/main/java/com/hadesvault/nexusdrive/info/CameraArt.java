@@ -37,7 +37,7 @@ final class CameraArt {
         Palette p = m.p;
         m.disc(x, y, RADIUS * k);
         m.ring(x, y, GROOVE * k, 8 * k, p.groove);
-        for (int side = 0; side < 360; side += 90) m.lit(Shapes.arc(x, y, GROOVE * k, side - 29, side + 29), 5 * k);
+        for (int side = 0; side < 360; side += 90) m.lit(Shapes.arc(x, y, GROOVE * k, side - 29, side + 29), 5 * k, p.view0, p.view1);
         float in = INSIDE * k;
         m.canvas.save();
         // A little further than the field goes: the ring is drawn over the end, so that its edge is smooth.
@@ -77,6 +77,6 @@ final class CameraArt {
 
     private static void camera(Material m, float x, float y, float k) {
         m.circle(x, y, 4.6f * k, CAMERA);
-        m.ring(x, y, 4.6f * k, 2.6f * k, m.p.accent);
+        m.ring(x, y, 4.6f * k, 2.6f * k, m.p.lens);
     }
 }

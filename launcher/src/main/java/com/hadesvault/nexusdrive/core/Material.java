@@ -233,9 +233,13 @@ public final class Material {
 
     /** A lit part of a ring or a bar: lighter at its upper end. */
     public void lit(Path path, float width) {
+        lit(path, width, p.lit0, p.lit1);
+    }
+
+    public void lit(Path path, float width, int top, int bottom) {
         RectF b = new RectF();
         path.computeBounds(b, true);
-        line(path, width, down(b.top, Math.max(b.top + 1, b.bottom), p.lit0, p.lit1));
+        line(path, width, down(b.top, Math.max(b.top + 1, b.bottom), top, bottom));
     }
 
     // ---- Paints and shaders. The paint is the same object each time: use it at once.

@@ -41,8 +41,22 @@ public class ThemeTest {
     public void shapesAreSeenOnWhatTheyLieOn() {
         for (Theme theme : Theme.values()) {
             Palette p = Palette.of(theme);
-            for (int shape : new int[] {p.lit0, p.lit1, p.accent, p.edge, p.warn0, p.warn1, p.danger0, p.danger1}) {
+            for (int shape : new int[] {p.lit0, p.lit1, p.view0, p.view1, p.lens, p.accent, p.edge, p.warn0, p.warn1, p.danger0, p.danger1}) {
                 for (int back : new int[] {p.background, p.groove, p.well0, p.surface}) readable(theme, shape, back, 3);
+            }
+        }
+    }
+
+    /** Four arcs around the own car in green would say that all is well, and nothing here knows that. */
+    @Test
+    public void whatCamerasSeeIsBlueInEachTheme() {
+        for (Theme theme : Theme.values()) {
+            Palette p = Palette.of(theme);
+            for (int c : new int[] {p.view0, p.view1, p.lens, p.beam}) {
+                int red = c >> 16 & 255;
+                int green = c >> 8 & 255;
+                int blue = c & 255;
+                assertTrue(theme + " " + Integer.toHexString(c), blue - green >= 30 && green > red);
             }
         }
     }
