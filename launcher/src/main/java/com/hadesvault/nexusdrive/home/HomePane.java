@@ -12,6 +12,7 @@ import android.widget.ScrollView;
 
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
+import com.hadesvault.nexusdrive.core.MapKeySide;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.RadarNews;
 import com.hadesvault.nexusdrive.core.Reversing;
@@ -42,6 +43,9 @@ final class HomePane extends ViewGroup {
     private static final int MAP_KEYS = 92;
     private static final int MAP_EDGE = 18;
     private static final int PLATE_ABOVE = 52;
+    /** In a low map every bit of room counts; the credit stays free. */
+    private static final int PLATE_ABOVE_LOW = 44;
+    private static final int LOW_BIG = 330;
 
     private final StripView strip;
     private final DockView dock;
@@ -282,6 +286,10 @@ final class HomePane extends ViewGroup {
         return plan != null && plan.windowFits;
     }
 
+    void trim(int level) {
+        moving.trim(level);
+    }
+
     void toTop() {
         scroll.smoothScrollTo(0, 0);
     }
@@ -311,33 +319,37 @@ final class HomePane extends ViewGroup {
 
     /** The clock stands above the front and the date above the car data, on both sides of the ring. */
     private void placeStrip() {
-        HomePlan.Box date = plan.box(Place.OBD);
+        StripPlan bar = new StripPlan(plan, getResources().getDisplayMetrics().density);
+        strip.place(bar.clock, bar.date, bar.end);
         HomePlan.Box ring = plan.box(Place.SPEED);
-        boolean apart = plan.landscape && !plan.scrolls() && ring != null && date != null;
-        int clock = plan.front != null && apart ? plan.front.left : 0;
-        int end = apart && date.left < clock ? date.right() : plan.content.width;
-        strip.place(clock + Ui.dp(getContext(), 2), apart ? date.left + Ui.dp(getContext(), 16) : -1, end - Ui.dp(getContext(), 1));
         if (ring == null || cards.get(Place.SPEED) == null) return;
         // The card of the speed is higher than its tile; it has to know where the tile lies in it.
         int top = plan.front.top - ring.top;
         cards.get(Place.SPEED).get(0).setTag(new Rect(0, top, ring.width, top + plan.front.height));
     }
 
+    /** The keys of the map are at the left edge of the big place. */
+    private boolean keysLeft() {
+        HomePlan.Box b = plan.box(Place.BIG);
+        int in = Ui.dp(getContext(), BigPlace.INSET);
+        return MapKeySide.left(plan.content.left + b.left + in, b.width - 2 * in, planWidth);
+    }
+
     private void placeWarnings() {
         veil.over(above(), plan.box(Place.PHONE), plan.box(Place.CAMERA));
         int edge = Ui.dp(getContext(), MAP_EDGE);
         int keys = Ui.dp(getContext(), MAP_KEYS);
-        // Away from the menu the map has its keys.
-        plate.middle(plan.box(Place.BIG).width / 2f - (dockRight ? keys : edge) + Ui.dp(getContext(), WarnPlate.AROUND));
+        plate.middle(plan.box(Place.BIG).width / 2f - (keysLeft() ? keys : edge) + Ui.dp(getContext(), WarnPlate.AROUND));
     }
 
     /** Over the lower end of the map, clear of its keys and of its credit. */
     private HomePlan.Box plateBox() {
         HomePlan.Box b = plan.box(Place.BIG);
         int around = Ui.dp(getContext(), WarnPlate.AROUND);
-        int left = b.left + Ui.dp(getContext(), dockRight ? MAP_KEYS : MAP_EDGE) - around;
-        int right = b.right() - Ui.dp(getContext(), dockRight ? MAP_EDGE : MAP_KEYS) + around;
-        int bottom = b.bottom() - Ui.dp(getContext(), PLATE_ABOVE) + around;
+        boolean keysLeft = keysLeft();
+        int left = b.left + Ui.dp(getContext(), keysLeft ? MAP_KEYS : MAP_EDGE) - around;
+        int right = b.right() - Ui.dp(getContext(), keysLeft ? MAP_EDGE : MAP_KEYS) + around;
+        int bottom = b.bottom() - Ui.dp(getContext(), b.height < Ui.dp(getContext(), LOW_BIG) ? PLATE_ABOVE_LOW : PLATE_ABOVE) + around;
         int height = Ui.dp(getContext(), WarnPlate.HIGH) + 2 * around;
         return new HomePlan.Box(left, bottom - height, right - left, height);
     }
@@ -402,7 +414,8 @@ final class HomePane extends ViewGroup {
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             setMeasuredDimension(MeasureSpec.getSize(widthSpec), above() + plan.gridHeight);
-            moving.measure(widthSpec, MeasureSpec.makeMeasureSpec(plan.gridHeight, MeasureSpec.EXACTLY));
+            // Without a height it holds no picture. Then the tiles are in the one behind the window.
+            moving.measure(widthSpec, MeasureSpec.makeMeasureSpec(plan.scrolls() ? plan.gridHeight : 0, MeasureSpec.EXACTLY));
             for (Map.Entry<Place, View> e : views.entrySet()) {
                 HomePlan.Box b = plan.box(e.getKey());
                 if (b != null) size(e.getValue(), b);
@@ -413,7 +426,7 @@ final class HomePane extends ViewGroup {
 
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            moving.layout(0, 0, r - l, b - t);
+            moving.layout(0, 0, r - l, moving.getMeasuredHeight());
             for (Map.Entry<Place, View> e : views.entrySet()) {
                 HomePlan.Box box = plan.box(e.getKey());
                 if (box != null) e.getValue().layout(box.left, box.top + above(), box.right(), box.bottom() + above());

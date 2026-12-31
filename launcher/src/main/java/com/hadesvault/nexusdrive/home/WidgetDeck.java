@@ -39,6 +39,8 @@ final class WidgetDeck {
     private boolean ready;
     private boolean started;
     private boolean covered;
+    /** The screen ends, so what its cards leave behind needs no new picture. */
+    private boolean ended;
     private Cancel next = Cancel.NONE;
     /** The cards with a window of another app above them. */
     private final Set<WidgetCard> keepBars = new HashSet<>();
@@ -131,6 +133,7 @@ final class WidgetDeck {
     }
 
     void destroy() {
+        ended = true;
         next.cancel();
         for (WidgetCard c : all()) drop(c);
         cards = new EnumMap<>(Place.class);
@@ -228,7 +231,7 @@ final class WidgetDeck {
         c.runner = null;
         if (c.still != null) {
             c.still = null;
-            activity.stillChanged(c);
+            if (!ended) activity.stillChanged(c);
         }
         keepBars(c, false);
     }
@@ -288,7 +291,7 @@ final class WidgetDeck {
             // The same drawing again is no reason for a new picture.
             if (card.runner != runner || Objects.equals(part, card.still)) return;
             card.still = part;
-            activity.stillChanged(card);
+            if (!ended) activity.stillChanged(card);
         }
 
         @Override

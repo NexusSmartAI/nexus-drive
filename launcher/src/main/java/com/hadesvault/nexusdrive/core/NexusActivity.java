@@ -86,8 +86,18 @@ public abstract class NexusActivity extends Activity {
         if (still != null) still.trim(level);
     }
 
+    @Override
+    protected void onDestroy() {
+        if (still != null) still.close();
+        super.onDestroy();
+    }
+
+    /** Also of the bars, where the player shows them. */
+    @SuppressWarnings("deprecation")
     protected final void background(Palette p) {
         getWindow().setBackgroundDrawable(new ColorDrawable(p.background));
+        getWindow().setStatusBarColor(p.background);
+        getWindow().setNavigationBarColor(p.background);
         if (still != null) still.palette(p);
     }
 

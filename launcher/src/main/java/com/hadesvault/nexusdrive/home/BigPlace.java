@@ -39,7 +39,7 @@ final class BigPlace extends ViewGroup {
     /** Between the names and the card, in dp. It belongs to the names as a place for the finger. */
     private static final int BELOW_NAMES = 10;
     /** From the edge of the tile to the sunken fields, in dp. */
-    private static final int INSET = 10;
+    static final int INSET = 10;
     /** Corners of the field with the page, in dp. */
     static final int CARD_RADIUS = 12;
     private static final int NAMES_RADIUS = 13;

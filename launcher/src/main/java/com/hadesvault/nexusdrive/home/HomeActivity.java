@@ -88,7 +88,7 @@ public final class HomeActivity extends NexusActivity {
         root.addView(pane);
         setContent(root);
         pane.ground(still());
-        bars(palette());
+        bars();
         afterFirstFrame();
     }
 
@@ -138,6 +138,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        pane.trim(level);
         if (level < TRIM_MEMORY_BACKGROUND && level != TRIM_MEMORY_RUNNING_CRITICAL) return;
         // Behind another app nobody sees the list, but the picture behind it is as large as the screen.
         if (!started) closeDrawer();
@@ -150,7 +151,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) bars(palette());
+        if (hasFocus) bars();
     }
 
     /** The home key was pressed while home is already in front. */
@@ -178,7 +179,6 @@ public final class HomeActivity extends NexusActivity {
     @Override
     protected void onPalette(Palette p) {
         background(p);
-        bars(p);
         strip.palette(p);
         dock.palette(p);
         pane.palette(p);
@@ -223,7 +223,7 @@ public final class HomeActivity extends NexusActivity {
     void keepBars(boolean on) {
         if (keepBars == on) return;
         keepBars = on;
-        bars(palette());
+        bars();
     }
 
     /** See WidgetHost. */
@@ -384,12 +384,8 @@ public final class HomeActivity extends NexusActivity {
     }
 
     @SuppressWarnings("deprecation")
-    private void bars(Palette p) {
-        Window w = getWindow();
-        w.setStatusBarColor(p.background);
-        w.setNavigationBarColor(p.background);
-        View v = w.getDecorView();
-        v.setSystemUiVisibility(keepBars ? 0 : NO_BARS);
+    private void bars() {
+        getWindow().getDecorView().setSystemUiVisibility(keepBars ? 0 : NO_BARS);
     }
 
     private final class DockActions implements DockView.Actions {

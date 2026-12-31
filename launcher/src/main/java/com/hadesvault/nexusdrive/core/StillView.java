@@ -22,6 +22,8 @@ import android.view.View;
 @SuppressLint("ViewConstructor")
 public final class StillView extends View {
     private static final Still EMPTY = (m, w, h) -> { };
+    /** After a lack of memory, until it is tried once more. */
+    private static final long AGAIN_MS = 5000;
 
     private final Exec exec;
     /** Only tiles, no ground: for a part that scrolls over the ground. */
@@ -32,11 +34,9 @@ public final class StillView extends View {
     /** What picture shows: its theme. */
     private Palette shown;
     private Cancel job = Cancel.NONE;
-    /** Goes up with each order, so that a late answer to an older one is not taken. */
-    private int order;
-    /** The part that the waiting order draws again; null for all. */
-    private Rect part;
-    private boolean waiting;
+    private Cancel again = Cancel.NONE;
+    private final BakeOrder order = new BakeOrder();
+    private boolean closed;
     /** The picture was given back by trim(), so the next drawing asks for it again. */
     private boolean trimmed;
 
@@ -82,12 +82,22 @@ public final class StillView extends View {
     /** Lets go of the picture while nobody sees it. It is made again when the view is drawn the next time. */
     public void trim(int level) {
         if (level < ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) return;
-        job.cancel();
-        order++;
-        waiting = false;
-        picture = null;
+        drop();
         trimmed = true;
         invalidate();
+    }
+
+    /** The screen has ended: no picture is made for it any more. */
+    void close() {
+        closed = true;
+        drop();
+    }
+
+    private void drop() {
+        job.cancel();
+        again.cancel();
+        order.drop();
+        picture = null;
     }
 
     @Override
@@ -103,27 +113,28 @@ public final class StillView extends View {
     private void bake(Rect changed) {
         int w = getWidth();
         int h = getHeight();
-        if (w <= 0 || h <= 0) return;
-        job.cancel();
-        Bitmap old = picture != null && shown == palette && picture.getWidth() == w && picture.getHeight() == h ? picture : null;
-        if (changed == null || old == null) {
-            part = null;
-        } else if (!waiting) {
-            part = new Rect(changed);
-        } else if (part != null) {
-            // The order before was not carried out, so its part is still to be done.
-            part.union(changed);
+        if (closed || w <= 0 || h <= 0) {
+            // Without room nobody can see it, so it must not hold memory either.
+            drop();
+            return;
         }
-        waiting = true;
+        job.cancel();
+        again.cancel();
+        Bitmap old = picture != null && shown == palette && picture.getWidth() == w && picture.getHeight() == h ? picture : null;
+        int number = changed == null ? order.all()
+                : order.part(old != null, changed.left, changed.top, changed.right, changed.bottom);
         trimmed = false;
-        int number = ++order;
         Palette p = palette;
         Still what = still;
-        Rect where = part == null ? null : new Rect(part);
+        Rect where = order.whole() ? null : new Rect(order.left, order.top, order.right, order.bottom);
         float dp = getResources().getDisplayMetrics().density;
         job = exec.load(() -> draw(where == null ? null : old, where, what, p, dp, w, h, clear), b -> take(b, number, p),
-                // Lack of memory, or nothing could be drawn: the plain colour stays, and the next change tries again.
-                e -> waiting = false);
+                e -> failed(number));
+    }
+
+    /** Lack of memory, or too much other work: what was there stays, also the plain colour. */
+    private void failed(int number) {
+        if (order.isNewest(number) && order.failed()) again = exec.later(AGAIN_MS, () -> bake(null));
     }
 
     /** Any thread. @param old  the picture that is changed in one part only, or null */
@@ -140,8 +151,8 @@ public final class StillView extends View {
     }
 
     private void take(Bitmap b, int number, Palette p) {
-        if (number != order) return;
-        waiting = false;
+        if (!order.isNewest(number)) return;
+        order.done();
         picture = b;
         shown = p;
         invalidate();
