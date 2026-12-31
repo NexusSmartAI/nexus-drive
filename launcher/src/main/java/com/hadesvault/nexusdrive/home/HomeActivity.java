@@ -138,8 +138,10 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (drawer == null || drawerOpen()) return;
         if (level < TRIM_MEMORY_BACKGROUND && level != TRIM_MEMORY_RUNNING_CRITICAL) return;
+        // Behind another app nobody sees the list, but the picture behind it is as large as the screen.
+        if (!started) closeDrawer();
+        if (drawer == null || drawerOpen()) return;
         root.removeView(drawer);
         drawer = null;
     }

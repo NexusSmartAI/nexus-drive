@@ -26,6 +26,7 @@ import java.util.concurrent.RejectedExecutionException;
 
 /** Icons of apps, drawn once at the size we show them and kept in a small cache. Main thread only. */
 final class AppIcons {
+    /** In a list. */
     static final int SIZE_DP = 52;
     private static final int AT_ONCE = 2;
     /** About a hundred icons at one pixel for each dp; more than any screen shows. */
@@ -39,15 +40,12 @@ final class AppIcons {
     /**
      * Puts the icon of an app into a view, at once or a little later. Cancel it when the view gets another app.
      * Until then, or when the app has no usable icon, a neutral picture is shown.
+     *
+     * @param dp the icon is made for this size
      */
-    static Cancel into(ImageView view, String component, Core core, Palette palette) {
-        return into(view, component, core, palette, SIZE_DP);
-    }
-
-    /** @param dp the icon is made for this size */
     static Cancel into(ImageView view, String component, Core core, Palette palette, int dp) {
         LruCache<String, Bitmap> icons = cache(core.app());
-        String key = dp == SIZE_DP ? component : component + "@" + dp;
+        String key = component + "@" + dp;
         Bitmap ready = icons.get(key);
         if (ready != null) {
             show(view, ready);

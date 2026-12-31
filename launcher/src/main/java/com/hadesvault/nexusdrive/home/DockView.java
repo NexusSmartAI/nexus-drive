@@ -218,7 +218,7 @@ final class DockView extends LinearLayout {
             return true;
         });
         icons.add(v);
-        loading.add(AppIcons.into(v, app.component, core, palette));
+        loading.add(AppIcons.into(v, app.component, core, palette, ICON));
         return v;
     }
 }
