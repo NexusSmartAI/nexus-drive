@@ -167,12 +167,7 @@ final class RowViews {
         int now = row.chosen(core.settings());
         for (int i = 0; i < row.values.size(); i++) {
             int index = i;
-            int dot = 0;
-            if (row.values.get(i) instanceof Palette.Accent) {
-                Palette.Accent a = (Palette.Accent) row.values.get(i);
-                dot = palette.night ? a.night : a.day;
-            }
-            sheet.option(row.labels.get(i), i == now, dot, () -> {
+            sheet.option(row.labels.get(i), i == now, 0, () -> {
                 // choose() also calls row.changed.
                 guard(() -> row.choose(core.settings(), index));
                 refresh.run();

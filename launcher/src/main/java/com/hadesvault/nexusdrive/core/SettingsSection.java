@@ -21,6 +21,11 @@ public interface SettingsSection {
     /** The rows as they are now. Called each time the page is drawn or RowHost.refresh() was called. */
     List<Row> rows(RowHost host);
 
+    /** Its tiles on the first page as they are now, or none. Called again after RowHost.refresh(), like rows(). */
+    default List<SettingsTile> tiles(RowHost host) {
+        return java.util.Collections.emptyList();
+    }
+
     /** Whether it stands in the short list at once. What hardly anybody changes says no and follows after "More". */
     default boolean everyday() {
         return true;

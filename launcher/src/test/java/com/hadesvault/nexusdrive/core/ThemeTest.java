@@ -13,20 +13,40 @@ import org.junit.Test;
 public class ThemeTest {
     @Test
     public void everyTextColourIsReadable() {
-        for (Palette.Accent a : Palette.Accent.values()) {
-            for (boolean night : new boolean[] {false, true}) {
-                Palette p = Palette.of(night, a);
-                for (int back : new int[] {p.background, p.surface, p.raised}) {
-                    for (int text : new int[] {p.text, p.textDim, p.accent, p.good, p.warning, p.danger}) {
-                        String what = a + " night=" + night + " " + Integer.toHexString(text) + " on "
-                                + Integer.toHexString(back);
-                        assertTrue(what, Palette.contrast(text, back) >= 4.5);
-                    }
+        for (boolean night : new boolean[] {false, true}) {
+            Palette p = Palette.of(night);
+            for (int back : grounds(p)) {
+                for (int text : new int[] {p.text, p.textDim, p.accent, p.good, p.warning, p.danger}) {
+                    readable(night, text, back, 4.5);
                 }
-                assertTrue(a + " onAccent", Palette.contrast(p.onAccent, p.accent) >= 4.5);
             }
+            readable(night, p.onAccent, p.accent, 4.5);
+            readable(night, p.onWarnPlate, p.warnPlate, 4.5);
+            readable(night, p.onDangerPlate, p.dangerPlate, 4.5);
         }
         assertEquals(21, Palette.contrast(0xFF000000, 0xFFFFFFFF), 0.01);
+    }
+
+    /** The line of a warning is a shape, so 3:1 is enough. It lies on the sky, on the ground and beside tiles. */
+    @Test
+    public void theLineOfAWarningIsSeenEverywhere() {
+        for (boolean night : new boolean[] {false, true}) {
+            Palette p = Palette.of(night);
+            for (int back : new int[] {p.background, p.skyTop, p.skyLow, p.surface}) {
+                readable(night, p.warnLine, back, 3);
+                readable(night, p.dangerLine, back, 3);
+                readable(night, p.speedLight, back, 3);
+            }
+        }
+    }
+
+    private static int[] grounds(Palette p) {
+        return new int[] {p.background, p.surface, p.raised, p.chosen, p.skyLow};
+    }
+
+    private static void readable(boolean night, int color, int back, double least) {
+        String what = "night=" + night + " " + Integer.toHexString(color) + " on " + Integer.toHexString(back);
+        assertTrue(what, Palette.contrast(color, back) >= least);
     }
 
     @Test
@@ -40,11 +60,9 @@ public class ThemeTest {
         settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.DAY);
         assertFalse(theme.palette().night);
         assertFalse("kept for the next start", new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
-        settings.set(CoreKeys.ACCENT, Palette.Accent.GREEN);
-        assertEquals(Palette.Accent.GREEN.day, theme.palette().accent);
         settings.set(CoreKeys.THEME, CoreKeys.ThemeMode.NIGHT);
-        assertEquals(Palette.Accent.GREEN.night, theme.palette().accent);
-        assertEquals(3, calls[0]);
+        assertTrue(theme.palette().night);
+        assertEquals(2, calls[0]);
     }
 
     private static final class FakeLamps implements ThemeControl.Lamps {
@@ -161,5 +179,17 @@ public class ThemeTest {
         assertTrue(new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
         store.put("core.theme", "day");
         assertFalse("chosen by hand", new ThemeControl(new Settings(store), new FakeLamps()).palette().night);
+    }
+
+    /** Versions up to 0.6 had five accent colours. There is one look now, and nothing stored is lost. */
+    @Test
+    public void theAccentOfEarlierVersionsChangesNothing() {
+        MemoryStore store = new MemoryStore();
+        store.put("core.accent", "teal");
+        store.put("core.theme", "day");
+        ThemeControl theme = new ThemeControl(new Settings(store), new FakeLamps());
+        assertEquals(Palette.of(false).accent, theme.palette().accent);
+        assertFalse(theme.palette().night);
+        assertEquals("teal", store.get("core.accent"));
     }
 }

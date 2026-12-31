@@ -22,7 +22,7 @@ final class RadarCover extends FrameLayout {
     /** How much of the car is taken away. Words have enough contrast even on white under this; see RadarCoverTest. */
     static final float DIM = 0.78f;
     /** The colours for what lies over the car, whatever the colours of home are. */
-    static final Palette OVER = Palette.of(true, Palette.Accent.BLUE);
+    static final Palette OVER = Palette.of(true);
 
     /** @param button null for none */
     RadarCover(Context c, CharSequence sentence, CharSequence button, Runnable onTap) {

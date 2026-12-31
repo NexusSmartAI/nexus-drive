@@ -115,12 +115,6 @@
     <string name="home_theme_lamps">With the headlamps</string>
     <string name="home_theme_lamps_text">Light, and dark while the headlamps are on. It changes about 5 seconds after them.</string>
     <string name="home_theme_lamps_unknown">Dark for now: this player has not shown yet that it tells apps about the headlamps. While parked, switch them on and off again, each for 10 seconds. If the colours still stay dark, it does not tell.</string>
-    <string name="home_accent">Accent colour</string>
-    <string name="home_accent_blue">Blue</string>
-    <string name="home_accent_teal">Teal</string>
-    <string name="home_accent_green">Green</string>
-    <string name="home_accent_amber">Amber</string>
-    <string name="home_accent_violet">Violet</string>
 
     <string name="home_section_widgets">Home screen</string>
     <string name="home_radar_fixed">Radar is always on the home screen</string>

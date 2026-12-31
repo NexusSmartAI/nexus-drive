@@ -20,13 +20,11 @@ public final class ThemeControl {
     private final Lamps lamps;
     private final Listeners listeners = new Listeners();
     private Palette palette;
-    private Palette.Accent accent;
 
     ThemeControl(Settings settings, Lamps lamps) {
         this.settings = settings;
         this.lamps = lamps;
         settings.listen(CoreKeys.THEME, this::refresh);
-        settings.listen(CoreKeys.ACCENT, this::refresh);
         refresh();
     }
 
@@ -48,10 +46,8 @@ public final class ThemeControl {
         if (mode == CoreKeys.ThemeMode.LAMPS) lamps.follow(this::refresh);
         else lamps.leave();
         boolean night = mode == CoreKeys.ThemeMode.LAMPS ? lamps.now() != LampWatch.State.OFF : mode == CoreKeys.ThemeMode.NIGHT;
-        Palette.Accent wanted = settings.get(CoreKeys.ACCENT);
-        if (palette != null && palette.night == night && accent == wanted) return;
-        accent = wanted;
-        palette = Palette.of(night, wanted);
+        if (palette != null && palette.night == night) return;
+        palette = Palette.of(night);
         listeners.fire();
     }
 }

@@ -35,7 +35,7 @@ public final class HomeNumbers {
     }
 
     private static String colors(boolean night) {
-        Palette p = Palette.of(night, Palette.Accent.BLUE);
+        Palette p = Palette.of(night);
         return "{" + String.join(",", color("background", p.background), color("surface", p.surface), color("raised", p.raised),
                 color("text", p.text), color("dim", p.textDim), color("line", p.line), color("accent", p.accent),
                 color("onAccent", p.onAccent), color("warning", p.warning), color("danger", p.danger)) + "}";

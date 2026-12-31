@@ -37,8 +37,8 @@ public class SettingsTest {
         Key<Long> n = Key.number("t.n", 5, 1, 10);
         settings.set(n, 99L);
         assertEquals(10L, (long) settings.get(n));
-        settings.set(CoreKeys.ACCENT, Palette.Accent.TEAL);
-        assertEquals(Palette.Accent.TEAL, settings.get(CoreKeys.ACCENT));
+        settings.set(CoreKeys.SPEED_UNIT, Units.Speed.MPH);
+        assertEquals(Units.Speed.MPH, settings.get(CoreKeys.SPEED_UNIT));
         Key<String> name = Key.text("t.name", "", 40);
         settings.set(name, "My\ncar");
         assertEquals("Mycar", settings.get(name));

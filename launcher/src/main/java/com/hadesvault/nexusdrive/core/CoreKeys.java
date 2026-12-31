@@ -19,7 +19,7 @@ public final class CoreKeys {
     public static final Key<Units.Temperature> TEMPERATURE_UNIT =
             Key.choice("core.temperature_unit", Units.Temperature.CELSIUS);
     public static final Key<ThemeMode> THEME = Key.choice("core.theme", ThemeMode.NIGHT);
-    public static final Key<Palette.Accent> ACCENT = Key.choice("core.accent", Palette.Accent.BLUE);
+    // "core.accent" of earlier versions is not read any more. It may still be stored: never use the name for something else.
 
     /** What {@link Headlamps} has learned about each of its signals. */
     static final List<Key<String>> LAMPS = Arrays.asList(Key.text("core.lamp_a", "", 20), Key.text("core.lamp_b", "", 20));

@@ -36,6 +36,8 @@ public final class Core {
     private final Settings settings;
     private final ThemeControl theme;
     private final StatusBoard status = new StatusBoard();
+    private final RadarNews radarNews = new RadarNews();
+    private final SpeedLight speedLight = new SpeedLight();
     private final Registry registry = new Registry(this::report);
     private final Internet internet;
     /** Main thread only. */
@@ -91,6 +93,16 @@ public final class Core {
 
     public StatusBoard status() {
         return status;
+    }
+
+    /** What Radar says at the moment. Main thread only. */
+    public RadarNews radarNews() {
+        return radarNews;
+    }
+
+    /** The speed for the line of the home screen. Main thread only. */
+    public SpeedLight speedLight() {
+        return speedLight;
     }
 
     /** What the home screen costs; for the diagnostics. */
