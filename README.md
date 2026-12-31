@@ -28,10 +28,10 @@ camera, your phone app and Radar on one screen, in large figures.
 
 ## State
 
-**Experimental.** This page describes version 0.6.0.
+**Experimental.** This page describes version 0.6.1.
 
-- It was tried in **one car**, on one player with Android 9 and a screen of 1280x720, on several days, with the version before this one. What is new in
-  0.6.0 was tested on a PC only.
+- It was tried in **one car**, on one player with Android 9 and a screen of 1280x720, on several days, with version 0.5.1. What is new from
+  0.6.0 on was tested on a PC only.
 - **Worked there:** home screen, speed, weather, the online map, the map of the country that comes by itself, internet from the Wi-Fi hotspot
   of a phone, and Radar with the video of the player's recorder.
 - **Not tried in a car yet:** the new Radar with lanes, an OBD adapter, internet over Bluetooth, and a direct camera picture on the card.
@@ -109,7 +109,7 @@ without cards.
 
 Only while parked.
 
-1. Look on the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) for version 0.6.0 (about 30 MB). If only older ones are there, [build it yourself](#build): this page does not describe them.
+1. Look on the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) for version 0.6.1 (about 30 MB). If only older ones are there, [build it yourself](#build): this page does not describe them.
    Copy the APK to a USB stick.
 2. Open it with the file manager of the player, and allow that app to install others if Android asks.
 3. Play Protect may warn, because the app does not come from the Play Store. Go on only if the file is from the page above and you trust it.
