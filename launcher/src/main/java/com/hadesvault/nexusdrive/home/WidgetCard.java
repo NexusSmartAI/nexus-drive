@@ -19,6 +19,7 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.WidgetRunner;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
@@ -27,7 +28,7 @@ import com.hadesvault.nexusdrive.core.WorkCount;
 import java.util.function.BiConsumer;
 
 /**
- * The card around one widget. It also catches faults in the views of the widget (measuring, drawing, touch),
+ * The card around one widget. Its tile belongs to the picture behind the screen, see HomeStill, so it has no background. It also catches faults in the views of the widget (measuring, drawing, touch),
  * which the runner cannot see, so that they end in a message on this card only.
  */
 final class WidgetCard extends FrameLayout {
@@ -47,6 +48,8 @@ final class WidgetCard extends FrameLayout {
     private final WorkCount work;
     /** The picture that has been counted last. */
     private long counted = -1;
+    /** What the widget has drawn into the picture behind the screen, or null. */
+    Still still;
     private Palette palette;
     private boolean faultSent;
 
@@ -57,7 +60,7 @@ final class WidgetCard extends FrameLayout {
         this.work = Core.get(c).work();
         this.palette = p;
         setClipToOutline(true);
-        int radius = Ui.dp(c, Ui.RADIUS);
+        int radius = Ui.dp(c, BigPlace.holds(spec.id) ? BigPlace.CARD_RADIUS : Ui.RADIUS);
         // Its own, because a card without a background has to be round as well.
         setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -71,7 +74,6 @@ final class WidgetCard extends FrameLayout {
     /** Before the widget is there: only its icon, so that the screen does not jump. */
     void placeholder() {
         removeAllViews();
-        area();
         if (spec.iconRes == 0) return;
         ImageView v = new ImageView(getContext());
         v.setImageResource(spec.iconRes);
@@ -85,16 +87,12 @@ final class WidgetCard extends FrameLayout {
         faultSent = false;
         broken = false;
         removeAllViews();
-        // The map paints the whole card itself; a second area behind it would be work for nothing.
-        if (view.isOpaque()) setBackground(null);
-        else area();
         addView(view, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 
     void failed(Runnable tryAgain) {
         broken = true;
         removeAllViews();
-        area();
         Context c = getContext();
         CharSequence text = c.getString(R.string.home_widget_failed, c.getString(spec.titleRes));
         addView(Ui.message(c, palette, text, c.getString(R.string.home_try_again), tryAgain),
@@ -103,11 +101,6 @@ final class WidgetCard extends FrameLayout {
 
     void palette(Palette p) {
         palette = p;
-        if (getBackground() != null) area();
-    }
-
-    private void area() {
-        setBackground(Ui.area(getContext(), palette.surface));
     }
 
     @Override

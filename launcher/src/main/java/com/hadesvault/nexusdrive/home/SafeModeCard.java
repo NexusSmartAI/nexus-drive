@@ -51,7 +51,6 @@ final class SafeModeCard {
                 () -> HomeApps.openAndroidSettings(a)));
         ScrollView scroll = new ScrollView(a);
         scroll.setFillViewport(true);
-        scroll.setBackground(Ui.area(a, p.surface));
         scroll.addView(box);
         return scroll;
     }

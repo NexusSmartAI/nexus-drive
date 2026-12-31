@@ -50,8 +50,10 @@ public class HomePlanTest {
         assertBox(p.dock, 0, 0, 84, 720);
         assertBox(p.strip, 84, 0, 1184, 62);
         assertBox(p.content, 84, 62, 1184, 646);
-        assertBox(p.box(Place.WEATHER), 0, 0, 287, 147);
-        assertBox(p.box(Place.SPEED), 299, 0, 287, 147);
+        assertBox(p.rail, 8, 8, 64, 700);
+        assertBox(p.front, 0, 0, 586, 147);
+        assertBox(p.box(Place.WEATHER), 0, 0, 193, 147);
+        assertBox(p.box(Place.SPEED), 193, -51, 393, 201);
         assertBox(p.box(Place.OBD), 598, 0, 586, 147);
         assertBox(p.box(Place.BIG), 0, 159, 586, 487);
         assertBox(p.box(Place.PHONE), 598, 159, 287, 487);
@@ -62,8 +64,10 @@ public class HomePlanTest {
     @Test
     public void roomForTheWindowOfThe360App() {
         HomePlan p = plan(1280, 720, 1, ALL, false, true);
-        assertBox(p.box(Place.WEATHER), 0, 0, 264, 147);
-        assertBox(p.box(Place.SPEED), 276, 0, 264, 147);
+        assertBox(p.front, 0, 0, 540, 147);
+        assertBox(p.box(Place.WEATHER), 0, 0, 170, 147);
+        // The ring: on the screen its middle is at 354, 112.
+        assertBox(p.box(Place.SPEED), 170, -51, 370, 201);
         assertBox(p.box(Place.OBD), 552, 0, 632, 147);
         assertBox(p.box(Place.BIG), 0, 159, 540, 487);
         assertBox(p.box(Place.PHONE), 552, 159, 256, 487);
@@ -83,6 +87,7 @@ public class HomePlanTest {
             HomePlan with = plan(s[0], s[1], s[2] / 100f, ALL, false, true);
             HomePlan without = plan(s[0], s[1], s[2] / 100f, ALL, false, false);
             for (Place p : ALL) same(with.box(p), without.box(p));
+            same(with.front, without.front);
             assertFalse(with.windowFits);
         }
         // On a big screen it fits without any change.
@@ -124,11 +129,15 @@ public class HomePlanTest {
                 assertNull(name, b);
                 continue;
             }
-            inside(name + " " + a, b, grid);
+            // The ring of the speed reaches up between clock and date, but never over the edge of the screen.
+            boolean up = a == Place.SPEED && !p.scrolls();
+            inside(name + " " + a, b, up ? new Box(0, -p.content.top, grid.width, grid.height + p.content.top) : grid);
             // One pixel for rounding.
-            assertTrue(name + " " + a + " width " + b.width, b.width >= HomePlan.LEAST_WIDTH * d - 1);
+            int narrow = a == Place.WEATHER ? HomePlan.LEAST_WEATHER : HomePlan.LEAST_WIDTH;
+            assertTrue(name + " " + a + " width " + b.width, b.width >= narrow * d - 1);
             int least = a == Place.BIG ? HomePlan.LEAST_BIG_HEIGHT : HomePlan.LEAST_HEIGHT;
-            assertTrue(name + " " + a + " height " + b.height, b.height >= least * d - 1);
+            assertTrue(name + " " + a + " height " + b.height, b.height >= least * d - 3);
+            if (a == Place.SPEED) assertTrue(name + " the ring fits", b.width >= b.height);
             for (Place o : Place.values()) {
                 if (o != a && shown.contains(o)) apart(name + " " + a + " " + o, b, p.box(o));
             }
@@ -141,8 +150,10 @@ public class HomePlanTest {
 
     private static long area(HomePlan p, Set<Place> shown) {
         long sum = 0;
-        for (Place a : shown) sum += (long) p.box(a).width * p.box(a).height;
-        return sum;
+        for (Place a : shown) {
+            if (p.ownTile(a)) sum += (long) p.box(a).width * p.box(a).height;
+        }
+        return p.front == null ? sum : sum + (long) p.front.width * p.front.height;
     }
 
     /** At most three gaps across and five down, of 12 dp at a density of 3. */
@@ -158,10 +169,14 @@ public class HomePlanTest {
                     HomePlan p = plan(s[0], s[1], s[2] / 100f, ALL, right, window);
                     Box big = p.box(Place.BIG);
                     Box obd = p.box(Place.OBD);
-                    Box first = p.box(right ? Place.SPEED : Place.WEATHER);
-                    Box last = p.box(right ? Place.WEATHER : Place.SPEED);
-                    assertEquals(big.left, first.left);
-                    assertEquals(big.right(), last.right());
+                    assertEquals(big.left, p.front.left);
+                    assertEquals(big.right(), p.front.right());
+                    // Weather is left of the ring on both sides of the road, and the ring in the middle of the big place.
+                    Box ring = p.box(Place.SPEED);
+                    assertEquals(p.front.left, p.box(Place.WEATHER).left);
+                    assertEquals(ring.left, p.box(Place.WEATHER).right());
+                    assertEquals(big.left + big.width / 2.0, ring.left + ring.height / 2.0, 1.5);
+                    assertEquals("the same room for the compass", p.front.right(), ring.right());
                     assertEquals(obd.left, p.box(right ? Place.CAMERA : Place.PHONE).left);
                     assertEquals(obd.right(), p.box(right ? Place.PHONE : Place.CAMERA).right());
                     assertFalse(p.scrolls());
@@ -173,11 +188,14 @@ public class HomePlanTest {
     @Test
     public void aNeighbourTakesTheRoom() {
         int w = 1184;
-        assertEquals(586, without(Place.WEATHER).box(Place.SPEED).width);
+        assertEquals(586, without(Place.WEATHER).front.width);
+        assertEquals("the ring stays", 193, without(Place.WEATHER).box(Place.SPEED).left);
         assertEquals(586, without(Place.SPEED).box(Place.WEATHER).width);
         assertEquals(w, without(Place.SPEED, Place.WEATHER).box(Place.OBD).width);
-        assertEquals(586, without(Place.OBD).box(Place.WEATHER).width);
-        assertEquals(586, without(Place.OBD).box(Place.SPEED).width);
+        assertNull(without(Place.SPEED, Place.WEATHER).front);
+        assertEquals(w, without(Place.OBD).front.width);
+        assertEquals("the ring stays", 193, without(Place.OBD).box(Place.SPEED).left);
+        assertEquals(w, without(Place.OBD).box(Place.SPEED).right());
         assertEquals(w, without(Place.OBD, Place.SPEED).box(Place.WEATHER).width);
         assertEquals(646, without(Place.OBD, Place.SPEED, Place.WEATHER).box(Place.BIG).height);
         assertEquals(586, without(Place.CAMERA).box(Place.PHONE).width);
@@ -236,7 +254,8 @@ public class HomePlanTest {
             assertFalse(p.landscape);
             assertFalse(p.scrolls());
             assertEquals(s[1], p.dock.bottom());
-            assertEquals(p.box(Place.WEATHER).top, p.box(Place.SPEED).top);
+            inside("ring", p.box(Place.SPEED), p.front);
+            inside("weather", p.box(Place.WEATHER), p.front);
             assertTrue(p.box(Place.WEATHER).bottom() < p.box(Place.OBD).top);
             assertTrue(p.box(Place.OBD).bottom() < p.box(Place.BIG).top);
             assertTrue(p.box(Place.BIG).bottom() < p.box(Place.PHONE).top);

@@ -7,10 +7,7 @@ package com.hadesvault.nexusdrive.home;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -19,8 +16,11 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.hadesvault.nexusdrive.core.Material;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.Ui;
+import com.hadesvault.nexusdrive.core.WidgetSpec;
 
 import java.util.Collections;
 import java.util.List;
@@ -37,7 +37,12 @@ import java.util.function.Consumer;
 final class BigPlace extends ViewGroup {
     private static final long SLIDE_MS = 180;
     /** Between the names and the card, in dp. It belongs to the names as a place for the finger. */
-    private static final int BELOW_NAMES = 8;
+    private static final int BELOW_NAMES = 10;
+    /** From the edge of the tile to the sunken fields, in dp. */
+    private static final int INSET = 10;
+    /** Corners of the field with the page, in dp. */
+    static final int CARD_RADIUS = 12;
+    private static final int NAMES_RADIUS = 13;
 
     private final LinearLayout names;
     private final Runnable seenChanged;
@@ -64,6 +69,25 @@ final class BigPlace extends ViewGroup {
         least = Ui.dp(c, Swipe.LEAST_DP);
         names = new LinearLayout(c);
         addView(names);
+    }
+
+    /** Whether a widget with this ID is one of the pages. */
+    static boolean holds(String id) {
+        return id.equals(WidgetSpec.RADAR) || id.equals(WidgetSpec.MAP);
+    }
+
+    /** The two sunken fields, for the picture behind the screen. */
+    Still still() {
+        boolean names = cards.size() > 1;
+        return (m, w, h) -> {
+            float in = INSET * m.dp;
+            float high = HomePlan.NAMES_HEIGHT * m.dp;
+            if (names) m.well(in, in, w - 2 * in, high, NAMES_RADIUS * m.dp);
+            float top = names ? in + high + BELOW_NAMES * m.dp : in;
+            float radius = CARD_RADIUS * m.dp;
+            m.rect(in, top, w - 2 * in, h - top - in, radius, Material.down(top, h - in, m.p.screen0, m.p.screen1));
+            m.wellEdge(in, top, w - 2 * in, h - top - in, radius, Material.INNER);
+        };
     }
 
     /** Takes over the pages. The present one stays when it is still there. */
@@ -164,7 +188,6 @@ final class BigPlace extends ViewGroup {
                 if (page != current) turn(page, page > current ? 1 : -1);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1);
-            if (i > 0) lp.leftMargin = Ui.dp(c, BELOW_NAMES);
             names.addView(t, lp);
         }
         markName();
@@ -177,24 +200,9 @@ final class BigPlace extends ViewGroup {
             boolean on = i == current;
             t.setTextColor(on ? palette.text : palette.textDim);
             t.setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-            t.setBackground(new InsetDrawable(area(on), 0, 0, 0, Ui.dp(getContext(), BELOW_NAMES)));
+            t.setBackground(new InsetDrawable(Ui.answerArea(getContext(), palette, on), Ui.dp(getContext(), 4)));
             t.setSelected(on);
         }
-    }
-
-    /** The present page is told by its colour and by a line, not by colour alone. */
-    private Drawable area(boolean on) {
-        Context c = getContext();
-        Drawable area = Ui.touchArea(c, on ? palette.raised : palette.surface, palette.text);
-        if (!on) return area;
-        GradientDrawable line = new GradientDrawable();
-        line.setColor(palette.accent);
-        line.setCornerRadius(Ui.dp(c, 2));
-        LayerDrawable both = new LayerDrawable(new Drawable[]{area, line});
-        both.setLayerGravity(1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        both.setLayerSize(1, Ui.dp(c, 56), Ui.dp(c, 4));
-        both.setLayerInsetBottom(1, Ui.dp(c, 4));
-        return both;
     }
 
     @Override
@@ -240,21 +248,23 @@ final class BigPlace extends ViewGroup {
         int w = MeasureSpec.getSize(widthSpec);
         int h = MeasureSpec.getSize(heightSpec);
         setMeasuredDimension(w, h);
-        int above = above();
-        int wide = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
-        names.measure(wide, MeasureSpec.makeMeasureSpec(above, MeasureSpec.EXACTLY));
-        for (WidgetCard c : cards) c.measure(wide, MeasureSpec.makeMeasureSpec(Math.max(0, h - above), MeasureSpec.EXACTLY));
+        int in = Ui.dp(getContext(), INSET);
+        int wide = MeasureSpec.makeMeasureSpec(Math.max(0, w - 2 * in), MeasureSpec.EXACTLY);
+        names.measure(wide, MeasureSpec.makeMeasureSpec(Ui.dp(getContext(), HomePlan.NAMES_HEIGHT), MeasureSpec.EXACTLY));
+        int high = MeasureSpec.makeMeasureSpec(Math.max(0, h - above() - in), MeasureSpec.EXACTLY);
+        for (WidgetCard c : cards) c.measure(wide, high);
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int above = above();
-        names.layout(0, 0, r - l, above);
-        for (WidgetCard c : cards) c.layout(0, above, r - l, b - t);
+        int in = Ui.dp(getContext(), INSET);
+        names.layout(in, in, r - l - in, in + names.getMeasuredHeight());
+        for (WidgetCard c : cards) c.layout(in, above, r - l - in, b - t - in);
     }
 
     private int above() {
-        return cards.size() > 1 ? Ui.dp(getContext(), HomePlan.NAMES_HEIGHT) : 0;
+        return Ui.dp(getContext(), cards.size() > 1 ? INSET + HomePlan.NAMES_HEIGHT + BELOW_NAMES : INSET);
     }
 
     @Override

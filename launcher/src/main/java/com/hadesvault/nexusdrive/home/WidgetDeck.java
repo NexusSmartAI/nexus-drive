@@ -12,6 +12,7 @@ import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.WidgetHost;
 import com.hadesvault.nexusdrive.core.WidgetRunner;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
@@ -224,6 +225,10 @@ final class WidgetDeck {
     private void release(WidgetCard c) {
         if (c.runner != null) c.runner.destroy();
         c.runner = null;
+        if (c.still != null) {
+            c.still = null;
+            activity.stillChanged(c);
+        }
         keepBars(c, false);
     }
 
@@ -275,6 +280,13 @@ final class WidgetDeck {
         @Override
         public Palette palette() {
             return core.theme().palette();
+        }
+
+        @Override
+        public void still(Still part) {
+            if (card.runner != runner) return;
+            card.still = part;
+            activity.stillChanged(card);
         }
 
         @Override
