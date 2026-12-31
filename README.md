@@ -21,7 +21,7 @@ NexusDrive is a free, open source home screen app (launcher) for Android car pla
 camera, your phone app and Radar on one screen, in large figures.
 
 <p align="center">
-  <img src="docs/pictures/home-dark.png" alt="The dark home screen: menu at the left, date and time above, then weather, speed and trip, below them Radar with the road from above and the map as its second page, the app for the phone and the camera app" />
+  <img src="docs/pictures/home-dark.png" alt="The home screen: menu at the left, date and time above, then weather, speed and trip, below them Radar with the road from above and the map as its second page, the app for the phone and the camera app" />
   <br /><sub><b>The home screen,</b> with the lanes of Radar switched on. All values and what Radar shows are an example. Drawn on a PC from the layout, words, colours
   and drawing code of the app.</sub>
 </p>
@@ -72,12 +72,8 @@ without cards.
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/pictures/home-360-window.png" alt="The dark home screen with the floating window of a 360 app standing on the camera card" />
+      <img src="docs/pictures/home-360-window.png" alt="The home screen with the floating window of a 360 app standing on the camera card" />
       <br /><sub>With the floating window of a 360 app on the camera card</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/pictures/home-light.png" alt="The same home screen in light colours" />
-      <br /><sub>Light colours, always or with the headlamps, if you choose them</sub>
     </td>
   </tr>
 </table>

@@ -23,7 +23,6 @@ Every permission that Android asks about is optional. Without it only the part t
 | Notification access (given in Android's settings) | Title, artist, cover and buttons of "Now playing", which is off by default, and of the app for the phone in the card "CarPlay / Android Auto" | Only if you allow it. The phone card never asks for it. Android allows access to the music only in this way. The app does not read notifications. |
 
 The camera card also asks the player whether the car drives backwards, by reading three of its system properties. That needs no permission, and the answer is not stored.
-If you choose the colours "With the headlamps", the app reads two settings of the player about them. It keeps only whether they can be used and the last value.
 
 ### Radar
 Radar is built in. It looks at the cameras or the part of the screen that you choose, or at the video that the 360 app or the recorder of the player writes. To find another recorder than that of the 360 app it goes through the names in the folders that it may read, and does not keep them. It looks for people, animals

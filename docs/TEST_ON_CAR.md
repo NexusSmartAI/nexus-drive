@@ -59,8 +59,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 7. The map shows the right place and street names, with "Map data © OpenStreetMap contributors".
 8. Zoom it with the buttons and with two fingers. One finger to the side changes the page and must not move the map. Tap it for full screen: there a finger moves it, and after about 15 seconds it returns to the car.
    The credit line is smaller on the home screen; it must still be readable.
-9. Settings, Look: choose Light and look at the home screen and the map in bright sun. Choose the one you can read better. It must never change by itself.
-   Then choose "With the headlamps" and switch the headlamps on and off while parked, each for 10 seconds. Afterwards it is light, and dark about 5 seconds after the headlamps come on. If it stays dark, your player does not tell; please report that.
+9. Settings, Theme: tap Graphite, Dusk and Teal, and look at the home screen and the map in bright sun and at night. Each must change at once, stay after the next start, and never change by itself.
    Press next, previous, voice and phone on the steering wheel while the home screen is in front: they must do what they always do.
 10. Switch the internet off: the downloaded map still works. The weather shows its last report with its age, after more than a day in grey.
 11. Tap the credit at the bottom of the weather card: the weather settings open, with the links to Open-Meteo and the licence.

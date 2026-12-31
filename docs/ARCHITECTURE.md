@@ -203,7 +203,7 @@ Key.choice(name, enumDefault)  Key.list(name, List<String> def, maxItems)
 settings.get(key)  settings.set(key, value)  settings.reset(key)  Cancel settings.listen(key, runnable)
 ```
 Keep your keys in one class (`MapKeys`, `InfoKeys`, `ObdKeys`, `HomeKeys`) with names `<package>.<lower_case>`. `number` is a `Long`.
-Shared: `CoreKeys.SPEED_UNIT, TEMPERATURE_UNIT, THEME, ACCENT`.
+Shared: `CoreKeys.SPEED_UNIT, TEMPERATURE_UNIT, THEME`.
 
 ### Settings pages
 ```java
@@ -233,7 +233,7 @@ public interface RowHost {
 | Section ID | Owner | Order | Holds |
 |---|---|---|---|
 | general | home | 0 | units, driver's side, home app, Android settings, other home app |
-| look | home | 10 | dark or light colours, accent |
+| look | home | 10 | theme |
 | widgets | home | 20 | shown widgets, dock, hidden apps |
 | internet | home | 90 | state of the internet, how the phone shares it |
 | map | map | 100 | file, download, online map and its saved pieces, orientation, navigation app |
@@ -278,12 +278,18 @@ the chosen OBD adapter lives is left out as long as it is not confirmed. If one 
 line again, and there are at most two to the map server in one network. The callback of Android is registered only while somebody listens, that is while a card, the full map or the page in the settings is visible.
 
 ### Look
-- `Palette`: `night, background, surface, raised, text, textDim, line, accent, onAccent, good, warning, danger`. All text colours have
-  4.5:1 on `background`, `surface` and `raised` (tested). Do not define other text colours. Map colours belong to map.
-- `ThemeControl`: `palette()`, `listen()`, `lampsKnown()`. Dark unless the user has chosen light or "With the headlamps" (`CoreKeys.ThemeMode`: `NIGHT`, `DAY`, `LAMPS`); a stored value of older versions that
-  is no longer known reads as dark. The theme of the manifest is dark too, and `NexusActivity` colours its window before the first frame, so nothing flashes white.
-- `Headlamps` listens to the settings `Headlamp` and `Lamplet_state` of the player (`ContentObserver`, no polling), only while `LAMPS` is chosen. `LampWatch` holds the rules: 1 is on and 0 is off,
-  a value counts after 5 s, and a signal is believed only after two changes, which are kept in the settings. Not believed, not understood, or not sure yet after a start: dark. The values were not seen during use yet.
+- `Theme`: `GRAPHITE, DUSK, TEAL`, stored by name in `core.theme`. Every other stored text, such as "day" of older versions, reads as Graphite.
+- `Palette.of(theme)`: every colour of the app as one line with three columns. Text colours have 4.5:1 where they may stand (`ThemeTest`): `text`, `textDim`, `accentText` and
+  `warning` on the ground, tiles and fields; on a chosen key only `text`. `accent` is for shapes. Do not define other colours. `MapColors` makes those of the map from it.
+- `ThemeControl`: `palette()`, `choose()`, `listen()`. The window of the manifest is dark too, and `NexusActivity` colours it before the first frame, so nothing flashes white.
+- `StillView` lies behind every activity: the ground and everything that never moves as **one opaque picture**, drawn by `Material` on an io thread once for each size, theme and content. It holds
+  width x height x 4 bytes: 3,686,400 at 1280x720, for a moment twice while a new one is made, and the same once more as a texture. Only the present theme is kept, and the picture is given back
+  when Android wants memory and the screen is not seen. `Still` draws into it; it runs in the background, so it holds only final values and never a view.
+- `Material`: `ground, tile, key, app, well, wellRound, disc, soft, across, upright, lit, shadow` and plain shapes. Blurred shadows work only there, on the canvas of a bitmap. `Landscape` is the ground of Dusk and Teal;
+  its blurred copy is made at a quarter of the size. `Shapes` turns SVG path texts into paths.
+- Home: `HomePane` puts the tiles of `HomePlan` into the picture; `WidgetHost.still()` adds the drawing of a card. Live values are drawn above by the views, with all objects made once. When the cards scroll, a second, clear `StillView` scrolls with them.
+- Lists that scroll take `Ui.tile`, `Ui.key` and `Ui.well`: the same material without a blur.
+- `python tools/screens/screens.py` draws the real screens on a PC and compares them with samples, see its README.
 - Keys: `HomeActivity` hands every key on (tested), and the app has no media session, so next, previous and play go to the app that plays. Voice and phone keys are left alone.
 - `NexusActivity`: base of every activity. Use `core()`, `palette()` and `setContent(view)`; override `onPalette()` to recolour without
   a restart (home and map should).
@@ -361,7 +367,7 @@ called on first use and not inside `register()`.
   - `RadarProcess` also holds the `RadarHost` of this launcher: which pages are left out, and what differs. Words that speak of the separate app are replaced in
     `strings_radar.xml` by texts with the same names; `BuiltInRadarTest` finds a name that is gone and a text that still says NexusRadar.
   - `RadarSign` holds text, state code and tap for each state. `RadarWidget` lends the surface to `RadarPanel`. `RadarCover` draws the sentence and the button over `CarScene` of
-    `radar-host`, the still car with unlit cameras; it is dark in the light colours too, and `RadarCoverTest` checks the contrast. The connection is let go when nothing is set up, when
+    `radar-host`, the still car with unlit cameras; it has the same colours in all themes, and `RadarCoverTest` checks the contrast. The connection is let go when nothing is set up, when
     the separate app is installed, and 2 minutes after "stopped", so that Android can free the process. `RadarProcess.STARTED`, a broadcast inside the app, brings the card back.
     When the process ends, `PanelLink` lets go and binds again after 1 s, growing to 30 s; it starts short again only after 60 s without an end.
     `RadarMemory` outlives the card: while nothing is set up, the notice was not read or the files may not be read, Radar is asked again only after its pages were opened from here, after the permission for files was given, or when it has said that it runs; the last message stands until the answer comes;
