@@ -65,7 +65,6 @@
 
     <!-- First run -->
     <string name="home_first_run_title">Welcome</string>
-    <string name="home_first_run_heading">Welcome to NexusDrive</string>
     <string name="home_first_run_asks">Android asks you: please allow</string>
     <string name="home_first_run_asks_nothing">Android has nothing to ask</string>
     <string name="home_first_run_position">Position</string>
@@ -78,14 +77,12 @@
     <string name="home_first_run_near_text">For an OBD adapter that is already paired.</string>
     <string name="home_first_run_home">Home app</string>
     <string name="home_first_run_home_text">Choose NexusDrive in Android\'s list. Then it opens with the car and with the home key.</string>
-    <string name="home_first_run_rest">Everything else comes by itself</string>
-    <string name="home_first_run_rest_text">Your 360 app, your phone app, a paired OBD adapter, and the map of your country when there is internet. Internet is used only for the weather and the map.</string>
     <string name="home_first_run_radar">Read this about Radar</string>
     <string name="home_first_run_aid">It is only an aid</string>
     <string name="home_first_run_aid_text">It can miss people, animals and vehicles, react late or be wrong.</string>
     <string name="home_first_run_look">Always look around yourself</string>
     <string name="home_first_run_look_text">It never tells you that the way is clear. Do not set it up while driving.</string>
-    <string name="home_first_run_reads">What it reads</string>
+    <string name="home_first_run_reads">What Radar reads</string>
     <string name="home_first_run_reads_text">The newest video of your player\'s own recorder, only on this player and only while Radar runs. It starts with the car. It opens no camera, and it writes, copies and sends nothing of the video. The recorder must be on, with its stick in if it needs one.</string>
     <string name="home_first_run_cameras">What it looks at</string>
     <string name="home_first_run_cameras_text">Only what you choose later in Radar: the recorder\'s video, cameras or a part of the screen. Only on this player. Nothing is saved or sent. Test your reversing camera then: if its picture is late or missing while Radar runs, do not use Radar with that camera.</string>
