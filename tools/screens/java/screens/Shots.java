@@ -32,10 +32,13 @@ public final class Shots {
 
     public void add(String name, int w, int h, float density, Shot s) {
         if (!name.matches(wanted)) return;
+        File file = new File(to, name + ".png");
+        // After a failure no old picture must look like a new one.
+        file.delete();
         try {
             Stage.fresh(w, h, density);
             long from = System.nanoTime();
-            ImageIO.write(s.draw(), "png", new File(to, name + ".png"));
+            ImageIO.write(s.draw(), "png", file);
             System.out.println(name + " " + (System.nanoTime() - from) / 1_000_000 + " ms");
         } catch (Throwable e) {
             failed++;

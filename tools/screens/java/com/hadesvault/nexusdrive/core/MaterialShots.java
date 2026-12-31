@@ -24,6 +24,9 @@ final class MaterialShots {
                     m.lit(Shapes.arc(1086, 418, 80, -135, 40), 8);
                     m.key(680, 300, 64, 64, 14, m.p.button0, m.p.button1);
                     m.app(780, 304, 56, m.p.main0, m.p.main1);
+                    CarArt.own(m, 900, 420, 0.86f, 0);
+                    CarArt.other(m, 780, 430, 0.8f, 0);
+                    CarArt.own(m, 1068, 162, 0.27f, 90);
                 };
                 Bitmap b = StillView.draw(null, null, still, Palette.of(t), 1, 1280, 720, false);
                 return b.image();

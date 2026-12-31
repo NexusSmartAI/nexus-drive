@@ -71,8 +71,8 @@ without cards.
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
-      <img src="docs/pictures/home-360-window.png" alt="The home screen with the floating window of a 360 app standing on the camera card" />
+    <td align="center" colspan="2">
+      <img width="50%" src="docs/pictures/home-360-window.png" alt="The home screen with the floating window of a 360 app standing on the camera card" />
       <br /><sub>With the floating window of a 360 app on the camera card</sub>
     </td>
   </tr>

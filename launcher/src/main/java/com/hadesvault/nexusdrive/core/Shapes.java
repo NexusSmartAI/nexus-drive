@@ -46,9 +46,14 @@ public final class Shapes {
         float y = 0;
         float startX = 0;
         float startY = 0;
+        // The second point of the curve before, which S goes on from.
+        float handX = 0;
+        float handY = 0;
         char command = 0;
+        char before;
         while (skip()) {
             char c = text.charAt(at);
+            before = Character.toUpperCase(command);
             if (Character.isLetter(c)) {
                 command = c;
                 at++;
@@ -79,11 +84,16 @@ public final class Shapes {
                     y = dy + number();
                     out.lineTo(x, y);
                     break;
-                case 'C': {
-                    float ax = dx + number();
-                    float ay = dy + number();
+                case 'C':
+                case 'S': {
+                    boolean smooth = Character.toUpperCase(command) == 'S';
+                    boolean after = before == 'C' || before == 'S';
+                    float ax = !smooth ? dx + number() : after ? 2 * x - handX : x;
+                    float ay = !smooth ? dy + number() : after ? 2 * y - handY : y;
                     float bx = dx + number();
                     float by = dy + number();
+                    handX = bx;
+                    handY = by;
                     x = dx + number();
                     y = dy + number();
                     out.cubicTo(ax, ay, bx, by, x, y);
