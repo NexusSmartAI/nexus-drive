@@ -6,9 +6,10 @@ package com.hadesvault.nexusdrive.obd;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.view.View;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
@@ -19,40 +20,43 @@ import com.hadesvault.nexusdrive.core.PositionSource;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.Units;
 import com.hadesvault.nexusdrive.core.WidgetHost;
+import com.hadesvault.nexusdrive.home.Dial;
 
-/**
- * What the card shows without an adapter: values of the present trip from GPS, and one small line that no adapter is
- * there. It asks for nothing.
- */
+/** What the card shows while no car answers: time, way and average of the present trip, from GPS. It asks for nothing. */
 @SuppressLint("ViewConstructor")
-final class TripView extends LinearLayout implements PositionSource.Listener {
+final class TripView extends View implements PositionSource.Listener {
     /** Outlives the card. */
     private static final TripMeter TRIP = new TripMeter();
-    private static final int[] TITLES = {R.string.obd_trip_time, R.string.obd_trip_distance, R.string.obd_trip_average,
-            R.string.obd_trip_direction};
+    /** The dial of the time goes round once in twelve hours, as a clock. */
+    private static final float ROUND_MINUTES = 720;
+    private static final double FULL_SPEED = 160 / 3.6;
 
     private final WidgetHost host;
     private final Core core;
-    private final ValuesView values;
-    private final String[] directions;
+    private final Dial time;
+    private final Dial average;
+    private final Paint number = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint unit = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private String way = "";
+    private String wayUnit = "";
+    private TripPlan plan;
+    private float wayX;
+    private float unitX;
+    private float wayY;
     private Cancel gps = Cancel.NONE;
 
     TripView(Context c, WidgetHost host, Palette palette) {
         super(c);
         this.host = host;
         core = host.core();
-        directions = getResources().getStringArray(R.array.obd_directions);
-        setOrientation(VERTICAL);
-        values = new ValuesView(c, palette);
-        values.titles(TITLES);
-        addView(values, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
-        TextView line = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-        line.setText(R.string.obd_no_adapter);
-        line.setSingleLine(true);
-        line.setGravity(Gravity.CENTER);
-        line.setPadding(0, 0, 0, Ui.dp(c, Ui.GAP / 2f));
-        addView(line, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        setContentDescription(c.getString(R.string.obd_no_adapter));
+        time = new Dial(c, palette, false, 30);
+        average = new Dial(c, palette, false, 32);
+        number.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        number.setFontFeatureSettings("tnum");
+        number.setColor(palette.text);
+        unit.setColor(palette.textDim);
+        setFocusable(true);
+        setForeground(Ui.touchArea(c, 0, palette.text));
     }
 
     /** GPS runs for the speed on the same screen anyway. */
@@ -80,13 +84,69 @@ final class TripView extends LinearLayout implements PositionSource.Listener {
 
     private void fill() {
         Units u = Units.of(core.settings());
-        double way = TRIP.metres();
-        double fast = TRIP.average();
-        int to = TRIP.direction();
-        values.text(0, TripMeter.time(TRIP.minutes(Core.elapsed())), R.string.obd_unit_hours);
-        values.text(1, (TRIP.gaps() ? "≥ " : "") + u.distance(way), u.distanceLabel(way));
-        values.text(2, u.speed(fast), Double.isNaN(fast) ? 0 : u.speedLabel());
-        values.text(3, to < 0 ? Units.DASH : directions[to], 0);
-        values.fresh();
+        show(u, TRIP.minutes(Core.elapsed()), TRIP.metres(), TRIP.gaps(), TRIP.average());
+    }
+
+    /** @param average metres per second, or NaN */
+    void show(Units u, long minutes, double metres, boolean more, double average) {
+        Context c = getContext();
+        String hours = TripMeter.time(minutes);
+        int label = u.distanceLabel(metres);
+        String distance = (more ? "≥ " : "") + distance(u, metres, label);
+        String distanceUnit = c.getString(label);
+        String fast = u.speed(average);
+        boolean changed = time.set(hours, c.getString(R.string.obd_unit_hours), minutes == 0 ? Float.NaN : minutes % ROUND_MINUTES / ROUND_MINUTES);
+        changed |= this.average.set(fast, c.getString(R.string.frame_average_unit, c.getString(u.speedLabel())),
+                (float) (average / FULL_SPEED));
+        if (!distance.equals(way) || !distanceUnit.equals(wayUnit)) {
+            way = distance;
+            wayUnit = distanceUnit;
+            arrange();
+            changed = true;
+        }
+        if (!changed) return;
+        setContentDescription(c.getString(R.string.frame_trip_spoken, hours, distance, distanceUnit, fast));
+        invalidate();
+    }
+
+    /** With one decimal up to 100, so that the way grows while the eye is on it; elsewhere whole numbers are enough. */
+    private static String distance(Units u, double metres, int label) {
+        double large = label == R.string.core_unit_km ? metres / 1000 : label == R.string.core_unit_mi ? metres / 1609.344 : 0;
+        return large >= 10 && large < 99.95 ? Units.number(large, 1) : u.distance(metres);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        plan = new TripPlan(w, h, getResources().getDisplayMetrics().density);
+        time.place(plan.left, plan.y, plan.radius, Dial.ROUND);
+        if (Float.isNaN(plan.right)) average.place(0, 0, 0, Dial.OPEN);
+        else average.place(plan.right, plan.y, plan.radius, Dial.OPEN);
+        arrange();
+    }
+
+    private void arrange() {
+        if (plan == null) return;
+        float k = plan.k;
+        unit.setTextSize(Math.max(20 * k, Ui.sp(getContext(), Ui.TEXT_MIN)));
+        number.setTextSize(52 * k);
+        number.setLetterSpacing(-0.0096f);
+        float space = 7 * k + unit.measureText(wayUnit);
+        float wide = number.measureText(way);
+        float room = plan.barWidth - space;
+        if (wide > room && room > 0) {
+            number.setTextSize(number.getTextSize() * room / wide);
+            wide = number.measureText(way);
+        }
+        wayX = plan.middle - (wide + space) / 2;
+        unitX = wayX + wide + 7 * k;
+        wayY = plan.y - 5 * k;
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        time.draw(canvas);
+        average.draw(canvas);
+        canvas.drawText(way, wayX, wayY, number);
+        canvas.drawText(wayUnit, unitX, wayY, unit);
     }
 }
