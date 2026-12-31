@@ -31,6 +31,7 @@ import java.util.List;
 final class FirstPage extends ViewGroup {
     static final String SOUND = "sound";
     static final String THEME = "theme";
+    static final String INTERNET = "internet";
     static final String PLAYER = "player";
 
     private final Palette palette;
@@ -101,8 +102,19 @@ final class FirstPage extends ViewGroup {
         if (same && plan != null) bake();
     }
 
+    /** What a tile says to somebody who cannot see it, besides its name. */
+    void spoken(String id, String state) {
+        for (int i = 0; i < views.size(); i++) {
+            SettingsTile t = tiles.get(i);
+            if (t.id.equals(id)) {
+                views.get(i).setContentDescription(getContext().getString(R.string.home_tile_spoken, getContext().getString(t.titleRes), state));
+            }
+        }
+    }
+
     private static boolean alike(SettingsTile a, SettingsTile b) {
         return a.id.equals(b.id) && a.columns == b.columns && a.answers.size() == b.answers.size()
+                && (a.note == null) == (b.note == null)
                 && (a.tap == null) == (b.tap == null);
     }
 

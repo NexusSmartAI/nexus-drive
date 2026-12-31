@@ -67,7 +67,7 @@ public class SettingsGroupsTest {
     @Test
     public void everySectionIsInOneGroup() {
         assertEquals("[other: other, general: general look, radar: radar, map: map weather, camera: camera phone, obd: obd, "
-                        + "widgets: widgets media, internet: internet, privacy: privacy, about: about]",
+                        + "widgets: widgets media internet, privacy: privacy, about: about]",
                 names(SettingsGroups.of(sections("general", "look", "widgets", "internet", "map", "weather", "camera", "phone",
                         "media", "radar", "obd", "other", "privacy", "about"))).toString());
     }

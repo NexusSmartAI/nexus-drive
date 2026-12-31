@@ -14,8 +14,11 @@ import com.hadesvault.nexusdrive.core.Internet;
 import com.hadesvault.nexusdrive.core.Launch;
 import com.hadesvault.nexusdrive.core.Row;
 import com.hadesvault.nexusdrive.core.RowHost;
+import com.hadesvault.nexusdrive.core.SettingsTile;
+import com.hadesvault.nexusdrive.core.TileArt;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /** How the phone shares its internet with the player, and whether that works now. Android does the sharing. */
@@ -31,9 +34,24 @@ final class InternetSection extends HomeSection {
         return false;
     }
 
+    /** On the first page: straight to the networks of Android. Only "no internet" is worth a line there. */
+    @Override
+    public List<SettingsTile> tiles(RowHost host) {
+        listen(host);
+        Activity a = host.activity();
+        boolean none = host.core().internet().state() == Internet.State.NONE;
+        return Collections.singletonList(SettingsTile.key(FirstPage.INTERNET, R.string.home_tile_internet,
+                TileArt.internet(a, host.core().theme().palette()), none ? a.getString(R.string.home_tile_no_internet) : null,
+                () -> open(host, Settings.ACTION_WIFI_SETTINGS), 1));
+    }
+
+    private void listen(RowHost host) {
+        if (listening == null) listening = host.core().internet().listen(came -> host.refresh());
+    }
+
     @Override
     public List<Row> rows(RowHost host) {
-        if (listening == null) listening = host.core().internet().listen(came -> host.refresh());
+        listen(host);
         Activity a = host.activity();
         return Arrays.asList(
                 Row.info(a.getString(R.string.home_internet_now), now(a, host.core().internet())),
@@ -46,7 +64,7 @@ final class InternetSection extends HomeSection {
                 Row.info(a.getString(R.string.home_internet_use), a.getString(R.string.home_internet_use_text)));
     }
 
-    private static String now(Activity a, Internet internet) {
+    static String now(Activity a, Internet internet) {
         Internet.State state = internet.state();
         if (state == Internet.State.NONE) return a.getString(R.string.home_internet_none);
         String way = a.getString(way(internet.way()));

@@ -119,7 +119,7 @@ final class TileView extends ViewGroup {
 
     /** Long words end with dots, and are cut only when something has changed, not while drawing. */
     private void cut() {
-        float room = getWidth() - px(22) * 2 - (arrow == null ? 0 : px(32));
+        float room = getWidth() - px(22) - px(arrow == null ? 22 : 46);
         if (getWidth() == 0) return;
         // A narrow tile first gets smaller letters.
         titlePaint.setTextSize(Ui.sp(getContext(), 22));

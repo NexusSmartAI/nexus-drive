@@ -50,8 +50,7 @@ final class SettingsGroups {
             new Known(0, 0, "map", "weather"),
             new Known(R.string.home_group_camera, 0, "camera", "phone"),
             new Known(R.string.home_group_adapter, 0, "obd"),
-            new Known(0, 0, WidgetsSection.ID, "media"),
-            new Known(R.string.home_tile_internet, 0, "internet"),
+            new Known(0, 0, WidgetsSection.ID, "media", "internet"),
             new Known(0, 0, "privacy"),
             new Known(0, 0, "about"));
 

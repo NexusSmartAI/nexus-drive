@@ -203,6 +203,7 @@ public final class SettingsActivity extends NexusActivity {
     private void drawFirst(boolean keepPlace) {
         List<SettingsTile> tiles = new ArrayList<>();
         SettingsTile sound = null;
+        SettingsTile internet = null;
         for (SettingsSection s : core().registry().sections()) {
             List<SettingsTile> its = Collections.emptyList();
             try {
@@ -212,14 +213,15 @@ public final class SettingsActivity extends NexusActivity {
             }
             for (SettingsTile t : its) {
                 if (t.id.equals(FirstPage.SOUND)) sound = t;
+                else if (t.id.equals(FirstPage.INTERNET)) internet = t;
                 else tiles.add(t);
             }
         }
         if (sound != null) tiles.add(sound);
         tiles.add(theme());
         Palette p = palette();
-        tiles.add(SettingsTile.key("internet", R.string.home_tile_internet, TileArt.internet(this, p), null,
-                () -> openSection("internet"), 1));
+        tiles.add(internet != null ? internet : SettingsTile.key(FirstPage.INTERNET, R.string.home_tile_internet,
+                TileArt.internet(this, p), null, () -> openSection("internet"), 1));
         tiles.add(SettingsTile.key("apps", R.string.home_tile_apps, TileArt.myApps(this, p), null,
                 () -> WidgetsSection.dock(new Host(WidgetsSection.ID)), 1));
         tiles.add(SettingsTile.key(FirstPage.PLAYER, R.string.home_tile_player, TileArt.playerSettings(this, p), null,
@@ -235,6 +237,7 @@ public final class SettingsActivity extends NexusActivity {
             root.addView(first);
         }
         first.show(tiles, SetUp.chain(core()).open(SetUp.missing(this)));
+        first.spoken(FirstPage.INTERNET, InternetSection.now(this, core().internet()));
         if (y > 0) first.place(y);
     }
 

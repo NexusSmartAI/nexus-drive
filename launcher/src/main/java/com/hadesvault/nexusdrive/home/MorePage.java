@@ -33,6 +33,8 @@ final class MorePage extends ViewGroup {
     static final int WIDE = 720;
     private static final int LIST = 300;
     private static final int LINE = 72;
+    /** From one line to the next, where there is room. */
+    private static final int PITCH = 79;
 
     private final Palette palette;
     private final PageHead head;
@@ -155,9 +157,14 @@ final class MorePage extends ViewGroup {
         if (list != null) {
             int high = h - Ui.dp(getContext(), FirstPlan.TOP) - gap;
             // All groups at once when that is possible without making a line too low for a finger.
-            int least = Ui.dp(getContext(), Ui.TOUCH);
-            int line = Math.max(least, Math.min(Ui.dp(getContext(), LINE), (high - 2 * lines.getPaddingTop()) / Math.max(1, lines.getChildCount())));
-            for (int i = 0; i < lines.getChildCount(); i++) lines.getChildAt(i).getLayoutParams().height = line;
+            int pitch = Math.max(Ui.dp(getContext(), Ui.TOUCH), Math.min(Ui.dp(getContext(), PITCH),
+                    (high - 2 * lines.getPaddingTop()) / Math.max(1, lines.getChildCount())));
+            int line = Math.min(pitch, Ui.dp(getContext(), LINE));
+            for (int i = 0; i < lines.getChildCount(); i++) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) lines.getChildAt(i).getLayoutParams();
+                lp.height = line;
+                lp.bottomMargin = pitch - line;
+            }
             list.measure(MeasureSpec.makeMeasureSpec(listWidth(w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(high, MeasureSpec.EXACTLY));
         }
         if (page != null) {

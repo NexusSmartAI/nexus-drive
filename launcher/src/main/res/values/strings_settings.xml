@@ -7,6 +7,7 @@
     <string name="info_sound_unknown">Radar is not running</string>
 
     <string name="home_tile_internet">Internet</string>
+    <string name="home_tile_no_internet">No internet</string>
     <string name="home_tile_apps">My apps</string>
     <string name="home_tile_player">Player settings</string>
     <string name="home_tile_finish">Finish set-up</string>
