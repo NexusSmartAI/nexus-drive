@@ -8,4 +8,7 @@
     <string name="info_radar_off">Radar. It is not watching</string>
     <string name="map_credit_line" translatable="false">© OpenStreetMap</string>
     <string name="map_credit_open">Map data: OpenStreetMap. Opens the page about the rights</string>
+    <string name="home_drawer_hidden">Hidden apps (%1$d)</string>
+    <string name="home_first_run_internet">Internet</string>
+    <string name="home_first_run_internet_text">Only for the weather and the map. The map of your country comes by itself.</string>
 </resources>
