@@ -1,13 +1,13 @@
 # The 360 window and the home screen
 
 Can the floating window of the 360 app be a real part of our camera card? This file lists the ways on Android 9, what each one needs, what speaks
-against it, and what nobody knows yet. It is about players with the 360 app `com.baony.avm360`. Screen sizes are for 1280x720.
+against it, and what nobody knows yet. It is about players with the 360 app that is known to NexusDrive. Screen sizes are for 1280x720.
 
 **In short:** an ordinary app cannot take in the window of another app. So the home screen keeps a place of the right size free, and the owner moves the
 window there once with a finger. A free camera can be shown inside the card for real, but what the free cameras show is not known yet.
 
 ## What is known
-Seen on one player with Android 9, in pictures and reports of our trial edition, not by trying things out:
+Seen on one player with Android 9, in pictures of its screen, not by trying things out:
 - The 360 app is part of the player and cannot be removed. It may draw over other apps and holds rights that Android gives only to apps of the maker.
 - It draws the window **itself**, above everything. The window is not a screen ("activity") of that app, and Android's window functions for activities do not apply to it.
 - With the view from above it is always 364x486 pixels. It was seen at x 0, 907 and 916, y 0 and 60. Views of one camera are 608x456, at the right edge (x 672), seen at y 60 and at y 264.
@@ -53,7 +53,7 @@ With changed firmware, root or a signature of the maker much more is possible. N
 ## Way 6: the camera in the card
 This is the only way that puts a live picture **into** the card. It is built in: Settings, Camera, "How to show it", "Show a camera directly". It is off by default, and it is not offered when the player has a 360 app of its maker: opening its cameras beside that app has crashed the camera service of a player, once while reversing.
 - The player offers the cameras 2, 3, 8, 9, 10, 11 and 12. The 360 app held 12; the others were free. Android calls all of them "back", which says nothing. They may show
-  one side of the car each, all four sides in one picture, the same picture several times, or nothing. The camera test of the trial edition would answer this.
+  one side of the car each, all four sides in one picture, the same picture several times, or nothing. Only a test of each one while parked would answer this.
 - The picture keeps its shape in the high, narrow card, with empty areas above and below.
 - **Never while reversing.** The player tells in the properties `sys.xy.backcar.status`, `runtime.backcar.status` and `runtime.backcar.type` whether the car drives backwards.
   Any other value than the known idle ones counts as reversing. The card looks right before it opens a camera and each 0.3 seconds after that. It closes the camera at once and
@@ -63,6 +63,6 @@ This is the only way that puts a live picture **into** the card. It is built in:
 
 ## What we suggest
 1. Move the window onto the card and drive for some days. If it stays there after a restart and after reversing, everything is solved.
-2. If it does not stay: run the camera test of the trial edition while parked. If one of the free cameras shows a useful view, use way 6.
+2. If it does not stay: look at the free cameras one after the other while parked, with "Show a camera directly". If one of the free cameras shows a useful view, use way 6.
 3. Way 3 only if both fail and the owner explicitly wants it, as a separate app or edition, so that the home screen itself never holds such a right. It is **not** built in.
 4. The best solution would be in the 360 app: a fixed place or a remembered one. Only its maker can add that.

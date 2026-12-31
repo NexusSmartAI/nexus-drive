@@ -51,7 +51,7 @@ public class SetUpChainTest {
         assertFalse(chain().open(NONE));
     }
 
-    /** From 0.4.0-trial4: the position is allowed and home is chosen. */
+    /** From an older version: the position is allowed and home is chosen. */
     @Test
     public void anUpdateDoesOnlyWhatIsMissing() {
         store.put("home.first_run_done", "1");

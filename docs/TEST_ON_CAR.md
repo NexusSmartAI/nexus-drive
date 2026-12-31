@@ -51,7 +51,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
    Switch the hotspot on again and tap nothing: map and weather come back by themselves. Note how long it takes.
 4. In the dark colours: are the names on the online map readable?
 5. If Google Maps is installed: tap **Google Maps** on the map card. It opens at the present place, in a window over the card or full screen. Press the
-   home key: the home screen comes back. With the 360 app `com.baony.avm360` it must open full screen, and afterwards all cards stand where they were.
+   home key: the home screen comes back. With the 360 app that is known it must open full screen, and afterwards all cards stand where they were.
    If it was a window, close it: Android's bars go away again and the cards take the whole screen.
 6. Leave the internet on and tap nothing. About 3 to 10 minutes after the start the map card says that a map is loading, with percent. Settings, Map shows which one and its size: is it the right country, or the right part of a big one?
    Meanwhile the player must stay quick, and Radar too. Switch the internet off and on, and once the ignition: the percent must go on where they were, not begin at 0. Tap stop: it must stay stopped until you let it go on.
@@ -67,7 +67,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 
 ## 6. Camera
 1. Settings, Camera: choose the camera app. Tap the card: the app opens.
-   *With the 360 app `com.baony.avm360`* it is chosen already, and the card is as big as its floating window. Move that window onto the card with your finger. Does it fit, without covering
+   *With the 360 app that is known* it is chosen already, and the card is as big as its floating window. Move that window onto the card with your finger. Does it fit, without covering
    another card? Then note whether it is still there after another view of the camera, after shifting to reverse with your foot on the brake, and after the next start of the player.
    This decides how it goes on, see [360-WINDOW.md](360-WINDOW.md). The line "Move the 360 window here" can be switched off in Settings, Camera.
 2. If "How to show it" offers the window: choose it and go home. Wait about 10 seconds with your hands off. The camera app should open once over the card.
