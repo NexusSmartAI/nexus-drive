@@ -4,8 +4,10 @@
  */
 package com.hadesvault.nexusdrive.home;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.view.Gravity;
+import android.graphics.Typeface;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -13,43 +15,43 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.hadesvault.nexusdrive.R;
+import com.hadesvault.nexusdrive.core.PageHead;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Ui;
 
-/** A simple reading page: heading, back arrow, texts and buttons in one column of a comfortable width. */
+/** A page to read: the head, and below it a tile for each heading with its texts and buttons. */
+@SuppressLint("ViewConstructor")
 final class PageView extends LinearLayout {
     private final Activity activity;
     private final Palette palette;
     private final LinearLayout body;
+    /** The tile that is being filled, or null. */
+    private LinearLayout tile;
 
-    PageView(Activity a, Palette p, CharSequence title, boolean back) {
+    PageView(Activity a, Palette p, CharSequence title) {
         super(a);
         activity = a;
         palette = p;
         setOrientation(VERTICAL);
-        int gap = Ui.dp(a, Ui.GAP);
-        LinearLayout head = new LinearLayout(a);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setMinimumHeight(Ui.dp(a, Ui.TOUCH));
-        head.setPadding(gap, 0, gap, 0);
-        if (back) head.addView(Ui.iconButton(a, p, R.drawable.home_back, a.getString(R.string.home_back), a::finish));
-        TextView t = Ui.text(a, p.text, 26);
-        t.setText(title);
-        t.setPadding(gap / 2, 0, 0, 0);
-        if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
-        head.addView(t);
-        addView(head);
+        addView(new PageHead(a, p, title, a.getString(R.string.home_back), a::finish));
         body = new LinearLayout(a);
         body.setOrientation(VERTICAL);
-        body.setPadding(gap * 3 / 2, 0, gap * 3 / 2, gap * 2);
+        int gap = Ui.dp(a, Ui.GAP);
+        body.setPadding(gap, Ui.dp(a, FirstPlan.TOP - PageHead.HEIGHT), gap, 0);
         ScrollView scroll = new ScrollView(a);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(body, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
     }
 
+    /** Begins a new tile. */
     TextView heading(CharSequence s) {
-        return add(Ui.text(activity, palette.text, 22), s, 18);
+        begin();
+        TextView t = Ui.text(activity, palette.text, 22);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        if (Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
+        return add(t, s, 0);
     }
 
     TextView text(CharSequence s) {
@@ -68,10 +70,22 @@ final class PageView extends LinearLayout {
         return b;
     }
 
-    /** @param width in pixels, or a LayoutParams constant */
-    void view(View v, int topDp, int width) {
+    private void begin() {
+        tile = new LinearLayout(activity);
+        tile.setOrientation(VERTICAL);
+        tile.setBackground(Ui.tile(activity, palette));
+        int side = Ui.dp(activity, 22);
+        int up = Ui.dp(activity, 16);
+        tile.setPadding(side, up, side, up);
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(activity, Ui.GAP);
+        body.addView(tile, lp);
+    }
+
+    private void view(View v, int topDp, int width) {
+        if (tile == null) begin();
         LayoutParams lp = new LayoutParams(width, LayoutParams.WRAP_CONTENT);
         lp.topMargin = Ui.dp(activity, topDp);
-        body.addView(v, lp);
+        tile.addView(v, lp);
     }
 }

@@ -8,62 +8,65 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
-import com.hadesvault.nexusdrive.core.NexusActivity;
 import com.hadesvault.nexusdrive.core.Launch;
+import com.hadesvault.nexusdrive.core.NexusActivity;
+import com.hadesvault.nexusdrive.core.PageHead;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Row;
 import com.hadesvault.nexusdrive.core.RowHost;
 import com.hadesvault.nexusdrive.core.SettingsSection;
-import com.hadesvault.nexusdrive.core.Ui;
+import com.hadesvault.nexusdrive.core.SettingsTile;
+import com.hadesvault.nexusdrive.core.Theme;
+import com.hadesvault.nexusdrive.core.TileArt;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** All settings. Wide screens show the list of sections and one section side by side. */
+/**
+ * The settings: a first page with large tiles, and behind "More" everything else in groups. The rows come from the sections of
+ * the packages; this class shows them and carries what they ask for.
+ */
 public final class SettingsActivity extends NexusActivity {
     private static final String SECTION = "section";
+    private static final String GROUP = "group";
     private static final String MORE = "more";
     private static final String WAITING_RESULT = "waiting_result";
     private static final String WAITING_PERMISSION = "waiting_permission";
-    private static final int WIDE_DP = 720;
 
-    private final RowHost host = new Host();
     private final PermissionAsk permissions = new PermissionAsk();
     private boolean wide;
-    /** All sections stand in the list, not only the ones for every day. */
+    /** Behind "More". False: the first page. */
     private boolean more;
-    /** The section on the screen, or null for the list alone. */
+    /** The open group, or null for the list alone. */
     private String open;
-    /** The list was skipped, so back leaves the settings. */
+    /** The first page was skipped, so back leaves the settings. */
     private boolean direct;
+    /** The section that the open page shall begin with, once. */
+    private String wanted;
     /** Sections that wait for an answer from another screen. They survive process death. */
     private String waitingResult;
     private String waitingPermission;
-    private LinearLayout root;
-    private ScrollView page;
-    /** The list of sections and the chosen line in it; null when they are not on the screen. */
-    private ScrollView list;
-    private View chosenLine;
+    private FrameLayout root;
+    /** One of the two is in sight. */
+    private FirstPage first;
+    /** The colours that it was made with. */
+    private Palette firstColours;
+    private MorePage page;
     private boolean started;
     private Cancel apps = Cancel.NONE;
 
-    /** @param sectionId section to open, or null for the list */
+    /** @param sectionId section to open, or null for the first page */
     public static Intent intent(Context c, String sectionId) {
         return new Intent(c, SettingsActivity.class).putExtra(SECTION, sectionId);
     }
@@ -75,23 +78,23 @@ public final class SettingsActivity extends NexusActivity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        String wanted = getIntent().getStringExtra(SECTION);
-        direct = known(wanted);
-        open = saved == null ? wanted : saved.getString(SECTION);
-        if (saved != null) {
+        wide = getResources().getConfiguration().screenWidthDp >= MorePage.WIDE;
+        String section = getIntent().getStringExtra(SECTION);
+        SettingsGroups.Group asked = SettingsGroups.holding(groups(), section);
+        direct = asked != null;
+        if (saved == null) {
+            more = direct;
+            if (direct) {
+                open = asked.id;
+                wanted = section;
+            }
+        } else {
+            more = saved.getBoolean(MORE);
+            open = saved.getString(GROUP);
             waitingResult = saved.getString(WAITING_RESULT);
             waitingPermission = saved.getString(WAITING_PERMISSION);
         }
-        if (!known(open)) open = null;
-        more = saved != null && saved.getBoolean(MORE)
-                || open != null && !core().registry().section(open).everyday();
-        wide = getResources().getConfiguration().screenWidthDp >= WIDE_DP;
-        if (wide && open == null) {
-            List<SettingsSection> all = core().registry().sections();
-            // The first one is for every day.
-            if (!all.isEmpty()) open = all.get(0).id();
-        }
-        root = new LinearLayout(this);
+        root = new FrameLayout(this);
         setContent(root);
     }
 
@@ -102,7 +105,7 @@ public final class SettingsActivity extends NexusActivity {
         AppRepo repo = AppRepo.get(core());
         apps = repo.listen(this::refresh);
         repo.start();
-        draw(false);
+        draw(true);
     }
 
     @Override
@@ -122,7 +125,7 @@ public final class SettingsActivity extends NexusActivity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putString(SECTION, open);
+        out.putString(GROUP, open);
         out.putBoolean(MORE, more);
         out.putString(WAITING_RESULT, waitingResult);
         out.putString(WAITING_PERMISSION, waitingPermission);
@@ -130,31 +133,52 @@ public final class SettingsActivity extends NexusActivity {
 
     @Override
     public void onBackPressed() {
-        if (!wide && open != null && !direct) go(null);
-        else super.onBackPressed();
+        if (!more || direct && (wide || open != null)) super.onBackPressed();
+        else if (!wide && open != null) go(true, null);
+        else go(false, null);
     }
 
-    private boolean known(String id) {
-        return id != null && core().registry().section(id) != null;
+    /** Everything stays where it is and only gets other colours. */
+    @Override
+    protected void onPalette(Palette p) {
+        background(p);
+        if (started) draw(true);
     }
 
-    private void go(String id) {
-        if (TextUtils.equals(open, id)) return;
+    private List<SettingsGroups.Group> groups() {
+        return SettingsGroups.of(core().registry().sections());
+    }
+
+    private void go(boolean more, String group) {
+        if (this.more == more && TextUtils.equals(open, group)) return;
         leave();
-        open = id;
+        this.more = more;
+        open = group;
         draw(false);
     }
 
+    /** To the page of one section. */
+    private void openSection(String id) {
+        SettingsGroups.Group g = SettingsGroups.holding(groups(), id);
+        if (g == null) return;
+        wanted = id;
+        go(true, g.id);
+    }
+
     private void leave() {
-        withSection(open, SettingsSection::onLeave);
+        // Which of them were asked for tiles or rows does not matter: leaving twice does nothing.
+        for (SettingsSection s : core().registry().sections()) guard(s::onLeave);
+    }
+
+    private void withSection(String id, Consumer<SettingsSection> call) {
+        SettingsSection s = id == null ? null : core().registry().section(id);
+        if (s != null) guard(() -> call.accept(s));
     }
 
     /** A fault in one section must not close the settings. */
-    private void withSection(String id, Consumer<SettingsSection> call) {
-        SettingsSection s = id == null ? null : core().registry().section(id);
-        if (s == null) return;
+    private void guard(Runnable r) {
         try {
-            call.accept(s);
+            r.run();
         } catch (RuntimeException e) {
             fault(e);
         }
@@ -166,28 +190,104 @@ public final class SettingsActivity extends NexusActivity {
     }
 
     private void draw(boolean keepPlace) {
-        int y = keepPlace && page != null ? page.getScrollY() : 0;
-        int listY = list == null ? 0 : list.getScrollY();
+        if (more) drawMore(keepPlace);
+        else drawFirst(keepPlace);
+    }
+
+    private PageHead head(CharSequence title) {
+        return new PageHead(this, palette(), title, getString(R.string.home_back), this::onBackPressed);
+    }
+
+    // ---- The first page
+
+    private void drawFirst(boolean keepPlace) {
+        List<SettingsTile> tiles = new ArrayList<>();
+        SettingsTile sound = null;
+        for (SettingsSection s : core().registry().sections()) {
+            List<SettingsTile> its = Collections.emptyList();
+            try {
+                its = s.tiles(new Host(s.id()));
+            } catch (RuntimeException e) {
+                fault(e);
+            }
+            for (SettingsTile t : its) {
+                if (t.id.equals(FirstPage.SOUND)) sound = t;
+                else tiles.add(t);
+            }
+        }
+        if (sound != null) tiles.add(sound);
+        tiles.add(theme());
+        Palette p = palette();
+        tiles.add(SettingsTile.key("internet", R.string.home_tile_internet, TileArt.internet(this, p), null,
+                () -> openSection("internet"), 1));
+        tiles.add(SettingsTile.key("apps", R.string.home_tile_apps, TileArt.myApps(this, p), null,
+                () -> WidgetsSection.dock(new Host(WidgetsSection.ID)), 1));
+        tiles.add(SettingsTile.key(FirstPage.PLAYER, R.string.home_tile_player, TileArt.playerSettings(this, p), null,
+                () -> HomeApps.openAndroidSettings(this), 1));
+        int y = 0;
+        if (first == null || firstColours != p) {
+            if (first != null && keepPlace) y = first.place();
+            root.removeAllViews();
+            page = null;
+            first = new FirstPage(this, core().exec(), p, head(getString(R.string.home_settings_title)), still(),
+                    () -> go(true, wide ? groups().get(0).id : null), () -> SetUp.openAgain(this, core()));
+            firstColours = p;
+            root.addView(first);
+        }
+        first.show(tiles, SetUp.chain(core()).open(SetUp.missing(this)));
+        if (y > 0) first.place(y);
+    }
+
+    /** One tap changes everything at once, and nothing has to be saved. */
+    private SettingsTile theme() {
+        int[] names = {R.string.home_theme_graphite, R.string.home_theme_dusk, R.string.home_theme_teal};
+        List<SettingsTile.Answer> answers = new ArrayList<>();
+        for (Theme t : Theme.values()) {
+            answers.add(new SettingsTile.Answer(getString(names[t.ordinal()]), null, palette().theme == t,
+                    () -> core().theme().choose(t)));
+        }
+        return SettingsTile.choice(FirstPage.THEME, R.string.home_theme, answers, 1);
+    }
+
+    // ---- Behind "More"
+
+    private void drawMore(boolean keepPlace) {
+        List<SettingsGroups.Group> groups = groups();
+        SettingsGroups.Group group = null;
+        for (SettingsGroups.Group g : groups) if (g.id.equals(open)) group = g;
+        if (group == null && wide) group = groups.get(0);
+        open = group == null ? null : group.id;
+
+        MorePage before = page;
+        page = new MorePage(this, palette(), head(getString(group == null || wide ? R.string.home_more : group.titleRes)), still());
+        if (wide || group == null) page.list(groups, open, id -> go(true, id));
+        int tile = -1;
+        if (group != null) {
+            List<View> tiles = new ArrayList<>();
+            for (SettingsSection s : group.sections) {
+                if (s.id().equals(wanted)) tile = tiles.size();
+                tiles.add(tile(s, group.sections.size() > 1));
+            }
+            page.page(tiles);
+        }
+        wanted = null;
         root.removeAllViews();
-        page = null;
-        list = null;
-        chosenLine = null;
-        if (wide) {
-            root.addView(sectionList(), new LinearLayout.LayoutParams(Ui.dp(this, 280),
-                    ViewGroup.LayoutParams.MATCH_PARENT));
+        first = null;
+        root.addView(page);
+        if (before != null) page.goOn(before);
+        page.place(before != null && keepPlace ? before.place() : 0, tile, before == null ? 0 : before.listPlace());
+    }
+
+    private View tile(SettingsSection section, boolean named) {
+        List<Row> rows;
+        try {
+            rows = section.rows(new Host(section.id()));
+        } catch (RuntimeException e) {
+            fault(e);
+            rows = Collections.singletonList(Row.info(getString(R.string.home_section_failed), ""));
         }
-        LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
-        if (open != null) root.addView(sectionPage(core().registry().section(open)), rest);
-        else if (!wide) root.addView(sectionList(), rest);
-        if (page != null && y > 0) {
-            ScrollView p = page;
-            p.post(() -> p.scrollTo(0, y));
-        }
-        if (list != null) {
-            ScrollView l = list;
-            View line = chosenLine;
-            l.post(() -> l.scrollTo(0, line == null ? listY : see(listY, line.getTop(), line.getBottom(), l.getHeight())));
-        }
+        return new RowViews(this, core(), palette(), this::refresh, this::fault)
+                .tile(named ? getString(section.titleRes()) : null, rows);
     }
 
     /** The list stays where it is while the chosen line can be seen. Else it moves by whole lines, which are all equally high. */
@@ -195,103 +295,6 @@ public final class SettingsActivity extends NexusActivity {
         int line = Math.max(1, bottom - top);
         int least = Math.max(0, bottom - height);
         return Math.min(top, y >= least ? y : (least + line - 1) / line * line);
-    }
-
-    private View sectionList() {
-        LinearLayout list = column();
-        for (boolean everyday : new boolean[]{true, false}) {
-            if (!everyday) {
-                list.addView(line(getString(more ? R.string.home_less : R.string.home_more),
-                        more ? R.drawable.home_up : R.drawable.home_down, false, this::more));
-                if (!more) break;
-            }
-            for (SettingsSection s : core().registry().sections()) {
-                if (s.everyday() != everyday) continue;
-                boolean chosen = wide && s.id().equals(open);
-                View row = line(getString(s.titleRes()), s.iconRes(), chosen, () -> go(s.id()));
-                if (chosen) chosenLine = row;
-                list.addView(row);
-            }
-        }
-        return screen(getString(R.string.home_settings_title), this::finish, list, false);
-    }
-
-    /** The open page stays where it is, also when its line is not in the list any more. */
-    private void more() {
-        more = !more;
-        refresh();
-    }
-
-    private View line(CharSequence title, int iconRes, boolean chosen, Runnable tap) {
-        Palette p = palette();
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Ui.dp(this, Ui.TOUCH));
-        int pad = Ui.dp(this, 16);
-        row.setPadding(pad, 0, pad, 0);
-        row.setBackground(Ui.touchArea(this, chosen ? p.raised : 0, p.text));
-        row.setSelected(chosen);
-        row.setFocusable(true);
-        row.setOnClickListener(v -> tap.run());
-        ImageView icon = new ImageView(this);
-        if (iconRes != 0) icon.setImageResource(iconRes);
-        icon.setImageTintList(ColorStateList.valueOf(chosen ? p.accentText : p.textDim));
-        int size = Ui.dp(this, 28);
-        row.addView(icon, new LinearLayout.LayoutParams(size, size));
-        TextView t = Ui.text(this, p.text, 20);
-        t.setText(title);
-        t.setMaxLines(2);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setPadding(pad, 0, 0, 0);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        return row;
-    }
-
-    private View sectionPage(SettingsSection section) {
-        LinearLayout list = column();
-        List<Row> rows;
-        try {
-            rows = section.rows(host);
-        } catch (RuntimeException e) {
-            fault(e);
-            rows = Collections.singletonList(Row.info(getString(R.string.home_section_failed), ""));
-        }
-        RowViews views = new RowViews(this, core(), palette(), this::refresh, this::fault);
-        for (Row r : rows) list.addView(views.view(r));
-        return screen(getString(section.titleRes()), wide ? null : this::onBackPressed, list, true);
-    }
-
-    /** A heading with an optional back arrow above a scrolling column. */
-    private View screen(CharSequence title, Runnable back, View content, boolean isPage) {
-        int gap = Ui.dp(this, Ui.GAP);
-        LinearLayout out = column();
-        out.setPadding(gap, 0, gap, 0);
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setMinimumHeight(Ui.dp(this, Ui.TOUCH));
-        if (back != null) {
-            head.addView(Ui.iconButton(this, palette(), R.drawable.home_back, getString(R.string.home_back), back));
-        }
-        TextView t = Ui.text(this, palette().text, 26);
-        t.setText(title);
-        t.setPadding(back == null ? gap : gap / 2, 0, 0, 0);
-        if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
-        head.addView(t);
-        out.addView(head);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(0, 0, 0, gap);
-        scroll.addView(content);
-        out.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        if (isPage) page = scroll;
-        else list = scroll;
-        return out;
-    }
-
-    private LinearLayout column() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        return l;
     }
 
     private void refresh() {
@@ -303,7 +306,7 @@ public final class SettingsActivity extends NexusActivity {
         super.onActivityResult(code, result, data);
         String id = waitingResult;
         waitingResult = null;
-        withSection(id, s -> s.onResult(host, code, result, data));
+        withSection(id, s -> s.onResult(new Host(id), code, result, data));
         refresh();
     }
 
@@ -314,7 +317,7 @@ public final class SettingsActivity extends NexusActivity {
         waitingPermission = null;
         boolean granted = permissions.answered(this, palette(), wanted, results);
         core().position().permissionChanged();
-        withSection(id, s -> s.onPermissions(host, code, granted));
+        withSection(id, s -> s.onPermissions(new Host(id), code, granted));
         refresh();
     }
 
@@ -322,8 +325,14 @@ public final class SettingsActivity extends NexusActivity {
         Toast.makeText(this, text, Toast.LENGTH_LONG).show();
     }
 
-    /** What the sections see of this screen. */
+    /** What one section sees of this screen. */
     private final class Host implements RowHost {
+        private final String section;
+
+        Host(String section) {
+            this.section = section;
+        }
+
         @Override
         public Activity activity() {
             return SettingsActivity.this;
@@ -341,7 +350,7 @@ public final class SettingsActivity extends NexusActivity {
 
         @Override
         public void startForResult(Intent intent, int code) {
-            waitingResult = open;
+            waitingResult = section;
             try {
                 startActivityForResult(intent, code & 0xFF);
             } catch (ActivityNotFoundException | SecurityException e) {
@@ -352,7 +361,7 @@ public final class SettingsActivity extends NexusActivity {
 
         @Override
         public void requestPermissions(int code, String... wanted) {
-            waitingPermission = open;
+            waitingPermission = section;
             permissions.ask(SettingsActivity.this, code & 0xFF, wanted);
         }
 
