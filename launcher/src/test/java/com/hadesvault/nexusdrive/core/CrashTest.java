@@ -40,19 +40,64 @@ public class CrashTest {
     @Test
     public void safeModeAfterThreeCrashesThenNormalAgain() {
         crashAt(1000);
-        assertFalse(start().takeSafeMode());
+        assertEquals(CrashLog.Start.NORMAL, start().takeStart());
         crashAt(2000);
-        assertFalse(start().takeSafeMode());
+        assertEquals(CrashLog.Start.NORMAL, start().takeStart());
         crashAt(3000);
-        assertTrue(start().takeSafeMode());
-        assertFalse(start().takeSafeMode());
+        assertEquals(CrashLog.Start.SAFE, start().takeStart());
+        assertEquals(CrashLog.Start.NORMAL, start().takeStart());
+    }
+
+    private void threeCrashes(long ms) {
+        for (int i = 0; i < 3; i++) {
+            assertEquals(CrashLog.Start.NORMAL, start().takeStart());
+            crashAt(ms + i * 1000);
+        }
+    }
+
+    @Test
+    public void aCrashInSafeModeLeadsToThePlainPageUntilTryAgain() {
+        threeCrashes(1000);
+        CrashLog safe = start();
+        assertEquals(CrashLog.Start.SAFE, safe.takeStart());
+        safe.safeModeBegins();
+        crashAt(4000);
+        assertEquals(CrashLog.Start.PLAIN, start().takeStart());
+        assertEquals("also when Android ends that process", CrashLog.Start.PLAIN, start().takeStart());
+        start().tryAgain();
+        // The crash of safe mode does not count any more, and the whole way can be gone again.
+        threeCrashes(5000);
+        assertEquals(CrashLog.Start.SAFE, start().takeStart());
+    }
+
+    /** For example a fault of native code, which no handler of ours sees. */
+    @Test
+    public void theMarkNeedsNoCrashThatWasHeard() {
+        start().safeModeBegins();
+        assertEquals(CrashLog.Start.PLAIN, start().takeStart());
+    }
+
+    @Test
+    public void safeModeThatWasSeenIsFollowedByANormalStart() {
+        threeCrashes(1000);
+        CrashLog safe = start();
+        assertEquals(CrashLog.Start.SAFE, safe.takeStart());
+        safe.safeModeBegins();
+        safe.safeModeSeen();
+        assertEquals(CrashLog.Start.NORMAL, start().takeStart());
+    }
+
+    @Test
+    public void aNormalStartWritesNothing() {
+        assertEquals(CrashLog.Start.NORMAL, start().takeStart());
+        assertEquals(0, folder.getRoot().list().length);
     }
 
     @Test
     public void handledFaultsDoNotCount() {
         CrashLog log = start();
         for (int i = 0; i < 5; i++) log.note("test", new RuntimeException());
-        assertFalse(start().takeSafeMode());
+        assertEquals(CrashLog.Start.NORMAL, start().takeStart());
         assertTrue(log.read().contains("handled in test"));
     }
 

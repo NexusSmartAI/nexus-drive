@@ -38,12 +38,15 @@ public final class CrashLog {
 
     private final File log;
     private final File times;
+    /** Is there from before the views of safe mode are built until they have been seen. */
+    private final File mark;
     private final LongSupplier elapsedMs;
     private int notes;
 
     CrashLog(File dir, LongSupplier elapsedMs) {
         this.log = new File(dir, "crash.txt");
         this.times = new File(dir, "crash_times.txt");
+        this.mark = new File(dir, "safe_start.txt");
         this.elapsedMs = elapsedMs;
     }
 
@@ -64,8 +67,39 @@ public final class CrashLog {
         append("handled in " + tag, t);
     }
 
+    enum Start {
+        NORMAL,
+        /** Home without widgets. */
+        SAFE,
+        /** Also safe mode did not get as far as its first frame: only a page of Android's own views. */
+        PLAIN
+    }
+
+    /** How this process has to start. Once for each process; without crashes it only looks whether two files are there. */
+    synchronized Start takeStart() {
+        // The mark stays: when Android ends this process, the next one is no better.
+        if (mark.exists()) return Start.PLAIN;
+        return takeSafeMode() ? Start.SAFE : Start.NORMAL;
+    }
+
+    /** Before the first view of safe mode is built. It is on the disk when this returns. */
+    synchronized void safeModeBegins() {
+        write(mark, "1");
+    }
+
+    /** The first frame of safe mode has been seen. */
+    synchronized void safeModeSeen() {
+        mark.delete();
+    }
+
+    /** The user wants a normal start again, with a new count of crashes. */
+    synchronized void tryAgain() {
+        times.delete();
+        mark.delete();
+    }
+
     /** Whether this start must be in safe mode. Forgets the times, so the start after it is normal again. */
-    synchronized boolean takeSafeMode() {
+    private boolean takeSafeMode() {
         if (!times.exists()) return false;
         boolean needed = SafeMode.needed(times());
         if (needed) times.delete();

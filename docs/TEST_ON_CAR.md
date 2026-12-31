@@ -123,3 +123,4 @@ The card is always on the home screen, as the first page of the big place. Set R
 ## 9. If something fails
 Settings, More, About, **Diagnostics**, **Save as file**. The file holds no position, vehicle number or song names.
 After several crashes the home screen starts in safe mode without widgets. **Start normally** switches them on again.
+If safe mode fails too, a plain page comes up with **Android settings**, **Choose home app** and **Try again**.

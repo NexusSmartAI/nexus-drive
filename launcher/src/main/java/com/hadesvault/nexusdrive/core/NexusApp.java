@@ -34,7 +34,8 @@ public final class NexusApp extends Application {
         });
         core = new Core(this, log);
         core.registerModules();
-        RadarKeeper.begin(core);
+        // The plain page has to come up whatever else is broken.
+        if (!core.plainStart()) RadarKeeper.begin(core);
     }
 
     Core core() {

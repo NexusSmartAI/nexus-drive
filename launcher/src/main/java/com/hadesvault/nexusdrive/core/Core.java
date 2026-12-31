@@ -31,7 +31,7 @@ public final class Core {
     private final WorkCount work = new WorkCount();
     private final Context app;
     private final CrashLog crashLog;
-    private final boolean safeMode;
+    private final CrashLog.Start start;
     private final Exec exec;
     private final Settings settings;
     private final ThemeControl theme;
@@ -47,7 +47,7 @@ public final class Core {
         this.crashLog = crashLog;
         // First, because Android reads the file on a thread of its own in the meantime.
         this.settings = new Settings(new PrefsStore(app));
-        this.safeMode = crashLog.takeSafeMode();
+        this.start = crashLog.takeStart();
         this.exec = new Exec(new MainThread(work), e -> report("background", e));
         this.theme = new ThemeControl(settings);
         this.internet = new Internet(app, exec, registry::localAdapter, this::report);
@@ -75,7 +75,27 @@ public final class Core {
 
     /** True after repeated crashes: home then creates no widgets. */
     public boolean safeMode() {
-        return safeMode;
+        return start == CrashLog.Start.SAFE;
+    }
+
+    /** True when also safe mode has crashed before it was seen: home then shows only PlainPage. */
+    public boolean plainStart() {
+        return start == CrashLog.Start.PLAIN;
+    }
+
+    /** Before home builds its views in safe mode. Waits for the disk. */
+    public void safeModeBegins() {
+        crashLog.safeModeBegins();
+    }
+
+    /** After the first frame of safe mode. */
+    public void safeModeSeen() {
+        crashLog.safeModeSeen();
+    }
+
+    /** Makes the next start a normal one. Waits for the disk. */
+    public void tryAgain() {
+        crashLog.tryAgain();
     }
 
     public Exec exec() {
@@ -155,7 +175,7 @@ public final class Core {
         Report r = new Report();
         r.title("app");
         r.line("version", version());
-        r.line("safe_mode", safeMode ? "yes" : "no");
+        r.line("safe_mode", safeMode() ? "yes" : plainStart() ? "plain" : "no");
         r.title("device");
         r.line("maker", Build.MANUFACTURER);
         r.line("model", Build.MODEL);

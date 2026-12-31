@@ -74,6 +74,8 @@ Rules:
 2. `HomeActivity.onCreate`: draws frame with clock and dock (`DockMemory`: as it was seen last, until the apps are read), then creates the widgets one by one after the first frame.
 3. Safe mode (`core.safeMode()`): 3 crashes in 2 minutes, measured with `elapsedRealtime`, make the next process start safe.
    Home then creates no widget, and modules are still registered so that their settings stay reachable. The start after it is normal.
+   A mark on the disk (`safe_start.txt`) stands from before the views of safe mode are built until just after its first frame. A process that finds it (`core.plainStart()`) shows only
+   `PlainPage`, made of Android's own views, and does not look after Radar. "Try again" removes the mark. `HomeActivity` has none of its parts then, so each of its callbacks asks `plain` first.
 
 Threads: everything in the contracts is **main thread only** unless its comment says otherwise. Background work:
 - `Exec.io` / `Exec.load`: two shared threads for short disk work, just below the priority of the screen; those of `fetch` are much lower. Never use them for the network.

@@ -30,6 +30,7 @@
     <string name="home_safe_title">Safe mode</string>
     <string name="home_safe_text">The app stopped several times in a short while, so the widgets are off for now. Apps and settings work as usual.</string>
     <string name="home_safe_restart">Start normally</string>
+    <string name="home_plain_text">NexusDrive could not start, not even in safe mode.</string>
 
     <!-- App drawer and dock -->
     <string name="home_search_hint">Search apps</string>

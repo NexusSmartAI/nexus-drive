@@ -58,6 +58,8 @@ public final class HomeActivity extends NexusActivity {
     private Cancel afterFrame = Cancel.NONE;
     private Cancel second = Cancel.NONE;
     private Cancel welcome = Cancel.NONE;
+    /** Only PlainPage is there: none of the views and parts above. */
+    private boolean plain;
     private boolean framed;
     private boolean started;
     private boolean keepBars;
@@ -73,6 +75,16 @@ public final class HomeActivity extends NexusActivity {
             newest.finishAndRemoveTask();
         }
         newest = this;
+        plain = core().plainStart();
+        if (plain) {
+            setContentView(PlainPage.create(this, () -> {
+                core().tryAgain();
+                restart();
+            }));
+            return;
+        }
+        // If the views below crash also in safe mode, the next start must not build them once more.
+        if (core().safeMode()) core().safeModeBegins();
         HomeKeys.forgetOld(core().settings());
         density = getResources().getConfiguration().densityDpi;
         repo = AppRepo.get(core());
@@ -95,6 +107,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (plain) return;
         started = true;
         arrange();
         pane.page(PageMemory.now(core().settings(), FreeWindow.bootCount(this), slept()));
@@ -111,6 +124,10 @@ public final class HomeActivity extends NexusActivity {
 
     @Override
     protected void onStop() {
+        if (plain) {
+            super.onStop();
+            return;
+        }
         started = false;
         second.cancel();
         welcome.cancel();
@@ -129,7 +146,7 @@ public final class HomeActivity extends NexusActivity {
         afterFrame.cancel();
         Sheet.closeAll(this);
         if (drawer != null) drawer.closed();
-        deck.destroy();
+        if (deck != null) deck.destroy();
         if (newest == this) newest = null;
         super.onDestroy();
     }
@@ -138,6 +155,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (plain) return;
         pane.trim(level);
         if (level < TRIM_MEMORY_BACKGROUND && level != TRIM_MEMORY_RUNNING_CRITICAL) return;
         // Behind another app nobody sees the list, but the picture behind it is as large as the screen.
@@ -151,13 +169,14 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) bars();
+        if (hasFocus && !plain) bars();
     }
 
     /** The home key was pressed while home is already in front. */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (plain) return;
         Sheet.closeAll(this);
         closeDrawer();
         pane.toTop();
@@ -172,12 +191,14 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onConfigurationChanged(Configuration now) {
         super.onConfigurationChanged(now);
+        if (plain) return;
         // Sizes in the views depend on the density. A new size or rotation needs only a new layout.
         if (now.densityDpi != density) recreate();
     }
 
     @Override
     protected void onPalette(Palette p) {
+        if (plain) return;
         background(p);
         strip.palette(p);
         dock.palette(p);
@@ -202,7 +223,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         touchedAt = Core.elapsed();
-        core().registry().homeKey(event);
+        if (!plain) core().registry().homeKey(event);
         // Home uses no key of the steering wheel. What nobody here takes, Android hands on to the app that plays.
         return super.dispatchKeyEvent(event);
     }
@@ -239,6 +260,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     public void onRequestPermissionsResult(int code, String[] wanted, int[] results) {
         super.onRequestPermissionsResult(code, wanted, results);
+        if (plain) return;
         permissions.answered(this, palette(), wanted, results);
         core().position().permissionChanged();
         deck.showAgain();
@@ -253,7 +275,7 @@ public final class HomeActivity extends NexusActivity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == ASK_APP) deck.showAgain();
+        if (code == ASK_APP && !plain) deck.showAgain();
     }
 
     private void afterFirstFrame() {
@@ -269,6 +291,7 @@ public final class HomeActivity extends NexusActivity {
                 if (started) startServices();
                 deck.ready();
                 offerWelcome();
+                if (core().safeMode()) core().safeModeSeen();
             });
         });
     }
