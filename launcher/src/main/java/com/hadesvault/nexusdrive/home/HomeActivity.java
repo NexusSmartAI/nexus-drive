@@ -363,7 +363,7 @@ public final class HomeActivity extends NexusActivity {
         deck.covered(true);
         pane.drawer(true);
         drawer.setVisibility(View.VISIBLE);
-        drawer.opened();
+        drawer.opened(pane.menuTile());
         drawer.setAlpha(0);
         drawer.animate().alpha(1).setDuration(120);
         second.cancel();

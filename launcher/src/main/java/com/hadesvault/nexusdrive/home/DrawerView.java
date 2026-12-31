@@ -26,6 +26,7 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.StillView;
 import com.hadesvault.nexusdrive.core.Ui;
 
@@ -147,12 +148,13 @@ final class DrawerView extends FrameLayout {
         ground.layout(-l, -t, screen.getWidth() - l, screen.getHeight() - t);
     }
 
-    /** Starts to follow the list of apps. */
-    void opened() {
+    /** Starts to follow the list of apps. @param menu its tile, whose shadow falls on this list too */
+    void opened(Still menu) {
         listening.cancel();
         if (ground == null) {
             ground = new StillView(getContext(), core.exec(), palette);
             addView(ground, 0);
+            ground.still(menu);
         }
         listening = repo.listen(this::fill);
         repo.start();

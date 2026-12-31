@@ -148,6 +148,13 @@ final class HomePane extends ViewGroup {
         return d.left == 0 ? new Rect(d.width, 0, 0, 0) : new Rect(0, 0, d.width, 0);
     }
 
+    /** Only the tile of the menu, for what lies beside it. */
+    Still menuTile() {
+        HomeStill s = new HomeStill(0, 0);
+        if (plan != null) s.tile(plan.rail, Ui.dp(getContext(), Ui.RADIUS), null);
+        return s;
+    }
+
     private Rect railPart() {
         if (plan == null) return null;
         int around = Ui.dp(getContext(), SHADOW);
