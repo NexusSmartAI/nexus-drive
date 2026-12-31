@@ -17,7 +17,7 @@ This document says what the app does. It describes version 0.6.0.
 One screen made of live widgets. The driver must understand it in one glance.
 Every widget has its fixed place, so that the hand and the eye find it without searching. In landscape:
 - The menu rail (all apps, favourites, settings) over the full height at the left. With the driver on the right the whole screen can be mirrored.
-- The top bar: date and time at the left as `2026-01-28 06:48:05`, 24 hours, with seconds and digits of equal width; the icons for GPS, OBD, network and Bluetooth at the right.
+- The top bar: date and time at the left as `2026-01-01 10:08:05`, 24 hours, with seconds and digits of equal width; the icons for GPS, OBD, network and Bluetooth at the right.
 - The upper row: Weather, Speed, OBD. The lower row, about 3.3 times as high: a big place with Radar and Map, then the app for the phone (CarPlay / Android Auto), then the 360 view.
 - **Radar and Map are two pages of the big place.** A swipe to the side or a tap on the name above it ("Radar", "Map") changes the page. Radar comes first after each start of the player, also after it has slept for a minute or more; in between the chosen page stays. The page that is not seen does no work on the screen; Radar itself goes on watching with its own sounds and notices.
 - Weather and Speed together are exactly as wide as the big place, and OBD is exactly as wide as the phone app and the 360 view, so that all gaps line up.

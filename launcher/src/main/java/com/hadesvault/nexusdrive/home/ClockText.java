@@ -8,7 +8,7 @@ import java.util.Calendar;
 import java.util.GregorianCalendar;
 import java.util.TimeZone;
 
-/** Date and time of the top bar, always as 2026-01-28 06:48:05. Uses the same memory every second. Free of Android types. */
+/** Date and time of the top bar, always as 2026-01-01 10:08:05. Uses the same memory every second. Free of Android types. */
 final class ClockText {
     static final int LENGTH = 19;
     /** The time begins here. */
