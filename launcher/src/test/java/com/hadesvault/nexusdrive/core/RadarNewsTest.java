@@ -77,6 +77,37 @@ public class RadarNewsTest {
     }
 
     @Test
+    public void theWatchedSidesEndWithRadar() {
+        assertTrue(news.views().unknown());
+        news.watching(true);
+        news.views(Views.of(3, 2, 1, 4));
+        news.views(Views.of(3, 2, 1, 4));
+        assertEquals("a repetition is no change", 2, calls[0]);
+        assertEquals(Views.View.YES, news.views().at(RadarNews.Side.FRONT));
+        assertEquals(Views.View.PARTLY, news.views().at(RadarNews.Side.REAR));
+        assertEquals(Views.View.STARTING, news.views().at(RadarNews.Side.LEFT));
+        assertEquals(Views.View.NOT, news.views().at(RadarNews.Side.RIGHT));
+        left();
+        news.watching(false);
+        nothing();
+        assertTrue(news.views().unknown());
+        assertEquals("one change for all", 4, calls[0]);
+        news.views(Views.of(3, 3, 3, 3));
+        news.watching(false);
+        assertTrue("also when it never said that it runs", news.views().unknown());
+    }
+
+    @Test
+    public void aNumberOfALaterVersionIsNotKnown() {
+        assertTrue(Views.of(5, -1, 99, 0).unknown());
+        assertEquals("the numbers of the interface", Views.View.UNKNOWN.ordinal(), RadarContract.WATCH_UNKNOWN);
+        assertEquals(Views.View.STARTING.ordinal(), RadarContract.WATCH_STARTING);
+        assertEquals(Views.View.PARTLY.ordinal(), RadarContract.WATCH_PARTLY);
+        assertEquals(Views.View.YES.ordinal(), RadarContract.WATCH_YES);
+        assertEquals(Views.View.NOT.ordinal(), RadarContract.WATCH_NOT);
+    }
+
+    @Test
     public void onlyRadarChangesTheSound() {
         news.askSound(false);
         List<Boolean> asked = new ArrayList<>();

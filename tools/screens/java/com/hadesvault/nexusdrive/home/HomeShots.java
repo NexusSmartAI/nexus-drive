@@ -12,6 +12,7 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.RadarNews;
 import com.hadesvault.nexusdrive.core.StatusBoard;
 import com.hadesvault.nexusdrive.core.Theme;
+import com.hadesvault.nexusdrive.core.Views;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 import com.hadesvault.nexusdrive.info.FrontParts;
 import com.hadesvault.nexusdrive.map.Town;
@@ -246,6 +247,9 @@ final class HomeShots {
             card(WidgetSpec.RADAR).content(FrontParts.radar(activity, core.theme().palette(), RadarScene.of(activity, scene,
                     core.theme().palette().theme.name())));
             core.radarNews().watching(true);
+            // As in the scenes of Examples.
+            core.radarNews().views(scene.equals("unsure") ? Views.of(2, 2, 4, 2) : scene.equals("warning") ? Views.of(3, 3, 3, 4)
+                    : Views.of(3, 3, 3, 3));
             return this;
         }
 

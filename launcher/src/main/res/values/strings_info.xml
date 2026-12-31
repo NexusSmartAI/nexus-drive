@@ -60,6 +60,16 @@
     <string name="info_camera_tap_window_off">Window is off</string>
     <string name="info_camera_tap_window">Tap to open here</string>
     <string name="info_camera_tap_window_busy">A camera is in use</string>
+    <!-- Read out for the camera card; %1$s are sides of the car. -->
+    <string name="info_views_watched">Watched by Radar: %1$s</string>
+    <string name="info_views_partly">Partly watched: %1$s</string>
+    <string name="info_views_starting">Starting: %1$s</string>
+    <string name="info_views_not">Not watched: %1$s</string>
+    <string name="info_views_unknown">Not known what Radar watches</string>
+    <string name="info_views_front">front</string>
+    <string name="info_views_rear">rear</string>
+    <string name="info_views_left">left</string>
+    <string name="info_views_right">right</string>
     <string name="info_camera_open">Open the camera app</string>
     <string name="info_camera_starting">Starting camera</string>
     <string name="info_camera_busy">Another app uses the camera.</string>

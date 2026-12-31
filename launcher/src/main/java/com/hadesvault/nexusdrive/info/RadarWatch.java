@@ -11,6 +11,7 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.HomeListener;
 import com.hadesvault.nexusdrive.core.RadarNews;
 import com.hadesvault.nexusdrive.core.Retry;
+import com.hadesvault.nexusdrive.core.Views;
 import com.hadesvault.radar.client.PanelWatch;
 import com.hadesvault.radar.client.RadarContract;
 
@@ -31,7 +32,7 @@ public final class RadarWatch {
         void sound(boolean on);
     }
 
-    /** Radar repeats a warning each second. Without that it hangs, and nobody knows whether the warning still holds. */
+    /** Radar repeats a warning and the watched sides each second. Without that it hangs, and nobody knows whether they still hold. */
     static final long SILENCE_MS = 3000;
     private static final RadarNews.Side[] SIDES = RadarNews.Side.values();
 
@@ -41,6 +42,8 @@ public final class RadarWatch {
     private final Retry.Later timer;
     private final RadarNews news;
     private Cancel silence = Cancel.NONE;
+    /** The same for the watched sides. */
+    private Cancel blind = Cancel.NONE;
     private boolean runs;
     private boolean home;
     private boolean page;
@@ -125,7 +128,10 @@ public final class RadarWatch {
 
     private void tell() {
         boolean on = connected && runs;
-        if (!on) silence.cancel();
+        if (!on) {
+            silence.cancel();
+            blind.cancel();
+        }
         news.watching(on);
     }
 
@@ -152,6 +158,14 @@ public final class RadarWatch {
         silence = timer.later(SILENCE_MS, () -> news.warning(RadarNews.Side.UNKNOWN, RadarContract.LEVEL_NONE, ""));
     }
 
+    void onWatched(int front, int rear, int left, int right) {
+        if (!connected || !runs) return;
+        blind.cancel();
+        Views v = Views.of(front, rear, left, right);
+        news.views(v);
+        if (!v.unknown()) blind = timer.later(SILENCE_MS, () -> news.views(Views.UNKNOWN));
+    }
+
     /** It stays known without a connection, because Radar keeps it as a setting. */
     void onSound(boolean on) {
         if (connected) news.soundIs(on);
@@ -176,6 +190,11 @@ public final class RadarWatch {
         @Override
         public void onSound(boolean on) {
             RadarWatch.this.onSound(on);
+        }
+
+        @Override
+        public void onWatched(int front, int rear, int left, int right) {
+            RadarWatch.this.onWatched(front, rear, left, right);
         }
     }
 

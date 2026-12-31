@@ -21,6 +21,7 @@ public final class RadarNews {
     private int level = RadarContract.LEVEL_NONE;
     private String text = "";
     private boolean watching;
+    private Views views = Views.UNKNOWN;
     private Boolean sound;
     private Predicate<Boolean> askSound;
 
@@ -42,6 +43,18 @@ public final class RadarNews {
         return watching;
     }
 
+    /** Which sides of the car Radar looks at. All UNKNOWN when it does not run or nobody hears it. */
+    public Views views() {
+        return views;
+    }
+
+    public void views(Views v) {
+        // Radar repeats it each second: nothing is drawn again for that.
+        if (v.equals(views)) return;
+        views = v;
+        listeners.fire();
+    }
+
     /** Whether Radar makes sounds; null while that is not known. */
     public Boolean sound() {
         return sound;
@@ -60,15 +73,16 @@ public final class RadarNews {
         listeners.fire();
     }
 
-    /** Whether Radar runs and looks. When it does not, its last warning ends too. */
+    /** Whether Radar runs and looks. When it does not, its last warning ends too, and what it said of the sides. */
     public void watching(boolean on) {
-        boolean ends = !on && level != RadarContract.LEVEL_NONE;
+        boolean ends = !on && (level != RadarContract.LEVEL_NONE || !views.unknown());
         if (on == watching && !ends) return;
         watching = on;
         if (ends) {
             side = Side.UNKNOWN;
             level = RadarContract.LEVEL_NONE;
             text = "";
+            views = Views.UNKNOWN;
         }
         listeners.fire();
     }

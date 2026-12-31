@@ -16,6 +16,7 @@ import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.nexusdrive.core.Views;
 
 import java.util.function.Consumer;
 
@@ -30,7 +31,9 @@ final class CameraCard extends ArtTile {
     private final TextView note;
     private final ImageView move;
     private final boolean moves;
-    private boolean drawn;
+    /** Null until the first layout. */
+    private CameraFit fit;
+    private Views views = Views.UNKNOWN;
 
     /**
      * @param art   gets the drawing for the picture behind the screen
@@ -48,6 +51,13 @@ final class CameraCard extends ArtTile {
         move.setImageTintList(ColorStateList.valueOf(Palette.part(p.faint, 0.6f)));
         move.setVisibility(GONE);
         addView(move);
+    }
+
+    /** Orders a new picture. @param v which sides Radar watches */
+    void views(Views v) {
+        if (v.equals(views)) return;
+        views = v;
+        if (fit != null) art.accept(CameraArt.still(fit, v));
     }
 
     /**
@@ -74,11 +84,10 @@ final class CameraCard extends ArtTile {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         float dp = getResources().getDisplayMetrics().density;
-        CameraFit fit = new CameraFit((int) ((r - l) / dp), (int) ((b - t) / dp), note.getText().length() > 0);
-        if (changed || !drawn) {
-            drawn = true;
-            art.accept(CameraArt.still(fit));
-        }
+        CameraFit now = new CameraFit((int) ((r - l) / dp), (int) ((b - t) / dp), note.getText().length() > 0);
+        boolean first = fit == null;
+        fit = now;
+        if (changed || first) art.accept(CameraArt.still(fit, views));
         on(word, dp(fit.word), dp(8));
         on(note, dp(fit.note), dp(8));
         int size = dp(Ui.TOUCH);

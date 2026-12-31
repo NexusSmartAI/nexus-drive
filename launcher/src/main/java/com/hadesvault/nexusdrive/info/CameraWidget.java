@@ -20,10 +20,12 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.DiagnosticsSource;
 import com.hadesvault.nexusdrive.core.FreeWindow;
 import com.hadesvault.nexusdrive.core.Launch;
+import com.hadesvault.nexusdrive.core.RadarNews;
 import com.hadesvault.nexusdrive.core.Retry;
 import com.hadesvault.nexusdrive.core.Reversing;
 import com.hadesvault.nexusdrive.core.Settings;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.nexusdrive.core.Views;
 import com.hadesvault.radar.core.source.CameraGuard;
 import com.hadesvault.nexusdrive.core.WidgetState;
 import com.hadesvault.nexusdrive.info.InfoKeys.CameraMode;
@@ -71,6 +73,10 @@ final class CameraWidget extends Panel {
     private Cancel trying = Cancel.NONE;
     private Cancel judging = Cancel.NONE;
     private Retry missing;
+    /** What the card shows of the views of Radar. */
+    private final ViewHold hold = new ViewHold();
+    private Cancel news = Cancel.NONE;
+    private Cancel holding = Cancel.NONE;
     private CameraWatch watch;
     private CameraWatch arrival;
     private long runningSince = -1;
@@ -87,6 +93,9 @@ final class CameraWidget extends Panel {
 
     @Override
     void start() {
+        news.cancel();
+        news = core().radarNews().listen(host.guard(this::heard));
+        heard();
         Settings s = core().settings();
         chooseKnownApp(s);
         CameraMode wanted = CameraRules.mode(s.get(InfoKeys.CAMERA_MODE), View360.present(core().app()));
@@ -123,6 +132,8 @@ final class CameraWidget extends Panel {
 
     @Override
     void stop() {
+        news.cancel();
+        holding.cancel();
         loading.cancel();
         endAuto();
         endTrying();
@@ -171,6 +182,7 @@ final class CameraWidget extends Panel {
             return direct;
         }
         card = new CameraCard(c, palette, placeHint(), this::art, this::tapped);
+        card.views(hold.shown());
         fillCard();
         return card;
     }
@@ -181,6 +193,47 @@ final class CameraWidget extends Panel {
         if (host != null) host.keepBars(false);
         direct = null;
         card = null;
+    }
+
+    // The views of Radar
+
+    private void heard() {
+        views(hold.says(core().radarNews().views(), Core.elapsed()));
+    }
+
+    private void views(boolean changed) {
+        holding.cancel();
+        long left = hold.left(Core.elapsed());
+        if (left >= 0) holding = core().exec().later(left, host.guard(() -> views(hold.look(Core.elapsed()))));
+        if (!changed || card == null) return;
+        card.views(hold.shown());
+        fillCard();
+    }
+
+    /** The same as the drawing, in words. */
+    private String spokenViews() {
+        Context c = host.context();
+        Views v = hold.shown();
+        if (v.unknown()) return c.getString(R.string.info_views_unknown);
+        StringBuilder out = new StringBuilder();
+        add(out, c, v, Views.View.NOT, R.string.info_views_not);
+        add(out, c, v, Views.View.STARTING, R.string.info_views_starting);
+        add(out, c, v, Views.View.PARTLY, R.string.info_views_partly);
+        add(out, c, v, Views.View.YES, R.string.info_views_watched);
+        return out.toString();
+    }
+
+    private static void add(StringBuilder out, Context c, Views v, Views.View which, int words) {
+        StringBuilder sides = new StringBuilder();
+        for (RadarNews.Side s : RadarNews.Side.values()) {
+            if (s == RadarNews.Side.UNKNOWN || v.at(s) != which) continue;
+            if (sides.length() > 0) sides.append(", ");
+            sides.append(c.getString(s == RadarNews.Side.FRONT ? R.string.info_views_front : s == RadarNews.Side.REAR
+                    ? R.string.info_views_rear : s == RadarNews.Side.LEFT ? R.string.info_views_left : R.string.info_views_right));
+        }
+        if (sides.length() == 0) return;
+        if (out.length() > 0) out.append(". ");
+        out.append(c.getString(words, sides));
     }
 
     // Direct preview
@@ -456,12 +509,12 @@ final class CameraWidget extends Panel {
         String more = note == 0 ? "" : c.getString(note);
         if (none) {
             card.show(c.getString(R.string.info_phone_choose_button), false, more,
-                    c.getString(app.isEmpty() ? R.string.info_camera_choose : R.string.info_camera_missing));
+                    c.getString(app.isEmpty() ? R.string.info_camera_choose : R.string.info_camera_missing) + " " + spokenViews());
             return;
         }
         boolean round = View360.is(app);
         CharSequence name = appName == null ? "" : appName;
         card.show(round ? c.getString(R.string.info_camera_360) : name, round, more, name + ". " + (note != 0 ? more
-                : c.getString(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window : R.string.info_camera_tap)));
+                : c.getString(mode == CameraMode.WINDOW ? R.string.info_camera_tap_window : R.string.info_camera_tap)) + ". " + spokenViews());
     }
 }

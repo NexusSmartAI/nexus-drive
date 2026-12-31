@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.RadarNews;
+import com.hadesvault.nexusdrive.core.Views;
 import com.hadesvault.radar.client.RadarContract;
 
 import org.junit.Test;
@@ -155,6 +156,53 @@ public class RadarWatchTest {
         assertEquals(false, news.sound());
         watch.home(false);
         assertEquals("Radar keeps it", false, news.sound());
+    }
+
+    @Test
+    public void theWatchedSidesHoldOnlyWhileRadarRepeatsThem() {
+        connect();
+        assertTrue("an older Radar says nothing", news.views().unknown());
+        watch.onWatched(3, 3, 2, 4);
+        for (int i = 0; i < 5; i++) {
+            pass(1000);
+            watch.onWatched(3, 3, 2, 4);
+        }
+        assertEquals(Views.of(3, 3, 2, 4), news.views());
+        pass(RadarWatch.SILENCE_MS - 1);
+        assertEquals(Views.of(3, 3, 2, 4), news.views());
+        pass(1);
+        assertTrue("Radar hangs", news.views().unknown());
+        watch.onWatched(3, 3, 3, 3);
+        watch.onWatched(0, 0, 0, 0);
+        assertTrue("Radar is stopped", news.views().unknown());
+        assertNull("nothing waits any more", job);
+    }
+
+    @Test
+    public void theWatchedSidesEndWithTheConnection() {
+        watch.home(true);
+        watch.runs(true);
+        watch.onWatched(3, 3, 3, 3);
+        assertTrue("before the connection", news.views().unknown());
+        watch.onConnected();
+        watch.onWatched(3, 3, 3, 3);
+        assertFalse(news.views().unknown());
+        watch.onEnded();
+        assertTrue("its process died", news.views().unknown());
+        assertNull(job);
+        watch.onWatched(3, 3, 3, 3);
+        assertTrue("too late", news.views().unknown());
+        watch.runs(true);
+        watch.onConnected();
+        assertTrue("nothing old comes back", news.views().unknown());
+        watch.onWatched(3, 3, 3, 3);
+        watch.home(false);
+        assertTrue(news.views().unknown());
+        watch.home(true);
+        watch.onConnected();
+        watch.onWatched(3, 3, 3, 3);
+        watch.runs(false);
+        assertTrue("Radar is stopped", news.views().unknown());
     }
 
     /** From home to the settings and back. */

@@ -462,6 +462,8 @@ final class ObdGate {
 - `StripView` draws clock and icons. `HomeActivity` wakes it at each full second (`ClockText.pause`, so it does not drift), only while home is visible and the drawer is closed.
   It is drawn again only at a new minute or another state.
 - `WarnPlate` (over the map) and `Veil` (darker tiles) follow `RadarNews`, as `SpeedView` does with its segment. They come and go at once.
+- The drawing of the camera card follows `RadarNews.views()`, which Radar sends as `onWatched` and repeats each second; after 3 seconds without it, and at the end of the connection, nothing is known.
+  `ViewHold` (tested) decides when it is drawn again: a lost view at once, a view that is back after 4 quiet seconds, all else 2 seconds apart.
 - `Dial` and `LitArc` are shared by the trip and the car values: `Dial.bake()` for the picture behind the screen, the object itself for number and light.
 - `HomeKeys.forgetOld` removes the settings of versions with movable widgets and a car name.
 - `HomeActivity` handles configuration changes itself; it lays the same widgets out again instead of creating them again.

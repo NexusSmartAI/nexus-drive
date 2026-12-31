@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.StillView;
+import com.hadesvault.nexusdrive.core.Views;
 
 import java.util.function.Consumer;
 
@@ -74,6 +75,7 @@ public final class Cards {
 
         CameraCard camera(int x, int y, int w, int h, boolean moves) {
             CameraCard v = new CameraCard(getContext(), p, moves, art(x, y, w, h), () -> { });
+            v.views(Views.of(3, 3, 3, 3));
             put(v, x, y, w, h);
             return v;
         }

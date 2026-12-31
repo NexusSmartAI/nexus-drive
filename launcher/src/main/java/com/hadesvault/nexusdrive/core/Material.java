@@ -6,6 +6,7 @@ package com.hadesvault.nexusdrive.core;
 
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -266,6 +267,13 @@ public final class Material {
         return paint;
     }
 
+    /** Makes dashes of a pen. @param cap ROUND makes a dash longer by its width */
+    public static Paint dashed(Paint pen, float on, float off, Paint.Cap cap) {
+        pen.setPathEffect(new DashPathEffect(new float[]{on, off}, 0));
+        pen.setStrokeCap(cap);
+        return pen;
+    }
+
     /** Black and soft. @param sigma as in SVG, in dp; Android counts a radius from which it makes this value */
     public Paint blurred(float sigma, float opacity) {
         clean(Paint.Style.FILL).setColor(Palette.alpha(0, Math.round(255 * Math.min(1, opacity))));
@@ -278,6 +286,7 @@ public final class Material {
         paint.setColor(0xFF000000);
         paint.setShader(null);
         paint.setMaskFilter(null);
+        paint.setPathEffect(null);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
         return paint;
