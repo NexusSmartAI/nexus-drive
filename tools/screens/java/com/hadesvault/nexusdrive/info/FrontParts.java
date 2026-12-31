@@ -55,6 +55,13 @@ public final class FrontParts {
         return v;
     }
 
+    /** The card while Radar does not run. */
+    public static View radarStopped(Context c, Palette p) {
+        RadarView v = new RadarView(c, p, state -> { }, sign -> { });
+        v.show(RadarSign.STOPPED);
+        return v;
+    }
+
     /** One card for each kind of sky. */
     public static String[] kinds() {
         WeatherKind[] all = WeatherKind.values();

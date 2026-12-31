@@ -24,6 +24,8 @@ import java.util.Map;
 
 /** What Radar sees in the examples. Everything is made up. Used by the pictures of the README and by tools/screens. */
 final class Examples {
+    /** The moment of all examples, on the clock of the places. */
+    static final long NOW = 100_000;
     private static final AlertLevel NONE = AlertLevel.NONE;
 
     private Examples() {
@@ -33,11 +35,23 @@ final class Examples {
     private static final class Street implements Places {
         private final List<AroundThing> all = new ArrayList<>();
         private final Scene[] scenes = {new Scene(), new Scene(), new Scene(), new Scene()};
-        /** The own car. Only while it stands an oncoming vehicle has an arrow. */
-        private final boolean stands;
+        private final AlertLevel[] levels = {NONE, NONE, NONE, NONE};
+        private final Watch[] watch = {Watch.YES, Watch.YES, Watch.YES, Watch.YES};
+        /** Since the last look at front, rear, left and right gave an answer. */
+        private long[] ages = {200, 1100, 500, 900};
+        private final float kmh;
+        private final boolean back;
+        private boolean lines;
 
-        Street(boolean stands) {
-            this.stands = stands;
+        Street(float kmh) {
+            this(kmh, false);
+        }
+
+        /** @param back the own car reverses */
+        Street(float kmh, boolean back) {
+            this.kmh = kmh;
+            this.back = back;
+            lines = !back;
         }
 
         @Override
@@ -56,9 +70,10 @@ final class Examples {
             return Traffic.LEFT_HAND;
         }
 
+        /** Only while it stands an oncoming vehicle is turned. */
         @Override
         public boolean stands(long now) {
-            return stands;
+            return kmh == 0;
         }
 
         /** @param x to the right of the own middle, in metres. @param y ahead */
@@ -71,88 +86,166 @@ final class Examples {
             t.lane = lane;
             t.way = way;
             t.confirmed = true;
-            t.exact = Math.abs(y) < 12;
+            t.exact = true;
             t.state = AroundThing.State.SEEN;
             all.add(t);
             return this;
         }
 
+        private AroundThing last() {
+            return all.get(all.size() - 1);
+        }
+
+        /** The last one moves so fast, in metres a second. */
+        Street moves(double speed) {
+            last().speed = (float) speed;
+            return this;
+        }
+
+        /** The place of the last one is not sure by so many metres. */
+        Street rough(double along, double aside) {
+            last().exact = false;
+            last().errorAlong = (float) along;
+            last().errorAside = (float) aside;
+            return this;
+        }
+
+        /** The last one is not seen at this moment. */
+        Street expected() {
+            last().state = AroundThing.State.CARRIED;
+            last().ageMs = 300;
+            return this;
+        }
+
         /** The last one is what the alert is about: it has its mark in the picture of this side. */
         Street alert(Place side, AlertLevel level) {
-            AroundThing t = all.get(all.size() - 1);
+            AroundThing t = last();
             Scene s = scenes[side.ordinal()];
             s.count = 1;
             s.ids[0] = t.id;
             s.kinds[0] = t.kind;
             s.levels[0] = level;
+            levels[side.ordinal()] = level;
             t.mark(side, t.id);
             return this;
         }
 
-        /** @param dark the side that is not watched, or null. @param lit the side of the alert, or null */
-        CarState state(CarState.Say say, Place dark, Place lit) {
+        Street watch(Place side, Watch how) {
+            watch[side.ordinal()] = how;
+            return this;
+        }
+
+        Street ages(long front, long rear, long left, long right) {
+            ages = new long[]{front, rear, left, right};
+            return this;
+        }
+
+        Street noLines() {
+            lines = false;
+            return this;
+        }
+
+        CarState state(CarState.Say say) {
             List<CarState.Camera> cameras = new ArrayList<>();
             for (Place p : CarState.SIDES) {
-                boolean on = p != dark;
-                cameras.add(new CarState.Camera("rec:" + p, p, on, on ? Watch.YES : Watch.NOT, on ? scenes[p.ordinal()] : null, false,
-                        p == lit ? say.level : NONE, false, true));
+                int i = p.ordinal();
+                boolean on = watch[i].watched();
+                cameras.add(new CarState.Camera("rec:" + p, p, on, watch[i], on ? scenes[i] : null, false, levels[i], false, true, NOW - ages[i]));
             }
-            return new CarState(cameras, say, null, this, 0);
+            return new CarState(cameras, say, null, this, NOW, new CarState.Drive(back, kmh, lines ? NOW : CarState.Drive.NO_LINES));
+        }
+
+        CarState state() {
+            return state(CarState.Say.NOTHING);
         }
     }
 
-    private static CarState.Say say(PictureWords words, AlertLevel level, Kind kind, String place) {
-        String at = words.get("alert_at", words.kind(kind), words.get("place_" + place));
+    private static CarState.Say say(PictureWords words, AlertLevel level, Kind kind, Place place) {
+        String at = words.get("alert_at", words.kind(kind), words.get("place_" + place.name().toLowerCase(Locale.ROOT)));
         return new CarState.Say(level, words.get("alert_" + level.name().toLowerCase(Locale.ROOT), at), at, "", "");
     }
 
     /** Only names that the present model can give: a three-wheeler or a van is a Vehicle. One drives on the left here. */
     static Map<String, CarState> all(PictureWords words) {
         Map<String, CarState> all = new LinkedHashMap<>();
-        all.put("road", street(false));
-        all.put("waiting", street(true));
-        all.put("warning", new Street(true)
+        all.put("road", road());
+        all.put("waiting", jam(0).state());
+        all.put("jam", jam(6).state());
+        all.put("warning", new Street(12)
                 .add(Kind.VEHICLE, -3, -.6, Lane.LEFT, Way.STANDING)
-                .add(Kind.CAR, .1, -6.5, Lane.OWN, Way.SAME)
+                .add(Kind.CAR, .1, -5.4, Lane.OWN, Way.SAME)
                 .add(Kind.PERSON, .3, 4.2, Lane.OWN, Way.CROSSING).alert(Place.FRONT, AlertLevel.WARNING)
-                .state(say(words, AlertLevel.WARNING, Kind.PERSON, "front"), Place.RIGHT, Place.FRONT));
-        all.put("reversing", new Street(false)
+                .watch(Place.RIGHT, Watch.NOT)
+                .state(say(words, AlertLevel.WARNING, Kind.PERSON, Place.FRONT)));
+        all.put("danger", new Street(12)
+                .add(Kind.VEHICLE, -3, -.6, Lane.LEFT, Way.SAME)
+                .add(Kind.CAR, .1, -5.4, Lane.OWN, Way.SAME)
+                .add(Kind.BUS, 3.6, -2, Lane.RIGHT, Way.SAME)
+                .add(Kind.PERSON, .3, 3.6, Lane.OWN, Way.CROSSING).alert(Place.FRONT, AlertLevel.DANGER)
+                .state(say(words, AlertLevel.DANGER, Kind.PERSON, Place.FRONT)));
+        all.put("reversing", new Street(4, true)
                 .add(Kind.CAR, -3, -.8, Lane.LEFT, Way.STANDING)
                 .add(Kind.VEHICLE, 3.1, .8, Lane.RIGHT, Way.STANDING)
                 .add(Kind.CAR, 3.1, -6.5, Lane.RIGHT, Way.STANDING)
                 .add(Kind.PERSON, .4, -4, Lane.OWN, Way.STANDING).alert(Place.REAR, AlertLevel.DANGER)
-                .state(say(words, AlertLevel.DANGER, Kind.PERSON, "rear"), null, Place.REAR));
-        all.put("around", around(CarState.Say.NOTHING, null));
-        for (Place p : new Place[]{Place.LEFT, Place.RIGHT}) {
-            String side = p.name().toLowerCase(Locale.ROOT);
-            all.put(side, around(say(words, AlertLevel.WARNING, Kind.VEHICLE, side), p));
+                .state(say(words, AlertLevel.DANGER, Kind.PERSON, Place.REAR)));
+        all.put("around", around(48, null).state());
+        for (Place p : new Place[]{Place.LEFT, Place.RIGHT, Place.REAR}) {
+            all.put(p.name().toLowerCase(Locale.ROOT), around(31, p).state(say(words, AlertLevel.WARNING, p == Place.REAR ? Kind.MOTORCYCLE : Kind.VEHICLE, p)));
         }
+        all.put("unsure", new Street(24).noLines()
+                .add(Kind.VEHICLE, .3, 5.2, Lane.OWN, Way.SAME).rough(1.1, .7)
+                .add(Kind.OBJECT, 3.3, 3.6, Lane.RIGHT, Way.STANDING).rough(.9, .9)
+                .add(Kind.PERSON, 5.6, -.8, Lane.ROADSIDE, Way.STANDING).rough(.8, .8)
+                .add(Kind.VEHICLE, -.15, -4.6, Lane.OWN, Way.SAME).expected()
+                .watch(Place.FRONT, Watch.PARTLY).watch(Place.REAR, Watch.PARTLY).watch(Place.LEFT, Watch.NOT).watch(Place.RIGHT, Watch.PARTLY)
+                .ages(200, 2700, 500, 900).state());
         return all;
     }
 
     /** Somebody at every side. @param alert the side where one of them has come too near, or null */
-    private static CarState around(CarState.Say say, Place alert) {
-        Street s = new Street(false)
-                .add(Kind.PERSON, -4.6, 5.6, Lane.ROADSIDE, Way.STANDING)
+    private static Street around(float kmh, Place alert) {
+        Street s = new Street(kmh)
+                .add(Kind.PERSON, -5.6, 5, Lane.ROADSIDE, Way.STANDING)
                 .add(Kind.CAR, 0, 6.6, Lane.OWN, Way.SAME)
-                .add(Kind.VEHICLE, 3.4, 5, Lane.RIGHT, Way.SAME)
-                .add(Kind.CAR, 0, -6.8, Lane.OWN, Way.SAME);
+                .add(Kind.VEHICLE, 3.4, 5, Lane.RIGHT, Way.SAME);
+        if (alert == Place.REAR) s.add(Kind.MOTORCYCLE, .3, -4, Lane.OWN, Way.SAME).moves(5).alert(alert, AlertLevel.WARNING);
+        else s.add(Kind.CAR, 0, -5.4, Lane.OWN, Way.SAME);
         if (alert != Place.LEFT) s.add(Kind.MOTORCYCLE, -3.4, -1.6, Lane.LEFT, Way.SAME);
         if (alert != Place.RIGHT) s.add(Kind.MOTORCYCLE, 3.6, -2.2, Lane.RIGHT, Way.SAME);
-        if (alert != null) s.add(Kind.VEHICLE, alert == Place.LEFT ? -3 : 3, -.4, alert == Place.LEFT ? Lane.LEFT : Lane.RIGHT, Way.SAME).alert(alert, AlertLevel.WARNING);
-        return s.state(say, null, alert);
+        if (alert == Place.LEFT || alert == Place.RIGHT) {
+            s.add(Kind.VEHICLE, alert == Place.LEFT ? -2.8 : 2.8, -.4, alert == Place.LEFT ? Lane.LEFT : Lane.RIGHT, Way.SAME).moves(3)
+                    .alert(alert, AlertLevel.WARNING);
+        }
+        return s;
     }
 
-    /** The same things while the own car drives, and while it waits in traffic. */
-    private static CarState street(boolean stands) {
-        return new Street(stands)
-                .add(Kind.CAR, .1, 7.5, Lane.OWN, Way.SAME)
-                .add(Kind.VEHICLE, 3.4, 6, Lane.RIGHT, Way.ONCOMING)
-                .add(Kind.BUS, 3.5, -2.6, Lane.RIGHT, Way.ONCOMING)
-                .add(Kind.MOTORCYCLE, -1.8, 4.6, Lane.UNCLEAR, Way.SAME)
-                .add(Kind.PERSON, -5, 7.5, Lane.ROADSIDE, Way.STANDING)
-                .add(Kind.MOTORCYCLE, -2.7, -.8, Lane.LEFT, Way.SAME)
-                .add(Kind.VEHICLE, 0, -7, Lane.OWN, Way.SAME)
-                .state(CarState.Say.NOTHING, null, null);
+    private static CarState road() {
+        return new Street(60)
+                .add(Kind.CAR, 0, 7.1, Lane.OWN, Way.SAME)
+                .add(Kind.MOTORCYCLE, -2.4, 3.9, Lane.LEFT, Way.SAME).moves(14)
+                .add(Kind.CAR, 3.6, 6.6, Lane.RIGHT, Way.ONCOMING).moves(14)
+                .add(Kind.TRUCK, 3.75, -2.45, Lane.RIGHT, Way.ONCOMING).moves(14)
+                .add(Kind.CAR, -3.5, -3, Lane.LEFT, Way.SAME).moves(14)
+                .add(Kind.VEHICLE, .05, -4.95, Lane.OWN, Way.SAME).rough(.8, .35)
+                .add(Kind.PERSON, -6.6, 3.2, Lane.ROADSIDE, Way.STANDING)
+                .ages(200, 1400, 2300, 900).state();
+    }
+
+    private static Street jam(float kmh) {
+        return new Street(kmh)
+                .add(Kind.CAR, .05, 5.3, Lane.OWN, Way.SAME)
+                .add(Kind.MOTORCYCLE, -1.75, 3, Lane.LEFT, Way.SAME).moves(2.4)
+                .add(Kind.BUS, -3.6, -.9, Lane.LEFT, Way.SAME)
+                .add(Kind.VEHICLE, 2.85, 2.75, Lane.RIGHT, Way.SAME)
+                .add(Kind.CAR, 3, -2, Lane.RIGHT, Way.SAME)
+                .add(Kind.VEHICLE, -.1, -4.9, Lane.OWN, Way.SAME)
+                .add(Kind.MOTORCYCLE, 1.62, -3.2, Lane.RIGHT, Way.SAME)
+                .add(Kind.PERSON, 5.9, .75, Lane.ROADSIDE, Way.STANDING)
+                .add(Kind.VEHICLE, 6.1, -3.3, Lane.FAR_RIGHT, Way.SAME).expected()
+                // Two more far ahead, for which there is no room.
+                .add(Kind.CAR, 0, 11, Lane.OWN, Way.SAME)
+                .add(Kind.CAR, .2, 17, Lane.OWN, Way.SAME)
+                .ages(200, 1100, 500, 1900);
     }
 }

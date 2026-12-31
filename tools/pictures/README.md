@@ -22,7 +22,7 @@ The pictures of NexusDrive are its **real screens**, drawn by the real classes: 
 |---|---|
 | the home screens with everything on them | the town of the map, the apps, all values, date and time (`tools/screens`) |
 | words, icons and colours of the pages of Radar (`Skin`) | the look of these pages (`live.py`), after the classes named there |
-| the road from above with its lanes, by `CarDrawing`, `Stage` and `Placed` themselves | what Radar has "seen", as places in metres (`Examples.java`) |
+| the road from above with its ring, by `CarDrawing`, `Stage`, `Placed` and `Figures` themselves, with `SvgPen` of the tests of Radar | what Radar has "seen", as places in metres (`Examples.java`) |
 | boxes and places of the names, by the classes of the live page | the road and everything on it (`LiveParts.java`) |
 | cutting and scaling of the recorder's picture, by its real reader | |
 

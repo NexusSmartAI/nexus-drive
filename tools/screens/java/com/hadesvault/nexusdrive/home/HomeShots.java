@@ -37,12 +37,16 @@ final class HomeShots {
             s.add(Players.number(t) + "-home", () -> evening(t).picture());
             s.add(Players.number(t) + "-warning", () -> warning(t).picture());
             s.add(Players.number(t) + "-map", () -> car(t).picture());
-            for (RadarNews.Side side : new RadarNews.Side[]{RadarNews.Side.FRONT, RadarNews.Side.RIGHT}) {
+            for (RadarNews.Side side : new RadarNews.Side[]{RadarNews.Side.FRONT, RadarNews.Side.RIGHT, RadarNews.Side.REAR}) {
                 s.add(Players.number(t) + "-warning-" + side.name().toLowerCase(), () -> warning(t, side).picture());
             }
             s.add(Players.number(t) + "-map-warning", () -> warning(t).page(WidgetSpec.MAP).picture());
-            s.add(Players.number(t) + "-warning-rear", () -> evening(t).radar("reversing").front("4", 4 / 160f, 6)
-                    .warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
+            s.add(Players.number(t) + "-reversing", () -> reversing(t).picture());
+            s.add(Players.number(t) + "-danger", () -> night(t, 12).radar("danger").warn(RadarNews.Side.FRONT, 3, "Danger: Person, front").picture());
+            s.add(Players.number(t) + "-jam", () -> night(t, 6).radar("jam").picture());
+            s.add(Players.number(t) + "-road", () -> night(t, 60).radar("road").picture());
+            s.add(Players.number(t) + "-unsure", () -> night(t, 24).radar("unsure").picture());
+            s.add(Players.number(t) + "-not-watching", () -> night(t, 24).radarStopped().picture());
             s.add(Players.number(t) + "-home-danger", () -> evening(t).page(WidgetSpec.MAP).warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
         }
         for (int[] size : new int[][]{{1024, 600}, {800, 480}}) {
@@ -51,7 +55,13 @@ final class HomeShots {
             s.add("home-" + w, w, h, 1, () -> evening(Theme.DUSK).picture());
             s.add("home-" + w + "-car", w, h, 1, () -> car(Theme.DUSK).picture());
             s.add("home-" + w + "-warning", w, h, 1, () -> warning(Theme.DUSK).page(WidgetSpec.MAP).picture());
+            s.add("radar-" + w + "-jam", w, h, 1, () -> night(Theme.GRAPHITE, 6).radar("jam").picture());
+            s.add("radar-" + w + "-warning", w, h, 1, () -> warning(Theme.GRAPHITE).picture());
+            s.add("radar-" + w + "-reversing", w, h, 1, () -> reversing(Theme.GRAPHITE).picture());
+            s.add("radar-" + w + "-unsure", w, h, 1, () -> night(Theme.GRAPHITE, 24).radar("unsure").picture());
         }
+        s.add("radar-right-warning", () -> new Home(Theme.GRAPHITE, HomeKeys.Side.RIGHT).connected().weather("PARTLY", false, "24°", "").front("31", 31 / 160f, 6)
+                .trip().clock(21, 40).radar("left").warn(RadarNews.Side.LEFT, 2, "Careful: Vehicle, left").picture());
         s.add("home-right", () -> right(false));
         s.add("home-right-warning", () -> right(true));
         s.add("home-right-800", 800, 480, 1, () -> right(true));
@@ -95,6 +105,14 @@ final class HomeShots {
         return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("48", 48 / 160f, 6).trip().clock(18, 12).radar("around");
     }
 
+    private static Home night(Theme t, int kmh) throws Exception {
+        return new Home(t, null).connected().weather("RAIN", false, "24°", "").front("" + kmh, kmh / 160f, 6).trip().clock(22, 26);
+    }
+
+    private static Home reversing(Theme t) throws Exception {
+        return night(t, 4).radar("reversing").warn(RadarNews.Side.REAR, 3, "Danger: Person, rear");
+    }
+
     private static Home warning(Theme t) throws Exception {
         return warning(t, RadarNews.Side.LEFT);
     }
@@ -102,8 +120,9 @@ final class HomeShots {
     private static Home warning(Theme t, RadarNews.Side side) throws Exception {
         String at = side.name().toLowerCase();
         boolean front = side == RadarNews.Side.FRONT;
-        return new Home(t, null).connected().weather("PARTLY", false, "24°", "").front("31", 31 / 160f, 6).trip().clock(21, 40)
-                .radar(front ? "warning" : at).warn(side, 2, "Careful: " + (front ? "Person, " : "Vehicle, ") + at);
+        int kmh = front ? 12 : 31;
+        return new Home(t, null).connected().weather("PARTLY", false, "24°", "").front("" + kmh, kmh / 160f, 6).trip().clock(21, 40)
+                .radar(front ? "warning" : at).warn(side, 2, "Careful: " + (front ? "Person, " : side == RadarNews.Side.REAR ? "Motorcycle, " : "Vehicle, ") + at);
     }
 
     static Home car(Theme t) throws Exception {
@@ -224,8 +243,15 @@ final class HomeShots {
 
         /** @param scene what Radar sees, see Examples */
         Home radar(String scene) throws Exception {
-            card(WidgetSpec.RADAR).content(FrontParts.radar(activity, core.theme().palette(), RadarScene.of(activity, scene)));
+            card(WidgetSpec.RADAR).content(FrontParts.radar(activity, core.theme().palette(), RadarScene.of(activity, scene,
+                    core.theme().palette().theme.name())));
             core.radarNews().watching(true);
+            return this;
+        }
+
+        Home radarStopped() {
+            card(WidgetSpec.RADAR).content(FrontParts.radarStopped(activity, core.theme().palette()));
+            core.radarNews().watching(false);
             return this;
         }
 

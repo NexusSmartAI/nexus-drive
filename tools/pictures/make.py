@@ -64,7 +64,9 @@ def compile_and_run(radar, work, java, javac, android):
     (work / "R.java").write_text(names_of_resources(host / "res"), encoding="utf-8")
     options = ["-nowarn", "-proc:none", "-encoding", "UTF-8", "-d", out, "-cp", android]
     path = os.pathsep.join(map(str, (host / "java", core)))
-    run(javac, *options, "-sourcepath", path, work / "R.java", *sorted((HERE / "java").rglob("*.java")))
+    # The pen that writes SVG belongs to the tests of Radar, so it knows all that its drawing asks for.
+    pen = radar / "radar-host/src/test/java/com/hadesvault/radar/car/SvgPen.java"
+    run(javac, *options, "-sourcepath", path, work / "R.java", pen, *sorted((HERE / "java").rglob("*.java")))
     classes = os.pathsep.join(map(str, (out, android)))
     run(java, "-Djava.awt.headless=true", "-cp", classes, "com.hadesvault.radar.car.CarParts",
         host / "res/values", parts, 1088, 528)

@@ -90,8 +90,12 @@ public final class Rect {
     }
 
     public boolean intersect(Rect r) {
-        if (!intersects(r.left, r.top, r.right, r.bottom)) return false;
-        set(Math.max(left, r.left), Math.max(top, r.top), Math.min(right, r.right), Math.min(bottom, r.bottom));
+        return intersect(r.left, r.top, r.right, r.bottom);
+    }
+
+    public boolean intersect(int l, int t, int r, int b) {
+        if (!intersects(l, t, r, b)) return false;
+        set(Math.max(left, l), Math.max(top, t), Math.min(right, r), Math.min(bottom, b));
         return true;
     }
 

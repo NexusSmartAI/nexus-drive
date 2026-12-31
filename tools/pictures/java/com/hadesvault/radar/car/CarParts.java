@@ -5,10 +5,7 @@
 package com.hadesvault.radar.car;
 
 import com.hadesvault.radar.PictureWords;
-import com.hadesvault.radar.Symbols;
 import com.hadesvault.radar.Watch;
-import com.hadesvault.radar.core.detect.Kind;
-import com.hadesvault.radar.core.feature.AlertLevel;
 import com.hadesvault.radar.core.source.Place;
 
 import java.awt.Font;
@@ -16,170 +13,64 @@ import java.awt.font.FontRenderContext;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** For the pictures of the README: the car from above as the real {@link CarDrawing} draws it, written as SVG. Everything seen is made up. */
-public final class CarParts implements Pen {
-    private static final AlertLevel NONE = AlertLevel.NONE;
-    private static final FontRenderContext EXACT = new FontRenderContext(null, true, true);
+/**
+ * For the pictures of the README: the car from above as the real {@link CarDrawing} draws it, written as SVG by the pen of the
+ * tests of Radar. Everything seen is made up.
+ */
+public final class CarParts {
     /** The smallest text, as on the player. */
     private static final float LEAST_TEXT = 18;
 
-    private final StringBuilder out = new StringBuilder();
-    private final Font font = new Font("Arial", Font.PLAIN, 100);
-    private final String name;
-    private int ids;
-
-    private CarParts(String name) {
-        this.name = name;
-    }
-
-    // ---- Pen
-
-    private static String n(double v) {
-        String s = String.format(Locale.ROOT, "%.2f", v);
-        return s.replaceAll("0+$", "").replaceAll("\\.$", "");
-    }
-
-    private static String color(String key, int argb) {
-        int alpha = argb >>> 24;
-        String opacity = key.equals("stop-color") ? "stop-opacity" : key + "-opacity";
-        return " " + key + "=\"" + String.format("#%06X", argb & 0xFFFFFF) + "\"" + (alpha == 255 ? "" : " " + opacity + "=\"" + n(alpha / 255.0) + "\"");
-    }
-
-    private static String look(int color, float width) {
-        if (width <= 0) return color("fill", color);
-        return " fill=\"none\"" + color("stroke", color) + " stroke-width=\"" + n(width) + "\" stroke-linecap=\"round\" stroke-linejoin=\"round\"";
-    }
-
-    private static String polygon(float[] p) {
-        StringBuilder s = new StringBuilder("<polygon points=\"");
-        for (int i = 0; i < p.length; i += 2) s.append(i == 0 ? "" : " ").append(n(p[i])).append(',').append(n(p[i + 1]));
-        return s.append('"').toString();
-    }
-
-    @Override
-    public void push(float x, float y, float scale, float turn) {
-        out.append("<g transform=\"translate(").append(n(x)).append(' ').append(n(y)).append(')')
-                .append(turn == 0 ? "" : " rotate(" + n(turn) + ")").append(String.format(Locale.ROOT, " scale(%.4f)\">", scale));
-    }
-
-    @Override
-    public void pop() {
-        out.append("</g>\n");
-    }
-
-    @Override
-    public void fill(Shape s, int color) {
-        stroke(s, color, 0);
-    }
-
-    @Override
-    public void stroke(Shape s, int color, float width) {
-        out.append("<path d=\"").append(s.path).append('"').append(look(color, width)).append("/>");
-    }
-
-    @Override
-    public void circle(float x, float y, float r, int color, float width) {
-        out.append("<circle cx=\"").append(n(x)).append("\" cy=\"").append(n(y)).append("\" r=\"").append(n(r)).append('"')
-                .append(look(color, width)).append("/>\n");
-    }
-
-    @Override
-    public void box(float l, float t, float r, float b, float round, int color, float width) {
-        out.append("<rect x=\"").append(n(l)).append("\" y=\"").append(n(t)).append("\" width=\"").append(n(r - l)).append("\" height=\"")
-                .append(n(b - t)).append("\" rx=\"").append(n(round)).append('"').append(look(color, width)).append("/>\n");
-    }
-
-    @Override
-    public void area(float[] corners, int color, float width) {
-        out.append(polygon(corners)).append(look(color, width)).append("/>\n");
-    }
-
-    @Override
-    public void glow(float[] corners, float x, float y, float radius, int near, int far) {
-        String id = name + ids++;
-        out.append("<radialGradient id=\"").append(id).append("\" gradientUnits=\"userSpaceOnUse\" cx=\"").append(n(x)).append("\" cy=\"").append(n(y))
-                .append("\" r=\"").append(n(radius)).append("\"><stop offset=\".1\"").append(color("stop-color", near))
-                .append("/><stop offset=\"1\"").append(color("stop-color", far)).append("/></radialGradient>");
-        out.append(polygon(corners)).append(" fill=\"url(#").append(id).append(")\"/>\n");
-    }
-
-    @Override
-    public void hatch(float[] corners, float gap, int color, float width) {
-        String id = name + ids++;
-        out.append("<pattern id=\"").append(id).append("\" width=\"").append(n(gap)).append("\" height=\"").append(n(gap))
-                .append("\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><path d=\"M0 0V").append(n(gap)).append('"')
-                .append(color("stroke", color)).append(" stroke-width=\"").append(n(2 * width)).append("\"/></pattern>");
-        out.append(polygon(corners)).append(" fill=\"url(#").append(id).append(")\"/>\n");
-    }
-
-    @Override
-    public void lane(float x, float top, float bottom, int color, float width) {
-        out.append("<path d=\"M").append(n(x)).append(' ').append(n(top)).append(" V").append(n(bottom)).append("\" fill=\"none\"")
-                .append(color("stroke", color)).append(" stroke-width=\"").append(n(width)).append("\" stroke-dasharray=\"56 40\"/>\n");
-    }
-
-    @Override
-    public void text(String s, float left, float middle, float size, int color) {
-        out.append("<text x=\"").append(n(left)).append("\" y=\"").append(n(middle + size * .3415)).append("\" font-size=\"").append(n(size))
-                .append("\" font-weight=\"500\"").append(color("fill", color)).append('>').append(s.replace("&", "&amp;").replace("<", "&lt;")).append("</text>\n");
-    }
-
-    @Override
-    public float textWidth(String s, float size) {
-        return (float) font.getStringBounds(s, EXACT).getWidth() * size / 100 * 1.02f;
-    }
-
-    @Override
-    public void symbol(int symbol, float left, float top, float size) {
-        // The drawing uses none now. The pages put them in from the drawables, see scenes.py.
-        String file = symbol == Symbols.MOVED ? "moved" : PictureWords.file(Kind.values()[symbol]);
-        out.append("<!--symbol ").append(file).append(' ').append(n(left)).append(' ').append(n(top)).append(' ').append(n(size)).append("-->\n");
+    private CarParts() {
     }
 
     /** As {@link CarPainter} makes them. */
     private static CarDrawing.Texts texts(PictureWords words) {
-        String[][] sides = new String[Watch.values().length][];
-        String[] brief = new String[sides.length];
+        String[] watch = new String[Watch.values().length];
+        String[] above = new String[watch.length];
         for (Watch w : Watch.values()) {
             if (w == Watch.YES) continue;
             String key = w.name().toLowerCase(Locale.ROOT);
-            sides[w.ordinal()] = new String[Place.values().length];
-            brief[w.ordinal()] = words.get("watch_" + key);
-            for (Place p : Place.values()) {
-                String s = words.get("side_" + key, words.get("place_" + p.name().toLowerCase(Locale.ROOT)));
-                sides[w.ordinal()][p.ordinal()] = Character.toUpperCase(s.charAt(0)) + s.substring(1);
-            }
+            watch[w.ordinal()] = words.get("watch_" + key);
+            String s = words.get("side_" + key, words.get("place_top"));
+            above[w.ordinal()] = Character.toUpperCase(s.charAt(0)) + s.substring(1);
         }
-        String[] kinds = new String[Kind.values().length];
-        for (Kind k : Kind.values()) kinds[k.ordinal()] = words.kind(k);
-        return new CarDrawing.Texts(sides, brief, kinds, words.get("car_aid"), words.get("car_aid_brief"), words.get("car_moved"));
+        return new CarDrawing.Texts(watch, above, words.get("car_aid"), words.get("car_aid_brief"), words.get("car_moved"),
+                words.get("car_seen"), words.get("car_expected"), words.get("car_not_sure"), words.get("car_last_look"));
+    }
+
+    private static String draw(CarDrawing.Texts texts, CarState state, int w, int h) {
+        Stage stage = new Stage(w, h, LEAST_TEXT, true, new Stage.Choice().of(state.drive.back, state.drive.kmh, Examples.NOW));
+        Placed things = new Placed();
+        // Twice, so that everything has come to its place.
+        things.update(state, stage, Examples.NOW - 2000);
+        things.update(state, stage, Examples.NOW);
+        Ring ring = new Ring();
+        ring.update(state, Examples.NOW);
+        return SvgPen.whole(new CarDrawing(texts, new Figures(SvgPen::make, Runnable::run, () -> { })), stage, state, things, ring, p -> p).parts();
     }
 
     /** The folder res/values, the folder for the parts, then width and height of each surface. */
     public static void main(String[] a) throws Exception {
         PictureWords words = new PictureWords(new File(a[0]));
-        List<Path> written = new ArrayList<>();
+        CarDrawing.Texts texts = texts(words);
+        Font font = new Font("Arial", Font.PLAIN, 100);
+        FontRenderContext exact = new FontRenderContext(null, true, true);
+        // The letters of the pages are a little wider than those of Java.
+        SvgPen.letters = s -> font.getStringBounds(s, exact).getWidth() / 100 * 1.02;
+        int written = 0;
         for (Map.Entry<String, CarState> e : Examples.all(words).entrySet()) {
             for (int i = 2; i < a.length; i += 2) {
                 int w = Integer.parseInt(a[i]);
                 int h = Integer.parseInt(a[i + 1]);
-                CarParts pen = new CarParts(e.getKey() + w + "x");
-                Stage stage = new Stage(w, h, LEAST_TEXT, true, true);
-                Things things = new Placed();
-                things.update(e.getValue(), stage, 0);
-                CarDrawing drawing = new CarDrawing(texts(words));
-                drawing.ground(pen, stage, e.getValue());
-                drawing.live(pen, stage, e.getValue(), things);
-                written.add(Files.write(Paths.get(a[1], e.getKey() + "-" + w + "x" + h + ".part"), pen.out.toString().getBytes(StandardCharsets.UTF_8)));
+                Files.write(Paths.get(a[1], e.getKey() + "-" + w + "x" + h + ".part"), draw(texts, e.getValue(), w, h).getBytes(StandardCharsets.UTF_8));
+                written++;
             }
         }
-        System.out.println(written.size() + " parts");
+        System.out.println(written + " parts");
     }
 }
