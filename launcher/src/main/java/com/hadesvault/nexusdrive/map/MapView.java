@@ -71,6 +71,9 @@ final class MapView extends View {
     private int buttons;
     /** The keys are at the left edge. */
     private boolean keysLeft;
+    /** -1: the middle of the view. */
+    private float middleX = -1;
+    private float lowestY = Float.MAX_VALUE;
     private final Rect source = new Rect();
     private final RectF target = new RectF();
     private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -172,13 +175,21 @@ final class MapView extends View {
         for (int i = 0; i < credit.getLineCount(); i++) creditWidth = Math.max(creditWidth, credit.getLineWidth(i));
     }
 
+    /** On the home screen: where the keys and the plate of a warning leave room for the car. */
+    void setMiddle(float x, float lowest) {
+        if (middleX == x && lowestY == lowest) return;
+        middleX = x;
+        lowestY = lowest;
+        invalidate();
+    }
+
     private float anchorX() {
-        return getWidth() / 2f;
+        return middleX < 0 ? getWidth() / 2f : middleX;
     }
 
     /** With the driving direction up, more of the road ahead is shown than of the road behind. */
     private float anchorY() {
-        return getHeight() * (camera.isHeadingUp() ? 0.6f : 0.5f);
+        return Math.min(lowestY, getHeight() * (camera.isHeadingUp() ? 0.6f : 0.5f));
     }
 
     @Override
@@ -339,6 +350,8 @@ final class MapView extends View {
         double world = camera.world(store.tilePixels);
         placer.begin();
         if (credit != null) placer.place("", creditLeft() - gap, h - creditHeight(), creditLeft() + creditWidth() + gap, h);
+        // A name below a key could not be read; the same street may have another place for it.
+        if (buttons > 0) placer.place(" ", keysLeft ? 0 : w - buttons, 0, keysLeft ? buttons : w, h);
         for (int rank = 0; rank < Label.RANKS; rank++) {
             for (int i = 0; i < plan.count; i++) {
                 if (shown[i] == null) continue;
@@ -355,10 +368,15 @@ final class MapView extends View {
         double dy = (l.y - camera.y) * world;
         float x = anchorX() + (float) (dx * cos + dy * sin);
         float y = anchorY() + (float) (dy * cos - dx * sin);
+        float size = MapStore.labelSize(getContext(), l.kind);
+        float turn = l.turn((float) camera.bearing);
+        if (turn != 0) {
+            along(canvas, l, x, y, turn, size, w, h);
+            return;
+        }
         float half = l.width / 2;
         // A name that would be cut off by the edge is left out.
         if (x - half < 0 || x + half > w || y < 0 || y > h) return;
-        float size = MapStore.labelSize(getContext(), l.kind);
         boolean dot = l.kind == Kind.FUEL || l.kind == Kind.HOSPITAL;
         float base = dot ? y + size + gap : y + size * 0.35f;
         float top = dot ? y - gap : base - size;
@@ -368,6 +386,26 @@ final class MapView extends View {
             flat.setColor(colors.fill(l.kind));
             canvas.drawCircle(x, y, 5 * unit, flat);
         }
+        letters(canvas, l, x, base, size);
+    }
+
+    /** The name of a street lies in the direction of the street. */
+    private void along(Canvas canvas, Label l, float x, float y, float turn, float size, int w, int h) {
+        double r = Math.toRadians(turn);
+        float c = (float) Math.abs(Math.cos(r));
+        float s = (float) Math.abs(Math.sin(r));
+        float halfW = (l.width * c + size * s) / 2;
+        float halfH = (l.width * s + size * c) / 2;
+        if (x - halfW < 0 || x + halfW > w || y - halfH < 0 || y + halfH > h) return;
+        if (!placer.place(l.text, x - halfW - gap, y - halfH - gap / 2, x + halfW + gap, y + halfH + gap / 2)) return;
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(turn);
+        letters(canvas, l, 0, size * 0.35f, size);
+        canvas.restore();
+    }
+
+    private void letters(Canvas canvas, Label l, float x, float base, float size) {
         text.setTextSize(size);
         text.setStyle(Paint.Style.STROKE);
         text.setStrokeWidth(halo);

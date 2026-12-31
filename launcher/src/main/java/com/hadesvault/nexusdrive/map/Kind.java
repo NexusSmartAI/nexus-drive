@@ -35,10 +35,10 @@ enum Kind {
     RAIL(Type.LINE, 9, 1.1f),
     MINOR(Type.ROAD, 12, 1.9f),
     TERTIARY(Type.ROAD, 10, 2.8f),
-    SECONDARY(Type.ROAD, 8, 3.5f),
-    PRIMARY(Type.ROAD, 7, 4.2f),
-    TRUNK(Type.ROAD, 5, 4.8f),
-    MOTORWAY(Type.ROAD, 4, 5.4f),
+    SECONDARY(Type.ROAD, 8, 4.0f),
+    PRIMARY(Type.ROAD, 7, 4.5f),
+    TRUNK(Type.ROAD, 5, 5.0f),
+    MOTORWAY(Type.ROAD, 4, 5.6f),
 
     HOSPITAL(Type.PLACE, 15, 0),
     FUEL(Type.PLACE, 14, 0),
@@ -132,6 +132,10 @@ enum Kind {
     /** Line width in pixels for a zoom level. */
     float width(int zoom, int tilePixels) {
         double grow = Math.pow(zoom > 14 ? 1.55 : 1.22, zoom - 14);
+        // Close to the car the streets should stand out as clear bands, more than houses and paths do.
+        if (zoom > 14 && type == Type.ROAD && ordinal() >= MINOR.ordinal()) {
+            grow = Math.pow(1.9, Math.min(zoom, 16) - 14) * Math.pow(1.45, Math.max(0, zoom - 16));
+        }
         return (float) (Math.max(0.6, width * grow) * tilePixels / 256);
     }
 }

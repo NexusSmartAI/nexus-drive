@@ -25,6 +25,7 @@ import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Fix;
 import com.hadesvault.nexusdrive.core.Guard;
 import com.hadesvault.nexusdrive.core.Launch;
+import com.hadesvault.nexusdrive.core.MapKeySide;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.PositionSource;
 import com.hadesvault.nexusdrive.core.Ui;
@@ -189,6 +190,8 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         place(zoomOut, side | Gravity.TOP, k.minusSide, k.minusTop);
         place(navigation, side | Gravity.BOTTOM, KeyPlan.EDGE, KeyPlan.EDGE);
         map.setButtons(Ui.dp(c, KeyPlan.COLUMN), left);
+        // On the full screen a finger moves the map, and no plate lies over it.
+        if (owner.back() == null) map.setMiddle(k.carX(getWidth() / dp) * dp, KeyPlan.lowest(getHeight() / dp) * dp);
         int lines = Math.max(Ui.dp(c, Ui.TOUCH), (int) Math.ceil(map.creditHeight()));
         place(credit, other | Gravity.BOTTOM, 0, 0, (int) map.creditWidth() + Ui.dp(c, 2 * 6), lines);
         place(centre, other | Gravity.BOTTOM, KeyPlan.EDGE, Math.round(lines / dp));
@@ -197,14 +200,11 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         place(top, other | Gravity.TOP, KeyPlan.EDGE, KeyPlan.EDGE, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
     }
 
-    /** On the home screen the keys are at the edge near the driver: with the menu on the right, that is the left one. */
     private boolean keysLeft() {
         if (owner.back() != null || getWidth() <= 0) return false;
-        View all = getRootView();
-        if (getWidth() > all.getWidth() * 0.7f) return false;
         int[] at = new int[2];
         getLocationInWindow(at);
-        return at[0] + getWidth() / 2 > all.getWidth() / 2;
+        return MapKeySide.left(at[0], getWidth(), getRootView().getWidth());
     }
 
     private void place(View v, int gravity, int fromSide, int fromEnd) {

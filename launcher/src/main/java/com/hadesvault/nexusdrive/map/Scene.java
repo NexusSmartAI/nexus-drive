@@ -149,7 +149,7 @@ final class Scene implements MapFile.Sink {
         double y = Mercator.y(latitude / 1e6);
         // Only the tile that holds the point shows it, so that a name never comes twice.
         if (Math.floor(x * tiles) != tileX || Math.floor(y * tiles) != tileY) return;
-        label(Label.pick(name, language), poiKind, x, y);
+        label(Label.pick(name, language), poiKind, x, y, 0);
     }
 
     @Override
@@ -293,7 +293,7 @@ final class Scene implements MapFile.Sink {
         float x = (left + right) / 2;
         float y = (top + bottom) / 2;
         if (right - left < LEAST_AREA * size || x < 0 || y < 0 || x >= size || y >= size) return;
-        label(Label.pick(name, language), wayKind, (tileX + x / size) / tiles, (tileY + y / size) / tiles);
+        label(Label.pick(name, language), wayKind, (tileX + x / size) / tiles, (tileY + y / size) / tiles, 0);
     }
 
     private static int nameZoom(Kind kind) {
@@ -324,6 +324,7 @@ final class Scene implements MapFile.Sink {
         float best = 24f * size / 256;
         float bestX = -1;
         float bestY = -1;
+        float angle = 0;
         int from = firstPart == 0 ? 0 : partEnds[firstPart - 1];
         for (int part = firstPart; part < partCount; part++) {
             int to = partEnds[part];
@@ -335,20 +336,21 @@ final class Scene implements MapFile.Sink {
                     best = length;
                     bestX = x;
                     bestY = y;
+                    angle = (float) Math.toDegrees(Math.atan2(points[i + 1] - points[i - 1], points[i] - points[i - 2]));
                 }
             }
             from = to;
         }
         if (bestX >= 0) {
-            label(text, wayKind, (tileX + bestX / size) / tiles, (tileY + bestY / size) / tiles);
+            label(text, wayKind, (tileX + bestX / size) / tiles, (tileY + bestY / size) / tiles, angle);
         }
     }
 
-    private void label(String text, Kind kind, double x, double y) {
+    private void label(String text, Kind kind, double x, double y, float angle) {
         if (text == null || labels.size() >= MAX_LABELS) return;
         for (int i = 0; i < labels.size(); i++) {
             if (labels.get(i).text.equals(text)) return;
         }
-        labels.add(new Label(text, kind, x, y));
+        labels.add(new Label(text, kind, x, y, angle));
     }
 }

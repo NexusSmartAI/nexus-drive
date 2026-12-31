@@ -141,6 +141,7 @@ public class SceneTest {
         assertEquals("Dehiwala", s.labels.get(0).text);
         assertEquals("Galle Rd", s.labels.get(1).text);
         assertEquals((x + 0.5) / (1 << ZOOM), s.labels.get(1).x, 1e-7);
+        assertEquals(0, s.labels.get(1).angle, 0.5);
         // The place belongs to exactly one of the four closer tiles.
         int found = 0;
         for (int i = 0; i < 4; i++) {
@@ -156,5 +157,21 @@ public class SceneTest {
         encoder.wayTags = new String[]{"foo=bar"};
         way(0, 0, at(0, 0, 1, 1));
         assertEquals(0, scene(ZOOM, x, y).shapes());
+    }
+
+    /** Down to the right in this tile, and it can be read from below however the map is turned. */
+    @Test
+    public void theNameOfAStreetLiesAlongIt() throws IOException {
+        way(0, 0, at(0.1, 0.2, 0.7, 0.8)).name = "Hill Street";
+        Label l = scene(ZOOM, x, y).labels.get(0);
+        assertEquals(45, l.angle, 0.5);
+        assertEquals(45, l.turn(0), 0.5);
+        assertEquals("the map is turned to the east", -45, l.turn(90), 0.5);
+        for (int bearing = -360; bearing <= 360; bearing += 7) {
+            float turn = l.turn(bearing);
+            assertTrue(bearing + ": " + turn, turn > -90.01f && turn <= 90.01f);
+            assertEquals("still along the street", 0, Math.sin(Math.toRadians(turn - l.angle + bearing)), 1e-4);
+        }
+        assertEquals("a town lies level", 0, new Label("Town", Kind.TOWN, 0, 0, 30).turn(90), 0);
     }
 }

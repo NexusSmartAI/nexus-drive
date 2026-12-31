@@ -15,6 +15,9 @@ final class KeyPlan {
     static final int GAP = 8;
     /** The column with its edges. */
     static final int COLUMN = KEY + 2 * EDGE;
+    /** Around the middle of the mark for the car, and the height that the plate of a warning takes at the lower edge. */
+    private static final int CAR = 20;
+    private static final int PLATE = 110;
 
     final boolean zoom;
     /** From the edge with the column to the key, and from the top. */
@@ -23,9 +26,11 @@ final class KeyPlan {
     final int minusTop;
     /** How much of the width the upper end of the column takes. */
     final int taken;
+    private final boolean left;
 
     /** @param left the column is at the left edge */
     KeyPlan(int width, int height, boolean left) {
+        this.left = left;
         int next = KEY + GAP;
         boolean tall = height >= 2 * EDGE + 2 * next + KEY;
         boolean beside = !tall && height >= 2 * EDGE + next + KEY && width >= 2 * EDGE + next + KEY;
@@ -35,5 +40,18 @@ final class KeyPlan {
         minusSide = beside && !left ? EDGE + next : EDGE;
         minusTop = tall ? EDGE + next : EDGE;
         taken = beside ? COLUMN + next : zoom ? COLUMN : 0;
+    }
+
+    /** Where the car stands from the left: in the middle, or as near to it as two keys side by side allow. */
+    float carX(float width) {
+        if (taken <= COLUMN) return width / 2;
+        float free = Math.max(taken / 2f, width - taken);
+        float x = Math.min(width / 2, Math.max(free / 2, width - taken - CAR));
+        return left ? width - x : x;
+    }
+
+    /** The car must not stand lower than this, or the plate of a warning would cover it. */
+    static float lowest(float height) {
+        return Math.max(56, height - PLATE - CAR);
     }
 }

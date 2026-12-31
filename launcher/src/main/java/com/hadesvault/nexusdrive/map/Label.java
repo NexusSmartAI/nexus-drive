@@ -13,14 +13,24 @@ final class Label {
     /** Place in the world square 0..1. */
     final double x;
     final double y;
+    /** The way that the street runs, in degrees clockwise from east; 0 for what is not a street. */
+    final float angle;
     /** Pixels; set by the painter. */
     float width;
 
-    Label(String text, Kind kind, double x, double y) {
+    Label(String text, Kind kind, double x, double y, float angle) {
         this.text = text;
         this.kind = kind;
         this.x = x;
         this.y = y;
+        this.angle = angle;
+    }
+
+    /** The turn on the screen that this name needs, so that it can be read from below. @param bearing of the map */
+    float turn(float bearing) {
+        if (kind.type != Kind.Type.ROAD) return 0;
+        float a = (angle - bearing) % 180;
+        return a > 90 ? a - 180 : a <= -90 ? a + 180 : a;
     }
 
     boolean isPlace() {

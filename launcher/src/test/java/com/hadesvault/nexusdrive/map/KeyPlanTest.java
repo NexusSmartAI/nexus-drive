@@ -41,4 +41,21 @@ public class KeyPlanTest {
         assertFalse(new KeyPlan(336, 120, false).zoom);
         assertFalse("too narrow for two", new KeyPlan(140, 208, false).zoom);
     }
+
+    /** The mark of the car is about 20 to each side of this place. */
+    @Test
+    public void neitherKeysNorPlateCoverTheCar() {
+        assertEquals("the samples", 260, new KeyPlan(520, 392, false).carX(520), 0);
+        assertTrue("as before on the samples", KeyPlan.lowest(392) > 0.6f * 392);
+        assertTrue(KeyPlan.lowest(208) <= 208 - 110 - 20);
+        for (int w = 160; w < 700; w += 9) {
+            for (int h = 100; h < 500; h += 9) {
+                KeyPlan k = new KeyPlan(w, h, false);
+                float x = k.carX(w);
+                assertTrue(w + " " + h, x > 0 && x <= w / 2f);
+                if (w >= 230) assertTrue(w + " " + h, x + 20 <= w - k.taken);
+                assertEquals("mirrored", w - x, new KeyPlan(w, h, true).carX(w), 0.01f);
+            }
+        }
+    }
 }

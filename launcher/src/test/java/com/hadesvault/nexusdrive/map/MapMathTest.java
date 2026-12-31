@@ -336,4 +336,20 @@ public class MapMathTest {
         assertTrue(MapSection.looksLikeNavigation("Maps", "com.google.android.apps.maps") > 0);
         assertEquals(0, MapSection.looksLikeNavigation("Radio", "com.example.fm"));
     }
+
+    /** At the level that the car sees, a main street is a band and a side street still a clear one. */
+    @Test
+    public void streetsStandOutNearTheCar() {
+        assertEquals("as on the samples", 7, Kind.MINOR.width(16, 256), 0.5);
+        assertEquals(10, Kind.TERTIARY.width(16, 256), 0.5);
+        assertEquals(15, Kind.SECONDARY.width(16, 256), 1);
+        assertEquals("further out nothing has changed", 1.9, Kind.MINOR.width(14, 256), 0.01);
+        assertTrue(Kind.PATH.width(16, 256) < 2);
+        for (int z = 8; z <= 18; z++) {
+            for (Kind k : new Kind[]{Kind.MINOR, Kind.TERTIARY, Kind.SECONDARY, Kind.PRIMARY, Kind.TRUNK}) {
+                assertTrue(k.width(z, 256) <= Kind.values()[k.ordinal() + 1].width(z, 256));
+                assertTrue(k.width(z, 256) <= k.width(z + 1, 256));
+            }
+        }
+    }
 }
