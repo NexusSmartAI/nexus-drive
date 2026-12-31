@@ -9,6 +9,8 @@ python tools/pictures/make.py
 It needs Python 3 with Pillow, a JDK from version 17, `android.jar` of the SDK 35 (`ANDROID_HOME` or `--android`), Edge or Chrome, Arial or Liberation
 Sans, and NexusRadar in the folder beside this one (or `--radar`). The pictures go to `docs/pictures` of both projects. All options: `--help`.
 
+The screens of NexusDrive by themselves, drawn by the real classes: see `tools/screens`.
+
 `scenes.py` says which pictures there are. Other ways to run it:
 - `--recorder FOLDER` makes all pages for the set-up of another recorder (`recorder.py`), for looking at them during the work. Only one of them stands in a README.
 - `--svg FOLDER` writes the drawings of the README pictures as SVG and changes no picture. The website takes its screens from them.

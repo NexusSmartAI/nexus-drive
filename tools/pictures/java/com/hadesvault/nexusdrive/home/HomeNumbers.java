@@ -5,6 +5,7 @@
 package com.hadesvault.nexusdrive.home;
 
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.Theme;
 
 import java.util.EnumSet;
 
@@ -34,8 +35,8 @@ public final class HomeNumbers {
         return "\"" + name + "\":\"" + String.format("#%06X", argb & 0xFFFFFF) + "\"";
     }
 
-    private static String colors(boolean night) {
-        Palette p = Palette.of(night);
+    private static String colors(Theme theme) {
+        Palette p = Palette.of(theme);
         return "{" + String.join(",", color("background", p.background), color("surface", p.surface), color("raised", p.raised),
                 color("text", p.text), color("dim", p.textDim), color("line", p.line), color("accent", p.accent),
                 color("onAccent", p.onAccent), color("warning", p.warning), color("danger", p.danger)) + "}";
@@ -46,6 +47,6 @@ public final class HomeNumbers {
         int width = Integer.parseInt(a[0]);
         int height = Integer.parseInt(a[1]);
         System.out.println("{\"window\":" + plan(width, height, true) + ",\"plain\":" + plan(width, height, false)
-                + ",\"dark\":" + colors(true) + ",\"light\":" + colors(false) + "}");
+                + ",\"dark\":" + colors(Theme.GRAPHITE) + "}");
     }
 }

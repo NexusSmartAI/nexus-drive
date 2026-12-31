@@ -18,6 +18,5 @@ def all(drive, radar, parts, numbers):
         "home-dark": ("drive", home.draw("dark")),
         "home-map": ("drive", home.draw("dark", seen=None)),
         "home-reversing": ("drive", home.draw("dark", seen="reversing", kmh=4)),
-        "home-light": ("drive", home.draw("light")),
         "home-360-window": ("drive", home.draw("dark", window=True)),
     }
