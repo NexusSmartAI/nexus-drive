@@ -6,8 +6,8 @@ android {
     namespace "com.hadesvault.nexusdrive"
     defaultConfig {
         applicationId "com.hadesvault.nexusdrive"
-        versionCode 9
-        versionName "0.6.0"
+        versionCode 10
+        versionName "0.6.1"
         ndk {
             // Car players, as in NexusRadar. The ONNX Runtime library for other processors would only make the app bigger.
             // For a smaller APK with one of them only: -PnexusdriveAbi=armeabi-v7a
