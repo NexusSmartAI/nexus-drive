@@ -14,17 +14,6 @@
     <string name="info_searching">Searching for GPS</string>
 
     <string name="info_weather_title">Weather</string>
-    <string name="info_weather_permission">Weather needs the location permission.</string>
-    <string name="info_weather_off">Weather is switched off.</string>
-    <string name="info_weather_position">Weather waits for the first GPS position.</string>
-    <string name="info_weather_network">Weather waits for the internet.</string>
-    <string name="info_weather_failed">The weather could not be loaded.</string>
-    <string name="info_weather_loading">Loading weather</string>
-    <string name="info_feels">Feels like %1$s</string>
-    <string name="info_wind">Wind %1$s %2$s</string>
-    <string name="info_humidity">Humidity %1$s%%</string>
-    <string name="info_weather_footer">Weather data by Open-Meteo.com, %1$s</string>
-    <string name="info_weather_footer_short">Open-Meteo, %1$s</string>
     <string name="info_age_now">now</string>
     <string name="info_age_minutes">%1$d min ago</string>
     <string name="info_age_hours">%1$d h ago</string>

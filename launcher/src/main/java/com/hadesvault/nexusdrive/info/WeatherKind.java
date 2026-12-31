@@ -8,29 +8,21 @@ import com.hadesvault.nexusdrive.R;
 
 /** The WMO weather codes in the few groups that a driver can tell apart at a glance. */
 enum WeatherKind {
-    CLEAR(R.string.info_sky_clear, R.drawable.info_sky_sun, R.drawable.info_sky_moon),
-    PARTLY(R.string.info_sky_partly, R.drawable.info_sky_partly, R.drawable.info_sky_partly_night),
-    CLOUDY(R.string.info_sky_cloudy, R.drawable.info_sky_cloud, R.drawable.info_sky_cloud),
-    FOG(R.string.info_sky_fog, R.drawable.info_sky_fog, R.drawable.info_sky_fog),
-    DRIZZLE(R.string.info_sky_drizzle, R.drawable.info_sky_drizzle, R.drawable.info_sky_drizzle),
-    RAIN(R.string.info_sky_rain, R.drawable.info_sky_rain, R.drawable.info_sky_rain),
-    HEAVY_RAIN(R.string.info_sky_heavy_rain, R.drawable.info_sky_rain, R.drawable.info_sky_rain),
-    SNOW(R.string.info_sky_snow, R.drawable.info_sky_snow, R.drawable.info_sky_snow),
-    THUNDER(R.string.info_sky_thunder, R.drawable.info_sky_thunder, R.drawable.info_sky_thunder),
-    UNKNOWN(R.string.info_sky_unknown, R.drawable.info_sky_cloud, R.drawable.info_sky_cloud);
+    CLEAR(R.string.info_sky_clear),
+    PARTLY(R.string.info_sky_partly),
+    CLOUDY(R.string.info_sky_cloudy),
+    FOG(R.string.info_sky_fog),
+    DRIZZLE(R.string.info_sky_drizzle),
+    RAIN(R.string.info_sky_rain),
+    HEAVY_RAIN(R.string.info_sky_heavy_rain),
+    SNOW(R.string.info_sky_snow),
+    THUNDER(R.string.info_sky_thunder),
+    UNKNOWN(R.string.info_sky_unknown);
 
     final int text;
-    private final int dayIcon;
-    private final int nightIcon;
 
-    WeatherKind(int text, int dayIcon, int nightIcon) {
+    WeatherKind(int text) {
         this.text = text;
-        this.dayIcon = dayIcon;
-        this.nightIcon = nightIcon;
-    }
-
-    int icon(boolean day) {
-        return day ? dayIcon : nightIcon;
     }
 
     static WeatherKind of(int code) {

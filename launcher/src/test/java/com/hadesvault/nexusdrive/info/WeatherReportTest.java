@@ -123,11 +123,7 @@ public class WeatherReportTest {
     }
 
     @Test
-    public void hoursAsText() {
-        assertEquals("00:00", WeatherWidget.hour(0, true));
-        assertEquals("12 AM", WeatherWidget.hour(0, false));
-        assertEquals("12 PM", WeatherWidget.hour(12, false));
-        assertEquals("11 PM", WeatherWidget.hour(23, false));
+    public void theHourOfThePlace() {
         assertEquals(23, WeatherMoment.localHour(1800, -5400));
     }
 
