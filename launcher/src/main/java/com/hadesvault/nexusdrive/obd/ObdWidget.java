@@ -7,11 +7,8 @@ package com.hadesvault.nexusdrive.obd;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
@@ -23,11 +20,11 @@ import com.hadesvault.nexusdrive.core.Widget;
 import com.hadesvault.nexusdrive.core.WidgetHost;
 import com.hadesvault.nexusdrive.core.WidgetState;
 
-/** A few live values from the car. When there is no connection it says why instead. */
+/**
+ * A few live values from the car. While no car answers it shows the trip instead, and only when the user has to do something
+ * for an adapter that he has named does it say so.
+ */
 final class ObdWidget implements Widget {
-    /** Below this height the title gives its place to the sentence. */
-    private static final int LOW_CARD_DP = 116;
-
     private WidgetHost host;
     private Palette palette;
     private FrameLayout root;
@@ -96,9 +93,8 @@ final class ObdWidget implements Widget {
         if (!visible) return;
         LinkBoard board = ObdLink.get(host.core()).board();
         Phase phase = board.phase();
-        // Nobody has asked for an adapter, so nothing here asks for one.
-        boolean quiet = !ObdKeys.named(host.core().settings()) && phase != Phase.CONNECTED
-                && phase != Phase.WAITING_CAR;
+        // Nobody has asked for an adapter, so nothing here asks for one. The sign in the top bar tells that it is looked for.
+        boolean quiet = phase != Phase.CONNECTED && !(phase.needsUser() && ObdKeys.named(host.core().settings()));
         if (quiet && trip != null && drawn != null) {
             drawn = phase;
         } else if (phase != drawn) {
@@ -121,49 +117,22 @@ final class ObdWidget implements Widget {
             trip = new TripView(c, host, palette);
             trip.setOnClickListener(v -> open());
             trip.begin();
+            host.still(TripStill.ALWAYS);
             content = trip;
         } else if (phase == Phase.CONNECTED) {
-            values = new ValuesView(c, palette);
+            values = new ValuesView(c, palette, host::still);
             content = values;
             content.setOnClickListener(v -> open());
             content.setContentDescription(c.getString(R.string.obd_widget_spoken, c.getString(phase.textRes)));
-        } else if (phase == Phase.NO_PERMISSION) {
-            content = Ui.message(c, palette, c.getString(phase.textRes), c.getString(R.string.obd_allow),
-                    () -> host.requestPermissions(Manifest.permission.BLUETOOTH_CONNECT));
-        } else if (phase.needsUser()) {
-            content = Ui.message(c, palette, c.getString(phase.textRes), c.getString(R.string.obd_set_up),
-                    () -> host.openSettings(ObdSection.ID));
         } else {
-            content = waiting(c, phase);
-            content.setOnClickListener(v -> open());
+            host.still(null);
+            boolean allow = phase == Phase.NO_PERMISSION;
+            content = Ui.message(c, palette, c.getString(phase.textRes), c.getString(allow ? R.string.obd_allow : R.string.obd_set_up),
+                    allow ? () -> host.requestPermissions(Manifest.permission.BLUETOOTH_CONNECT)
+                            : () -> host.openSettings(ObdSection.ID));
         }
         root.addView(content, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
-    }
-
-    private View waiting(Context c, Phase phase) {
-        TextView title = Ui.text(c, palette.text, 22);
-        int low = Ui.dp(c, LOW_CARD_DP);
-        LinearLayout box = new LinearLayout(c) {
-            @Override
-            protected void onMeasure(int widthSpec, int heightSpec) {
-                int wanted = MeasureSpec.getSize(heightSpec) < low ? GONE : VISIBLE;
-                if (title.getVisibility() != wanted) title.setVisibility(wanted);
-                super.onMeasure(widthSpec, heightSpec);
-            }
-        };
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        int pad = Ui.dp(c, Ui.GAP);
-        box.setPadding(pad, pad, pad, pad);
-        title.setText(R.string.obd_app_name);
-        title.setGravity(Gravity.CENTER);
-        box.addView(title);
-        TextView text = Ui.text(c, palette.textDim, Ui.TEXT_MIN);
-        text.setText(phase.textRes);
-        text.setGravity(Gravity.CENTER);
-        box.addView(text);
-        return box;
     }
 
     private void open() {

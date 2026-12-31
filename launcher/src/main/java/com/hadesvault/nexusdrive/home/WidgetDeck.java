@@ -24,6 +24,7 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -284,7 +285,8 @@ final class WidgetDeck {
 
         @Override
         public void still(Still part) {
-            if (card.runner != runner) return;
+            // The same drawing again is no reason for a new picture.
+            if (card.runner != runner || Objects.equals(part, card.still)) return;
             card.still = part;
             activity.stillChanged(card);
         }

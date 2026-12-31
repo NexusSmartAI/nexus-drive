@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In the ring of the speed there is room for two short lines. -->
+    <string-array name="frame_speed_permission">
+        <item>Allow</item>
+        <item>location</item>
+    </string-array>
+    <string-array name="frame_speed_off">
+        <item>Location</item>
+        <item>is off</item>
+    </string-array>
+    <string-array name="frame_speed_no_gps">
+        <item>No GPS</item>
+        <item>receiver</item>
+    </string-array>
+    <string name="frame_speed_spoken">%1$s %2$s</string>
+    <string name="frame_heading_spoken">%1$s %2$s, direction %3$s</string>
+    <string name="frame_action_spoken">%1$s %2$s</string>
+
+    <!-- The weather has a narrow place, so one short sentence each. -->
+    <string name="frame_weather_off">Weather is off</string>
+    <string name="frame_weather_permission">Weather needs location</string>
+    <string name="frame_weather_position">Waiting for GPS</string>
+    <string name="frame_weather_network">Waiting for internet</string>
+    <string name="frame_weather_failed">No weather now</string>
+    <string name="frame_weather_loading">Loading weather</string>
+    <string name="frame_location_off">Location is off</string>
+    <string name="frame_no_gps">No GPS receiver</string>
+    <string name="frame_settings">Settings</string>
+    <!-- The licence asks for this name beside the weather. -->
+    <string name="frame_weather_credit">Open-Meteo.com</string>
+    <string name="frame_weather_age_hours">%1$d h</string>
+    <string name="frame_weather_age_days">%1$d d</string>
+    <string name="frame_weather_spoken">%1$s %2$s. %3$s, %4$s</string>
+
+    <string name="frame_average_unit">Ø %1$s</string>
+    <string name="frame_trip_spoken">Trip: %1$s h, %2$s %3$s, average %4$s</string>
+
+    <!-- Above a car value that has no sign. As short as possible. -->
+    <string name="frame_car_speed">Speed</string>
+    <string name="frame_car_load">Load</string>
+    <string name="frame_car_hybrid">Hybrid</string>
+    <string name="frame_car_fuel">Fuel</string>
+    <string name="frame_car_throttle">Throttle</string>
+    <string name="frame_car_pedal">Pedal</string>
+    <string name="frame_car_intake">Intake</string>
+    <string name="frame_car_outside">Outside</string>
+    <string name="frame_car_oil">Oil</string>
+    <string name="frame_car_catalyst">Catalyst</string>
+    <string name="frame_car_air">Air</string>
+    <string name="frame_car_pressure">Pressure</string>
+</resources>

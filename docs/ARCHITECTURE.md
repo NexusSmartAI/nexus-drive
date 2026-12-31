@@ -414,7 +414,7 @@ final class ObdGate {
 - `ObdFacts` offers the state of the link and, on request, what adapter and car tell about themselves (`CarFacts`). Of the vehicle number it gives only the
   part with maker and model.
 - Without a choice (`Kind.AUTO`) `AdapterSearch` (tested) picks the paired devices with a usual name; `LinkRunner` gets another one for each attempt, so the pauses stay the same. None there: it looks again every 2 minutes, without a thread.
-- `TripView` shows `TripMeter` (tested) while no adapter answers and none was named.
+- `TripView` shows `TripMeter` (tested) while no adapter answers. Only when the user has to do something for an adapter that he has named does the card say so.
 - `ObdLink` counts its viewers (`Cancel watch(Rate rate, Runnable changed)`) and closes the link when none is left.
 - `ObdKeys.choices` leaves a hybrid-only value out of the settings until the connected car has offered it. The live page shows only what the car offers.
 - Wi-Fi address: numeric private IPv4 only (10/8, 172.16/12, 192.168/16); no name lookup. The socket is always bound to a Wi-Fi or cable
@@ -435,7 +435,9 @@ final class ObdGate {
   move together with the views around it. A page gets its widget when it is seen for the first time.
 - `PageMemory` (tested) keeps the chosen page until the next start of the player (`Settings.Global.BOOT_COUNT`) or a sleep of a minute.
 - `StripView` draws clock and icons. `HomeActivity` wakes it at each full second (`ClockText.pause`, so it does not drift), only while home is visible and the drawer is closed.
-  The two figures of the seconds are a small child view: a tick draws only that; the bar itself is drawn again at a new minute or another state.
+  It is drawn again only at a new minute or another state.
+- `WarnPlate` (over the map) and `Veil` (darker tiles) follow `RadarNews`, as `SpeedView` does with its segment. They come and go at once.
+- `Dial` and `LitArc` are shared by the trip and the car values: `Dial.bake()` for the picture behind the screen, the object itself for number and light.
 - `HomeKeys.forgetOld` removes the settings of versions with movable widgets and a car name.
 - `HomeActivity` handles configuration changes itself; it lays the same widgets out again instead of creating them again.
 - Widgets are shown in `onStart` and hidden in `onStop`, and hidden while the drawer covers them. `onNewIntent` closes the drawer.

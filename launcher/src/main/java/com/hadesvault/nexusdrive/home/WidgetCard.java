@@ -25,13 +25,16 @@ import com.hadesvault.nexusdrive.core.WidgetRunner;
 import com.hadesvault.nexusdrive.core.WidgetSpec;
 import com.hadesvault.nexusdrive.core.WorkCount;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * The card around one widget. Its tile belongs to the picture behind the screen, see HomeStill, so it has no background. It also catches faults in the views of the widget (measuring, drawing, touch),
- * which the runner cannot see, so that they end in a message on this card only.
+ * The card around one widget. Its tile belongs to the picture behind the screen, see HomeStill, so it has no background. It
+ * also catches faults in the views of the widget (measuring, drawing, touch), which the runner cannot see, so that they end in a message on this card only.
  */
 final class WidgetCard extends FrameLayout {
+    private static final List<String> LOW = Arrays.asList(WidgetSpec.WEATHER, WidgetSpec.SPEED, WidgetSpec.OBD);
     final WidgetSpec spec;
     /** Null before the widget is created and after a fault. Managed by WidgetDeck. */
     WidgetRunner runner;
@@ -59,7 +62,8 @@ final class WidgetCard extends FrameLayout {
         this.onFault = onFault;
         this.work = Core.get(c).work();
         this.palette = p;
-        setClipToOutline(true);
+        // Round corners cost the graphics chip something with each picture, and the low row draws nothing near them.
+        setClipToOutline(!LOW.contains(spec.id));
         int radius = Ui.dp(c, BigPlace.holds(spec.id) ? BigPlace.CARD_RADIUS : Ui.RADIUS);
         // Its own, because a card without a background has to be round as well.
         setOutlineProvider(new ViewOutlineProvider() {

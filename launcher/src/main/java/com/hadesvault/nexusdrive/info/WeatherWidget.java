@@ -9,30 +9,32 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.provider.Settings;
-import android.text.format.DateFormat;
 import android.view.View;
 
 import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
+import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.Units;
 import com.hadesvault.nexusdrive.core.WidgetState;
 
-import java.util.Locale;
-
-/** Weather now and in the next hours, from Open-Meteo. */
+/** The weather of now, from Open-Meteo. A tap opens its settings, with the links to the source and to the licence. */
 final class WeatherWidget extends Panel {
+    /** From this age on the card says how old it is. */
+    private static final int OLD_MINUTES = 60;
+    /** Of the credit, in sp. */
+    private static final int LEAST_CREDIT = 15;
+
     private WeatherFeed feed;
     private WeatherView view;
+    /** What stands in the picture behind the screen now; null for only the tile. */
+    private WeatherArt art;
     private Cancel network = Cancel.NONE;
 
     @Override
     View content(Context c) {
         view = new WeatherView(c, palette);
-        view.setOnClickListener(v -> {
-            if (feed != null) feed.refresh();
-        });
-        // The page there has the links to Open-Meteo and to the licence.
-        view.onCredit(() -> host.openSettings(InfoModule.WEATHER_SECTION));
+        view.setOnClickListener(v -> host.openSettings(InfoModule.WEATHER_SECTION));
+        art = null;
         fill();
         return view;
     }
@@ -40,7 +42,7 @@ final class WeatherWidget extends Panel {
     @Override
     void start() {
         if (!core().settings().get(InfoKeys.WEATHER_ON)) {
-            say(WidgetState.Status.NEEDS_SETUP, "switched_off", R.string.info_weather_off, R.string.info_set_up,
+            tell(WidgetState.Status.NEEDS_SETUP, "switched_off", R.string.frame_weather_off, R.string.info_set_up,
                     () -> host.openSettings(InfoModule.WEATHER_SECTION));
             return;
         }
@@ -71,31 +73,37 @@ final class WeatherWidget extends Panel {
         }
         switch (feed.need()) {
             case PERMISSION:
-                say(WidgetState.Status.NEEDS_SETUP, "no_permission", R.string.info_weather_permission,
+                tell(WidgetState.Status.NEEDS_SETUP, "no_permission", R.string.frame_weather_permission,
                         R.string.info_allow, () -> host.requestPermissions(
                                 Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION));
                 break;
             case LOCATION_OFF:
-                say(WidgetState.Status.NEEDS_SETUP, "location_off", R.string.info_location_off,
-                        R.string.info_open_settings,
+                tell(WidgetState.Status.NEEDS_SETUP, "location_off", R.string.frame_location_off,
+                        R.string.frame_settings,
                         () -> host.start(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
                 break;
             case NO_GPS:
-                say(WidgetState.Status.ERROR, "no_gps", R.string.info_no_gps, 0, null);
+                tell(WidgetState.Status.ERROR, "no_gps", R.string.frame_no_gps, 0, null);
                 break;
             case POSITION:
-                say(WidgetState.Status.WAITING, "position", R.string.info_weather_position, 0, null);
+                tell(WidgetState.Status.WAITING, "position", R.string.frame_weather_position, 0, null);
                 break;
             case NETWORK:
-                say(WidgetState.Status.WAITING, "no_network", R.string.info_weather_network, 0, null);
+                tell(WidgetState.Status.WAITING, "no_network", R.string.frame_weather_network, 0, null);
                 break;
             case SERVER:
-                say(WidgetState.Status.ERROR, "server", R.string.info_weather_failed, R.string.info_try_again,
+                tell(WidgetState.Status.ERROR, "server", R.string.frame_weather_failed, R.string.info_try_again,
                         this::retry);
                 break;
             default:
-                say(WidgetState.Status.WAITING, "loading", R.string.info_weather_loading, 0, null);
+                tell(WidgetState.Status.WAITING, "loading", R.string.frame_weather_loading, 0, null);
         }
+    }
+
+    private void tell(WidgetState.Status status, String code, int text, int button, Runnable onTap) {
+        if (art != null) host.still(null);
+        art = null;
+        say(status, code, text, button, onTap);
     }
 
     private void retry() {
@@ -108,36 +116,26 @@ final class WeatherWidget extends Panel {
         if (m == null || view == null) return;
         Context c = host.context();
         Units units = Units.of(core().settings());
-        WeatherReport r = f.stored().report;
         WeatherKind kind = WeatherKind.of(m.code);
-
-        String wind = c.getString(R.string.info_wind, units.speed(m.wind), c.getString(units.speedLabel()));
-        String humidity = c.getString(R.string.info_humidity, Units.number(m.humidity, 0));
-        String[] details = Float.isNaN(m.feelsLike) ? new String[0]
-                : new String[]{c.getString(R.string.info_feels, degrees(units, m.feelsLike)), wind, humidity};
-
-        WeatherView.Hour[] hours = new WeatherView.Hour[Math.max(0, r.hourTime.length - m.nextHour)];
-        boolean wide = DateFormat.is24HourFormat(c);
-        for (int i = 0; i < hours.length; i++) {
-            int h = m.nextHour + i;
-            hours[i] = new WeatherView.Hour(hour(WeatherMoment.localHour(r.hourTime[h], r.offset), wide),
-                    WeatherKind.of(r.hourCode[h]).icon(r.hourDay[h]), degrees(units, r.hourTemperature[h]),
-                    Float.isNaN(r.hourRain[h]) ? "" : Units.number(r.hourRain[h], 0) + "%");
-        }
-        String age = age(c.getResources(), m.ageMinutes);
-        view.set(kind.icon(m.day), degrees(units, m.temperature), c.getString(kind.text), details, hours,
-                c.getString(R.string.info_weather_credit), age, c.getString(R.string.info_weather_footer, age),
-                c.getString(R.string.info_weather_footer_short, age), m.old);
+        String temperature = degrees(units, m.temperature);
+        String credit = c.getString(R.string.frame_weather_credit);
+        boolean old = m.ageMinutes >= OLD_MINUTES;
+        WeatherArt now = new WeatherArt(kind, m.day, old, credit, Ui.sp(c, LEAST_CREDIT));
+        // Only a new sky is worth a new picture.
+        if (!now.equals(art)) host.still(now);
+        art = now;
+        view.set(temperature, old ? shortAge(c.getResources(), m.ageMinutes) : "", c.getString(R.string.frame_weather_spoken,
+                temperature, c.getString(kind.text), c.getString(R.string.info_weather_credit), age(c.getResources(), m.ageMinutes)));
     }
 
     private static String degrees(Units units, float celsius) {
         return Float.isNaN(celsius) ? Units.DASH : units.temperature(celsius) + "\u00B0";
     }
 
-    static String hour(int hour, boolean wide) {
-        if (wide) return String.format(Locale.ROOT, "%02d:00", hour);
-        int h = hour % 12 == 0 ? 12 : hour % 12;
-        return h + (hour < 12 ? " AM" : " PM");
+    private static String shortAge(Resources r, long minutes) {
+        long hours = minutes / 60;
+        return hours < 48 ? r.getString(R.string.frame_weather_age_hours, hours)
+                : r.getString(R.string.frame_weather_age_days, hours / 24);
     }
 
     private static String age(Resources r, long minutes) {
