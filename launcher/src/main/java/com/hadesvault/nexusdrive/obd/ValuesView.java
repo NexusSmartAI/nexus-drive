@@ -17,7 +17,6 @@ import com.hadesvault.nexusdrive.core.Ui;
 import com.hadesvault.nexusdrive.core.Units;
 import com.hadesvault.nexusdrive.home.Dial;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -26,7 +25,7 @@ import java.util.function.Consumer;
 final class ValuesView extends View {
     private final Palette palette;
     private final Consumer<Still> still;
-    private List<Metric> metrics = Collections.emptyList();
+    private List<Metric> metrics;
     private Dial[] dials = {};
 
     ValuesView(Context c, Palette p, Consumer<Still> still) {
@@ -38,7 +37,7 @@ final class ValuesView extends View {
     }
 
     void metrics(List<Metric> list) {
-        if (metrics.equals(list)) return;
+        if (list.equals(metrics)) return;
         metrics = list;
         dials = new Dial[Math.min(DialRow.MOST, list.size())];
         for (int i = 0; i < dials.length; i++) dials[i] = new Dial(getContext(), palette, true, 30);

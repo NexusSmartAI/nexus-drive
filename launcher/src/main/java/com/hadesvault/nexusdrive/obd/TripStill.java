@@ -9,12 +9,20 @@ import com.hadesvault.nexusdrive.core.Material;
 import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.home.Dial;
 
-/** What never moves of the trip. The car always stands at the end of its way: the bar measures nothing. */
+/** What never moves of the trip. The car always stands at the end of its way: the bar measures nothing. Without a way it is dark. */
 final class TripStill implements Still {
-    /** Always the same one, so that home knows when nothing has changed. */
-    static final TripStill ALWAYS = new TripStill();
+    // Always the same two, so that home knows when nothing has changed.
+    private static final TripStill KNOWN = new TripStill(true);
+    private static final TripStill UNKNOWN = new TripStill(false);
 
-    private TripStill() {
+    private final boolean known;
+
+    private TripStill(boolean known) {
+        this.known = known;
+    }
+
+    static TripStill of(boolean known) {
+        return known ? KNOWN : UNKNOWN;
     }
 
     @Override
@@ -30,7 +38,7 @@ final class TripStill implements Still {
         float top = t.y + 21.5f * k;
         m.rect(t.barLeft, top, t.barWidth, 10 * k, 5 * k, Material.down(top, top + 10 * k, m.p.well0, m.p.well1));
         m.wellEdge(t.barLeft, top, t.barWidth, 10 * k, 5 * k, 0.25f);
-        m.rect(t.barLeft + 2 * k, top + 2 * k, t.barWidth - 40 * k, 6 * k, 3 * k,
+        if (known) m.rect(t.barLeft + 2 * k, top + 2 * k, t.barWidth - 40 * k, 6 * k, 3 * k,
                 Material.down(top + 2 * k, top + 8 * k, m.p.lit0, m.p.lit1));
         CarArt.own(m, t.barLeft + t.barWidth - 28 * k, top + 5 * k, 0.27f * k, 90);
     }

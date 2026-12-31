@@ -20,8 +20,10 @@ import com.hadesvault.nexusdrive.core.Widget;
 import com.hadesvault.nexusdrive.core.WidgetHost;
 import com.hadesvault.nexusdrive.core.WidgetState;
 
+import java.util.List;
+
 /**
- * A few live values from the car. While no car answers it shows the trip instead, and only when the user has to do something
+ * A few live values from the car. While no car answers, or no value is chosen, it shows the trip instead, and only when the user has to do something
  * for an adapter that he has named does it say so.
  */
 final class ObdWidget implements Widget {
@@ -94,17 +96,23 @@ final class ObdWidget implements Widget {
         LinkBoard board = ObdLink.get(host.core()).board();
         Phase phase = board.phase();
         // Nobody has asked for an adapter, so nothing here asks for one. The sign in the top bar tells that it is looked for.
-        boolean quiet = phase != Phase.CONNECTED && !(phase.needsUser() && ObdKeys.named(host.core().settings()));
+        List<Metric> shown = ObdKeys.shown(host.core().settings());
+        boolean quiet = trip(phase, ObdKeys.named(host.core().settings()), shown.isEmpty());
         if (quiet && trip != null && drawn != null) {
             drawn = phase;
         } else if (phase != drawn) {
             build(phase, quiet);
             drawn = phase;
         }
-        if (phase == Phase.CONNECTED) {
-            values.metrics(ObdKeys.shown(host.core().settings()));
+        if (phase == Phase.CONNECTED && !quiet) {
+            values.metrics(shown);
             values.update(board, Core.elapsed(), Units.of(host.core().settings()));
         }
+    }
+
+    /** Whether the card shows the trip. @param named the user has chosen an adapter. @param nothing no value is chosen */
+    static boolean trip(Phase phase, boolean named, boolean nothing) {
+        return phase == Phase.CONNECTED ? nothing : !(phase.needsUser() && named);
     }
 
     private void build(Phase phase, boolean quiet) {
@@ -117,7 +125,6 @@ final class ObdWidget implements Widget {
             trip = new TripView(c, host, palette);
             trip.setOnClickListener(v -> open());
             trip.begin();
-            host.still(TripStill.ALWAYS);
             content = trip;
         } else if (phase == Phase.CONNECTED) {
             values = new ValuesView(c, palette, host::still);

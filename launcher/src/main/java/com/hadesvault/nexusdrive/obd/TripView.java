@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.view.View;
 
@@ -43,6 +44,9 @@ final class TripView extends View implements PositionSource.Listener {
     private float wayX;
     private float unitX;
     private float wayY;
+    /** Of the number: the same line, except for a dash. */
+    private float dashY;
+    private final Rect bounds = new Rect();
     private Cancel gps = Cancel.NONE;
 
     TripView(Context c, WidgetHost host, Palette palette) {
@@ -90,6 +94,7 @@ final class TripView extends View implements PositionSource.Listener {
 
     /** @param minutes less than 0 for unknown. @param metres or NaN. @param average metres per second, or NaN */
     void show(Units u, long minutes, double metres, boolean more, double average) {
+        host.still(TripStill.of(!Double.isNaN(metres)));
         Context c = getContext();
         String hours = TripMeter.time(minutes);
         int label = u.distanceLabel(metres);
@@ -141,13 +146,20 @@ final class TripView extends View implements PositionSource.Listener {
         wayX = plan.middle - (wide + space) / 2;
         unitX = wayX + wide + 7 * k;
         wayY = plan.y - 5 * k;
+        dashY = wayY;
+        if (!way.equals(Units.DASH)) return;
+        // A dash of large letters hangs far above the unit. It belongs beside the middle of it.
+        number.getTextBounds(way, 0, way.length(), bounds);
+        dashY -= bounds.exactCenterY();
+        unit.getTextBounds(wayUnit, 0, wayUnit.length(), bounds);
+        dashY += bounds.exactCenterY();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         time.draw(canvas);
         average.draw(canvas);
-        canvas.drawText(way, wayX, wayY, number);
+        canvas.drawText(way, wayX, dashY, number);
         canvas.drawText(wayUnit, unitX, wayY, unit);
     }
 }

@@ -95,4 +95,12 @@ public class WithoutAdapterTest {
         assertEquals(0, trip.metres(), 0);
         assertEquals(0, trip.minutes(t + TripMeter.END_MS + 2000));
     }
+
+    @Test
+    public void theTripStandsWhereNoValueCan() {
+        assertTrue("nobody asked for an adapter", ObdWidget.trip(Phase.NO_PERMISSION, false, false));
+        assertFalse("the user has to do something", ObdWidget.trip(Phase.NO_PERMISSION, true, false));
+        assertFalse(ObdWidget.trip(Phase.CONNECTED, true, false));
+        assertTrue("a car, but every place is empty", ObdWidget.trip(Phase.CONNECTED, true, true));
+    }
 }
