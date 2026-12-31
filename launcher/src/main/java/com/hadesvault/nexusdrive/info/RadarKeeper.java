@@ -41,6 +41,10 @@ public final class RadarKeeper {
 
         /** Radar goes on after its process has ended. @return false when Android does not allow it now */
         boolean again();
+
+        /** The service of Radar runs now, or not any more. */
+        default void runs(boolean on) {
+        }
     }
 
     /** The first picture of home, and perhaps the card, come first. */
@@ -66,7 +70,7 @@ public final class RadarKeeper {
 
     /** Once in each process of the home screen, whatever has started it. */
     public static void begin(Core core) {
-        Doing d = new Doing(core.app());
+        Doing d = new Doing(core.app(), RadarWatch.begin(core));
         d.keeper = new RadarKeeper(d, core.exec()::later, Core::elapsed);
         d.keeper.begin();
     }
@@ -82,12 +86,14 @@ public final class RadarKeeper {
         waiting.cancel();
         runs = true;
         since = clock.getAsLong();
+        actions.runs(true);
     }
 
     /** The process of Radar has ended while Radar ran. */
     void onEnded() {
         if (runs && clock.getAsLong() - since >= STEADY_MS) tries = 0;
         runs = false;
+        actions.runs(false);
         next();
     }
 
@@ -105,16 +111,24 @@ public final class RadarKeeper {
     void onStopped() {
         waiting.cancel();
         runs = false;
+        actions.runs(false);
         actions.unbind();
         actions.bind();
     }
 
     private static final class Doing implements Actions, ServiceConnection {
         private final Context app;
+        private final RadarWatch watch;
         private RadarKeeper keeper;
 
-        Doing(Context app) {
+        Doing(Context app, RadarWatch watch) {
             this.app = app;
+            this.watch = watch;
+        }
+
+        @Override
+        public void runs(boolean on) {
+            watch.runs(on);
         }
 
         @Override

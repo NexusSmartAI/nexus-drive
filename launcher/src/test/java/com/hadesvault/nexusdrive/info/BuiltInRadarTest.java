@@ -98,7 +98,7 @@ public class BuiltInRadarTest {
     /** The card needs onSetUp() and startNow(). */
     @Test
     public void thePanelIsNewEnough() {
-        assertTrue(RadarContract.VERSION >= 4);
+        assertTrue(RadarContract.VERSION >= 5);
     }
 
     @Test
