@@ -106,7 +106,7 @@ final class RadarWidget extends Panel {
 
     @Override
     View message(Context c, String sentence, String button, Runnable onTap) {
-        return new RadarCover(c, sentence, button, onTap);
+        return new RadarCover(c, palette, true, sentence, button, onTap);
     }
 
     @Override

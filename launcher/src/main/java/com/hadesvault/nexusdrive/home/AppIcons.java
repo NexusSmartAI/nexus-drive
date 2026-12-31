@@ -41,18 +41,24 @@ final class AppIcons {
      * Until then, or when the app has no usable icon, a neutral picture is shown.
      */
     static Cancel into(ImageView view, String component, Core core, Palette palette) {
+        return into(view, component, core, palette, SIZE_DP);
+    }
+
+    /** @param dp the icon is made for this size */
+    static Cancel into(ImageView view, String component, Core core, Palette palette, int dp) {
         LruCache<String, Bitmap> icons = cache(core.app());
-        Bitmap ready = icons.get(component);
+        String key = dp == SIZE_DP ? component : component + "@" + dp;
+        Bitmap ready = icons.get(key);
         if (ready != null) {
             show(view, ready);
             return Cancel.NONE;
         }
         view.setImageResource(R.drawable.home_app);
         view.setImageTintList(ColorStateList.valueOf(palette.textDim));
-        int size = Ui.dp(core.app(), SIZE_DP);
+        int size = Ui.dp(core.app(), dp);
         if (queue == null) queue = new LoadQueue(AT_ONCE, core.exec()::later);
         return queue.add(answer -> core.exec().load(() -> draw(core.app(), component, size), bitmap -> {
-            icons.put(component, bitmap);
+            icons.put(key, bitmap);
             show(view, bitmap);
             answer.accept(true);
         }, e -> {

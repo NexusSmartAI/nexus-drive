@@ -26,14 +26,18 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Cancel;
 import com.hadesvault.nexusdrive.core.Core;
 import com.hadesvault.nexusdrive.core.Palette;
+import com.hadesvault.nexusdrive.core.StillView;
 import com.hadesvault.nexusdrive.core.Ui;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** All apps with search. Also holds the ways to Android's settings and the factory home app. */
-final class DrawerView extends LinearLayout {
+/**
+ * All apps with search. Also holds the ways to Android's settings and the factory home app. Behind them lies the same ground
+ * as behind the home screen, at the same place of the screen. That picture exists only while the list is open.
+ */
+final class DrawerView extends FrameLayout {
     interface Actions {
         void open(AppEntry app);
 
@@ -50,6 +54,8 @@ final class DrawerView extends LinearLayout {
     private final AppAdapter adapter;
     private final GridView grid;
     private final FrameLayout note;
+    /** Null while closed. */
+    private StillView ground;
     private Cancel listening = Cancel.NONE;
     private List<AppEntry> found;
 
@@ -59,61 +65,95 @@ final class DrawerView extends LinearLayout {
         this.palette = p;
         this.actions = actions;
         this.repo = AppRepo.get(core);
-        setOrientation(VERTICAL);
         setBackgroundColor(p.background);
         // Taps between the icons must not reach the home screen.
         setClickable(true);
         setFocusableInTouchMode(true);
         int gap = Ui.dp(activity, Ui.GAP);
-        setPadding(gap, gap / 2, gap, 0);
+        LinearLayout all = new LinearLayout(activity);
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.setPadding(gap, gap * 2 / 3, gap, 0);
+        addView(all);
 
         LinearLayout top = new LinearLayout(activity);
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout field = new LinearLayout(activity);
         field.setGravity(Gravity.CENTER_VERTICAL);
-        field.setBackground(Ui.area(activity, p.raised));
-        field.setPadding(gap, 0, gap, 0);
+        field.setBackground(Ui.well(activity, p, Ui.KEY_RADIUS));
+        field.setPadding(gap * 3 / 2, 0, gap, 0);
         ImageView glass = new ImageView(activity);
         glass.setImageResource(R.drawable.home_search);
         glass.setImageTintList(ColorStateList.valueOf(p.textDim));
         field.addView(glass);
         search = searchField(activity);
-        field.addView(search, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
-        LayoutParams wide = new LayoutParams(0, Ui.dp(activity, Ui.TOUCH), 1);
-        wide.rightMargin = gap / 2;
-        top.addView(field, wide);
-        top.addView(Ui.iconButton(activity, p, R.drawable.home_house,
-                activity.getString(R.string.home_factory_home), () -> HomeApps.openFactoryHome(activity, p)));
-        top.addView(Ui.iconButton(activity, p, R.drawable.home_system,
-                activity.getString(R.string.home_android_settings), () -> HomeApps.openAndroidSettings(activity)));
-        top.addView(Ui.iconButton(activity, p, R.drawable.home_close, activity.getString(R.string.home_close),
-                actions::close));
-        addView(top);
+        field.addView(search, new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
+        top.addView(field, new LinearLayout.LayoutParams(0, Ui.dp(activity, Ui.TOUCH), 1));
+        key(top, R.drawable.home_house, R.string.home_factory_home, () -> HomeApps.openFactoryHome(activity, p));
+        key(top, R.drawable.home_system, R.string.home_android_settings, () -> HomeApps.openAndroidSettings(activity));
+        key(top, R.drawable.home_close, R.string.home_close, actions::close);
+        all.addView(top);
 
         adapter = new AppAdapter(core, p, true);
         grid = new GridView(activity);
-        grid.setNumColumns(GridView.AUTO_FIT);
-        grid.setColumnWidth(Ui.dp(activity, 124));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-        grid.setSelector(Ui.touchArea(activity, 0, p.text));
+        grid.setSelector(Ui.touchArea(activity, 0, p.text, Ui.KEY_RADIUS));
         grid.setClipToPadding(false);
-        grid.setPadding(0, gap / 2, 0, gap);
+        grid.setPadding(0, gap, 0, gap);
         grid.setAdapter(adapter);
-        grid.setOnItemClickListener((parent, v, at, id) -> actions.open(adapter.getItem(at)));
+        grid.setOnItemClickListener((parent, v, at, id) -> {
+            AppEntry app = adapter.getItem(at);
+            if (app != null) actions.open(app);
+            else SettingsActivity.open(activity, WidgetsSection.ID);
+        });
         grid.setOnItemLongClickListener((parent, v, at, id) -> {
-            actions.menu(adapter.getItem(at));
-            return true;
+            AppEntry app = adapter.getItem(at);
+            if (app != null) actions.menu(app);
+            return app != null;
         });
         note = new FrameLayout(activity);
         FrameLayout middle = new FrameLayout(activity);
         middle.addView(grid);
         middle.addView(note);
-        addView(middle, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        all.addView(middle, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+    }
+
+    private void key(LinearLayout to, int icon, int text, Runnable tap) {
+        Context c = getContext();
+        ImageView v = Ui.iconButton(c, palette, icon, c.getString(text), tap);
+        v.setBackground(Ui.key(c, palette, palette.mapKey0, palette.mapKey1, Ui.KEY_RADIUS));
+        int size = Ui.dp(c, Ui.TOUCH);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        lp.leftMargin = Ui.dp(c, Ui.GAP);
+        to.addView(v, lp);
+    }
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        // By the width of the screen, so that the menu beside the list changes nothing.
+        int wide = getResources().getConfiguration().screenWidthDp;
+        grid.setNumColumns(wide >= 1200 ? 6 : wide >= 1000 ? 5 : wide >= 560 ? 4 : 3);
+        // Larger letters of the player get their room.
+        float more = Math.max(0, Ui.sp(getContext(), 1) / Ui.dp(getContext(), 100) * 100 - 1) * 25;
+        adapter.row(Ui.dp(getContext(), (wide >= 1200 ? 158 : wide >= 1000 ? 140 : 128) + more));
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (ground == null) return;
+        // As large as the screen, so that the landscape does not jump. What is outside of the list is cut off.
+        View screen = (View) getParent();
+        ground.layout(-l, -t, screen.getWidth() - l, screen.getHeight() - t);
     }
 
     /** Starts to follow the list of apps. */
     void opened() {
         listening.cancel();
+        if (ground == null) {
+            ground = new StillView(getContext(), core.exec(), palette);
+            addView(ground, 0);
+        }
         listening = repo.listen(this::fill);
         repo.start();
         search.setText("");
@@ -126,12 +166,15 @@ final class DrawerView extends LinearLayout {
     void closed() {
         listening.cancel();
         hideKeyboard();
+        if (ground != null) removeView(ground);
+        ground = null;
     }
 
     void fill() {
         Set<String> hidden = new HashSet<>(core.settings().get(HomeKeys.HIDDEN));
         found = AppSearch.find(repo.apps(), search.getText().toString(), hidden);
-        adapter.set(found);
+        boolean all = search.length() == 0 && !found.isEmpty();
+        adapter.set(found, all && !hidden.isEmpty() ? getContext().getString(R.string.home_drawer_hidden, hidden.size()) : null);
         note.removeAllViews();
         if (!found.isEmpty()) return;
         Context c = getContext();

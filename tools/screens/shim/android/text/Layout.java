@@ -20,6 +20,12 @@ public abstract class Layout {
     float times = 1;
     boolean pad = true;
 
+    public static float getDesiredWidth(CharSequence text, TextPaint paint) {
+        float w = 0;
+        for (String line : text.toString().split("\n")) w = Math.max(w, paint.measureText(line));
+        return w;
+    }
+
     private float step() {
         return Math.round(paint.getFontSpacing()) * times + add;
     }
