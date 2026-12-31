@@ -64,7 +64,7 @@ The app also sees the list of installed apps, because it has to show them and ha
   notices that something else is shown there. Faults of Radar, for its own report, which goes only where you save it.
 - Numbers of Radar about its speed, one line a minute while it runs: pictures a second, their age, time of the detection, processor time, memory and events such as "stick out". No picture, place or found object. At most 1 MB.
   Also which way of the detection was the fastest on this player.
-- Crash traces, for the diagnostics. You can delete them under Settings, About, Diagnostics.
+- Crash traces, for the diagnostics. You can delete them under Settings, More, About, Diagnostics.
 - Not stored: a list of driven routes, the vehicle number (VIN), names of songs, camera pictures.
 - The Car data screen is closed to screenshots and to the pictures in Android's list of recent apps, so that the vehicle number cannot
   end up in one.

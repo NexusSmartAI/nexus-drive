@@ -212,7 +212,8 @@ public interface SettingsSection {
     default void onResult(RowHost host, int code, int resultCode, Intent data);
     default void onPermissions(RowHost host, int code, boolean allGranted);
     default void onLeave();
-    default boolean everyday();   // false: stands under "More"
+    default List<SettingsTile> tiles(RowHost host);   // large tiles on the first page
+    default boolean everyday();   // no longer asked
 }
 Row.info(title, summary)            Row.toggle(title, summary, Key<Boolean>)
 Row.choice(title, summary, key, values, labels)   Row.text(title, summary, Key<String>)
@@ -230,6 +231,21 @@ public interface RowHost {
   Home saves the open section ID and code in the instance state.
 - `Row.app` saves a flattened component name; open it with `Launch.app(context, component, boundsOrNull)`.
 
+The first page of the settings holds large tiles (`FirstPage`): those that sections add with `tiles()`, then Radar sound, Theme, Internet, My apps, Player settings,
+and "Finish set-up" while something is missing. Everything else stands behind "More" (`MorePage`) in these groups (`SettingsGroups`); a section that no group knows gets its own,
+before the others. `EverySettingTest` and `SettingsGroupsTest` keep every setting reachable. `openSettings(id)` opens the group with that section.
+
+| Group | Sections |
+|---|---|
+| Car | general, look |
+| Radar | radar |
+| Map | map, weather |
+| Camera and phone | camera, phone |
+| Car adapter | obd |
+| Home screen | widgets, media, internet |
+| Privacy | privacy |
+| About | about |
+
 | Section ID | Owner | Order | Holds |
 |---|---|---|---|
 | general | home | 0 | units, driver's side, home app, Android settings, other home app |
@@ -237,6 +253,7 @@ public interface RowHost {
 | widgets | home | 20 | shown widgets, dock, hidden apps |
 | internet | home | 90 | state of the internet, how the phone shares it |
 | map | map | 100 | file, download, online map and its saved pieces, orientation, navigation app |
+| radar | info | 210 | the pages of Radar and its set-up |
 | camera | info | 200 | camera app, floating window, note about the 360 window, direct preview and camera ID |
 | phone | info | 210 | app for CarPlay or Android Auto |
 | weather | info | 300 | on/off of network use, credit, licence |
@@ -289,7 +306,9 @@ line again, and there are at most two to the map server in one network. The call
   its blurred copy is made at a quarter of the size. `Shapes` turns SVG path texts into paths.
 - Home: `HomePane` puts the tiles of `HomePlan` into the picture; `WidgetHost.still()` adds the drawing of a card. Live values are drawn above by the views, with all objects made once. When the cards scroll, a second, clear `StillView` scrolls with them.
 - Lists that scroll take `Ui.tile`, `Ui.key` and `Ui.well`: the same material without a blur.
-- `python tools/screens/screens.py` draws the real screens on a PC and compares them with samples, see its README.
+- `python tools/screens/screens.py` draws the real screens on a PC, with the real drawing of Radar in its place, and compares them with samples, see its README.
+  `tools/pictures/make.py` takes the home screens of the README from it.
+- The list of all apps has a `StillView` of its own, of the same size, only while it is open. `DrawerView.opened` gets the tile of the menu, so that its shadow falls on both.
 - Keys: `HomeActivity` hands every key on (tested), and the app has no media session, so next, previous and play go to the app that plays. Voice and phone keys are left alone.
 - `NexusActivity`: base of every activity. Use `core()`, `palette()` and `setContent(view)`; override `onPalette()` to recolour without
   a restart (home and map should).
@@ -388,7 +407,7 @@ called on first use and not inside `register()`.
   or `UNKNOWN`. Any value that is not a known idle one means `YES`. `CameraPreview` asks right before it opens a camera and each 300 ms while it is open, and closes it with the code
   `reversing`; that is no fault and does not lengthen the pauses. The camera window does not open by itself then either.
 - With a maker's 360 app (`View360.present`: our known package, or the properties `sys.vendor.xy360.*`) `CameraRules.mode` gives only the shortcut, and `CameraPreview` refuses to open as the last lock.
-- `CameraPreview` asks `CameraGuard.forbidden` of Radar before each opening, so one rule counts for both. On an unknown player it refuses until the owner has read the warning in Settings, Camera, "Show a camera directly", or on the page of Radar. It is one answer for the home screen and for Radar (`CameraConsent`, a file that both processes read).
+- `CameraPreview` asks `CameraGuard.forbidden` of Radar before each opening, so one rule counts for both. On an unknown player it refuses until the owner has read the warning in Settings, More, Camera and phone, "Show a camera directly", or on the page of Radar. It is one answer for the home screen and for Radar (`CameraConsent`, a file that both processes read).
 - `core.View360` holds what we know about the 360 app: package, main screen, size of its window in real pixels. Ways to embed it: [360-WINDOW.md](360-WINDOW.md).
 - Direct camera preview: close in `hide()`, in `onDisconnected` and `onError`. `CameraTrouble` and `CameraRules.retryPause` allow tries with growing pauses up to
   15 min, only on a camera that Android calls free. Hiding home does not shorten a pause; a sleep of the player, a good run or a tap does. When a

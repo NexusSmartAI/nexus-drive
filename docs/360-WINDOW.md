@@ -24,7 +24,7 @@ and after the next start of the player.
 In landscape, when this app is installed and the screen has room, the camera card is at least 364x486 real pixels. On 1280x720 it stands at x 904 to 1268,
 y 221 to 708; the big place with Radar and the map gets 540 pixels and the app for the phone 256 beside it. The rows still line up. The window covers no other card then.
 This place stays the same when other cards are hidden.
-Behind the window stand the button of the 360 app and the line "Move the 360 window here". Settings, Camera switches that line off.
+Behind the window stand the drawing that opens the 360 app and, on the first starts, a small sign with four arrows that says how to move the window. Settings, More, Camera and phone switches that sign off.
 On a screen without that room the cards keep their usual widths. The wide views of one camera (608x456) reach over most of the card for the phone beside it, but not over Radar or the map; no card can be that wide.
 
 ![Drawing: the 360 window on the camera card](pictures/home-360-window.png)
@@ -51,7 +51,7 @@ Newer ways do not exist on Android 9: `SurfaceControlViewHost` (Android 11) and 
 With changed firmware, root or a signature of the maker much more is possible. NexusDrive is an ordinary app and will not ask for that.
 
 ## Way 6: the camera in the card
-This is the only way that puts a live picture **into** the card. It is built in: Settings, Camera, "How to show it", "Show a camera directly". It is off by default, and it is not offered when the player has a 360 app of its maker: opening its cameras beside that app has crashed the camera service of a player, once while reversing.
+This is the only way that puts a live picture **into** the card. It is built in: Settings, More, Camera and phone, "How to show it", "Show a camera directly". It is off by default, and it is not offered when the player has a 360 app of its maker: opening its cameras beside that app has crashed the camera service of a player, once while reversing.
 - The player offers the cameras 2, 3, 8, 9, 10, 11 and 12. The 360 app held 12; the others were free. Android calls all of them "back", which says nothing. They may show
   one side of the car each, all four sides in one picture, the same picture several times, or nothing. Only a test of each one while parked would answer this.
 - The picture keeps its shape in the high, narrow card, with empty areas above and below.

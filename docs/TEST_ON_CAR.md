@@ -25,12 +25,12 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
    With the camera set to a floating window the bars stay on purpose.
 3. Open **All apps**, search for an app and open it. Press the home key: the home screen comes back.
 4. Hold an app: add it to the dock, then remove it again.
-5. In landscape the menu stands on the left. Once the country is known the menu goes to the side of the driver by itself. Settings, General, **Driver's side** can fix it.
+5. In landscape the menu stands on the left. Once the country is known the menu goes to the side of the driver by itself. Settings, More, Car, **Driver's side** can fix it.
 6. If the player can turn its screen, turn it: the layout changes and the widgets stay.
 7. The big place shows Radar first, with the names **Radar** and **Map** above it. Swipe to the side on the card, and tap the names: the page changes each time, without a black or white flash, and nothing of
    Radar stays above the map. Do it ten times, also quickly and while Radar shows its pictures. Swipe on a picture of Radar: its page must not open.
 8. Choose the map, open another app and come back: the map is still there. Restart the player: Radar comes first.
-9. Settings, Home screen: switch the map off. Radar stands alone, without names. Switch the phone card off: the camera card must not move. Switch both on again.
+9. Settings, More, Home screen: switch the map off. Radar stands alone, without names. Switch the phone card off: the camera card must not move. Switch both on again.
 10. The card **CarPlay / Android Auto** shows the icon and the name of the app of your player. Tap it: the app opens full screen. If it was not found, choose it with **Choose app**.
     If you have allowed access to the music and play something from the phone, the card may show the title and buttons. Report whether it does.
 
@@ -44,7 +44,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 3. If the card says that the player offers no GPS to apps, speed and weather cannot work on this player. Please report the model.
 
 ## 5. Internet and map
-1. Share the internet of your phone: switch on its Wi-Fi hotspot and join it in the Wi-Fi settings of the player. Settings, **Internet from your phone**
+1. Share the internet of your phone: switch on its Wi-Fi hotspot and join it in the Wi-Fi settings of the player. Settings, **Internet**
    must say **Connected: Wi-Fi**. If the player offers it, try Bluetooth too. With wireless CarPlay the Wi-Fi may be taken; then Bluetooth or cable.
 2. Tap **Map** above the big place. Within some seconds the map shows streets at the place of the car, without any download. The weather loads too.
 3. Switch the hotspot off. Speed, car data, camera and Radar go on. The map keeps what it has shown before; at a new place it says that it loads later.
@@ -53,7 +53,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 5. If Google Maps is installed: tap **Google Maps** on the map card. It opens at the present place, in a window over the card or full screen. Press the
    home key: the home screen comes back. With the 360 app that is known it must open full screen, and afterwards all cards stand where they were.
    If it was a window, close it: Android's bars go away again and the cards take the whole screen.
-6. Leave the internet on and tap nothing. About 3 to 10 minutes after the start the map card says that a map is loading, with percent. Settings, Map shows which one and its size: is it the right country, or the right part of a big one?
+6. Leave the internet on and tap nothing. About 3 to 10 minutes after the start the map card says that a map is loading, with percent. Settings, More, Map shows which one and its size: is it the right country, or the right part of a big one?
    Meanwhile the player must stay quick, and Radar too. Switch the internet off and on, and once the ignition: the percent must go on where they were, not begin at 0. Tap stop: it must stay stopped until you let it go on.
    Another map can be chosen by hand there, or a `.map` file from a USB stick.
 7. The map shows the right place and street names, with "Map data © OpenStreetMap contributors".
@@ -65,14 +65,14 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 11. Tap the credit at the bottom of the weather card: the weather settings open, with the links to Open-Meteo and the licence.
 
 ## 6. Camera
-1. Settings, Camera: choose the camera app. Tap the card: the app opens.
+1. Settings, More, Camera and phone: choose the camera app. Tap the card: the app opens.
    *With the 360 app that is known* it is chosen already, and the card is as big as its floating window. Move that window onto the card with your finger. Does it fit, without covering
    another card? Then note whether it is still there after another view of the camera, after shifting to reverse with your foot on the brake, and after the next start of the player.
-   This decides how it goes on, see [360-WINDOW.md](360-WINDOW.md). The line "Move the 360 window here" can be switched off in Settings, Camera.
+   This decides how it goes on, see [360-WINDOW.md](360-WINDOW.md). The small sign with four arrows can be switched off in Settings, More, Camera and phone.
 2. If "How to show it" offers the window: choose it and go home. Wait about 10 seconds with your hands off. The camera app should open once over the card.
    - If it covers the whole screen: press the home key. After the next start of the player it may do so once more. Then the card must say that the window
      is off and wait for a tap, and nothing opens by itself any more. Note how many seconds the camera app needs to appear.
-   - If it was CarPlay or another app that covered the home screen, and the card says that the window is off: Settings, Camera, **Try the window again**.
+   - If it was CarPlay or another app that covered the home screen, and the card says that the window is off: Settings, More, Camera and phone, **Try the window again**.
    - If it does not open although nothing covers home, tap the card. If the 360 window of the player is open from the start, a camera is in use,
      and then the app waits on purpose.
    - Open and close other apps: the camera window must not come again and again.
@@ -88,7 +88,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 The card is always on the home screen, as the first page of the big place. Set Radar up only while parked. If the separate app NexusRadar is installed, uninstall it first; the card says so.
 1. *With a 360 app of the maker:* after the welcome page Radar runs already. After **Skip** there the card says that Radar has a notice to read. Tap **Read and start**, then **Agree and start**: Radar must start without any other question, except Android's own. From then on it starts with the car, also
    after a night, without a tap. Without the stick it says "Put the recorder's USB stick in"; pull the stick out and put it in again while Radar runs.
-   *Without one:* the card says that there is nothing to look at yet, with **Set up Radar**. It opens the notice and then the cameras. **Back** leads home. Settings, Radar opens the same pages.
+   *Without one:* the card says that there is nothing to look at yet, with **Set up Radar**. It opens the notice and then the cameras. **Back** leads home. Settings, More, Radar opens the same pages.
    Behind the words stands a dim car from above with dark cameras. The words must be easy to read in the sun, and nothing may look as if Radar were watching.
 2. Set up a camera and start Radar. Go home: the card shows the car from above; the sides with a running camera are lit. Tap it: the live page opens. Change to the map: Radar must go on with its sounds. Change back: its picture comes again. With a 360 recorder the own lane is a brighter band; in the settings of Radar **Side of the road** must name the right side by itself after the position is known. Open **All apps** and close it: the picture comes back.
 3. The pages are dark, or light when you have chosen that in the settings of the home screen.
@@ -121,5 +121,5 @@ The card is always on the home screen, as the first page of the big place. Set R
 3. After about 30 minutes: is the player still quick, and does the map follow smoothly?
 
 ## 9. If something fails
-Settings, About, **Diagnostics**, **Save as file**. The file holds no position, vehicle number or song names.
+Settings, More, About, **Diagnostics**, **Save as file**. The file holds no position, vehicle number or song names.
 After several crashes the home screen starts in safe mode without widgets. **Start normally** switches them on again.

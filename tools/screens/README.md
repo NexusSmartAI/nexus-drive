@@ -20,6 +20,7 @@ To see a pressed key, call `setPressed(true)`.
 
 `Fill` makes an Android from `android.jar` in which every method does nothing. The classes in `shim/` take the place of those that measure, place and draw; `Canvas` uses Java2D. When something is not drawn, look there first:
 a method that a shim lacks does nothing and says nothing.
-- There are no services: no GPS, no internet, no Bluetooth. Radar runs in another process and says that it has stopped. Give a view its values by hand.
+- There are no services: no GPS, no internet, no Bluetooth. Give a view its values by hand.
+- Radar runs in another process. `RadarScene` lets its real painter draw one of the made-up streets of `tools/pictures` (`Examples.java`) into the place of the surface; without it the card says that Radar does not answer.
 - Lists show their beginning, movements are at their end at once, spans of a text are not drawn, and the edges of a clip are not smooth.
 - Time stands still while something is drawn, and work in the background is waited for. It says nothing about speed or memory of the real player.
