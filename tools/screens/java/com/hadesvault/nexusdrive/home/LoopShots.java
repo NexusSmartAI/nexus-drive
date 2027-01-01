@@ -24,8 +24,8 @@ import screens.Stage;
 final class LoopShots {
     /** Pictures a second; RATE in moving.py. */
     private static final int RATE = 15;
-    /** The loop begins and ends in calm traffic. */
-    private static final double START = 2.5;
+    /** The loop begins and ends in calm traffic, and after the 4 seconds for which the 360 card waits before it calls a side watched again. */
+    private static final double START = 3.2;
     private static final double NORMAL = 2.5, CAREFUL = 8.5, DANGER = 11.5, NOT_WATCHED = 17;
     /** The same place as in the alert, before the person comes. */
     private static final double CALM = 2.6;
