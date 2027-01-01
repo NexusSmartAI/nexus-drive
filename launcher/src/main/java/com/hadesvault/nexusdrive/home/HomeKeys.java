@@ -34,9 +34,10 @@ final class HomeKeys {
     static final Key<Boolean> DOCK_EDITED = Key.bool("home.dock_edited", false);
     /** What DockMemory keeps. */
     static final Key<List<String>> DOCK_SEEN = Key.list("home.dock_seen", Collections.emptyList(), Favourites.MAX);
+    static final Key<List<String>> PHONE_SEEN = Key.list("home.phone_seen", Collections.emptyList(), 1);
     static final Key<List<String>> HIDDEN = Key.list("home.hidden", Collections.emptyList(), 100);
 
-    /** The page of the big place that the user has chosen; see PageMemory. */
+    /** The pages that the user has chosen; see PageMemory. */
     static final Key<String> PAGE = Key.text("home.page", "", 20);
     static final Key<Long> PAGE_BOOT = Key.number("home.page_boot", -1, -1, Integer.MAX_VALUE);
     static final Key<Long> PAGE_SLEPT = Key.number("home.page_slept", 0, 0, Long.MAX_VALUE);

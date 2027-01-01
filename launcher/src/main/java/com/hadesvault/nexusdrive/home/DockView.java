@@ -27,7 +27,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * All apps, the favourites, and the settings: a rail in landscape, a bar in portrait. Its tile is in the picture behind the
+ * All apps, the favourites, the key for the phone, and the settings: a rail in landscape, a bar in portrait. Its tile is in the picture behind the
  * screen, see RailStill, and a little smaller than this view, so that the finger has more room than the eye sees.
  */
 final class DockView extends LinearLayout {
@@ -53,6 +53,8 @@ final class DockView extends LinearLayout {
     private final List<ImageView> icons = new ArrayList<>();
     private Palette palette;
     private List<AppEntry> apps = Collections.emptyList();
+    /** The app for CarPlay and Android Auto; null for no key. */
+    private AppEntry phone;
     /** The apps come from DockMemory. */
     private boolean remembered;
     private boolean built;
@@ -78,14 +80,21 @@ final class DockView extends LinearLayout {
      * Home calls this at each return, so nothing is built again for the same apps. The apps of a new look at the player are new
      * objects: then the icons may be new too.
      *
+     * @param phone      the app for CarPlay and Android Auto, or null
      * @param remembered they come from DockMemory, and the real ones will follow
      */
-    void apps(List<AppEntry> list, boolean remembered) {
+    void apps(List<AppEntry> list, AppEntry phone, boolean remembered) {
         boolean same = this.remembered ? DockMemory.same(list, apps) : list.equals(apps) && iconsShown();
+        same &= component(phone).equals(component(this.phone));
         apps = list;
+        this.phone = phone;
         this.remembered = remembered;
         // Before the first layout the direction is not known yet; place() builds then.
         if (built && !same) build();
+    }
+
+    private static String component(AppEntry a) {
+        return a == null ? "" : a.component;
     }
 
     /** False when an icon could not be read, for example for lack of memory: the next return to home tries it again. */
@@ -139,6 +148,7 @@ final class DockView extends LinearLayout {
         row.setOrientation(getOrientation());
         row.setGravity(Gravity.CENTER);
         for (AppEntry app : apps) row.addView(favourite(app, vertical), cell(vertical, touch));
+        if (phone != null) row.addView(phoneKey(phone, vertical), cell(vertical, touch));
         ViewGroup scroll = vertical ? new ScrollView(c) : new HorizontalScrollView(c);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -207,6 +217,15 @@ final class DockView extends LinearLayout {
                 vertical ? around.left + in : in, vertical ? in : around.top + in,
                 vertical ? around.right + in : in, vertical ? in : around.bottom + in));
         v.setFocusable(true);
+    }
+
+    /** Opens the phone over the whole screen. Its sign is ours, because no app has one that stands for both names. */
+    private View phoneKey(AppEntry app, boolean vertical) {
+        ImageView v = new RailIcon(getContext());
+        prepare(v, getContext().getString(R.string.home_phone_key), ICON, vertical);
+        v.setImageBitmap(PhoneKey.picture(palette, Ui.dp(getContext(), ICON)));
+        v.setOnClickListener(x -> actions.open(app));
+        return v;
     }
 
     private View favourite(AppEntry app, boolean vertical) {
