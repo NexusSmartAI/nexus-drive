@@ -32,6 +32,8 @@ It needs Python 3 with Pillow. `FRAMES` is the folder that `LoopShots` of `tools
 - The frames are 15 a second and make one loop: the picture after the last one is the first one again. Begin and end in calm traffic.
 - A moving picture runs twice and then stands still, because a README has no button to stop it.
 - Show only what the app would do: people near the car bring an alert only in slow traffic.
+- `moving.py` stops when something on the road is different in one frame only. That is a fault of the drawing tool, for example a vehicle whose figure was not ready and that is a plain grey block. Find the reason; do not only run it again.
+- The same commands make the same frames again, point by point.
 - Sizes and quality stand at the top of `moving.py`. A moving picture may have 3 MB at most; the command stops above that.
 - In the README a moving picture stands in `<picture>` with a still one for people who ask their device for less motion.
 - A picture keeps its name when it is made again, so no text has to change.

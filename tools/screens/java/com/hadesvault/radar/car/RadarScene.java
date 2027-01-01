@@ -103,15 +103,16 @@ public final class RadarScene {
             long now = Examples.NOW + Math.round(to * 1000);
             CarState state = loop.state(to, now);
             painter.draw(new Canvas(on), w, h, state, now);
-            // The figures are made on a thread of their own, and until then plain forms stand in their places.
-            while (painter.waits()) {
+            // The figures are made on a thread of their own, and until then plain forms stand in their places. A figure can be ready before
+            // the drawing that ordered it ends, so nothing waits any more but its plain form is in the picture: always draw once again.
+            do {
                 try {
                     while (painter.waits()) Thread.sleep(2);
                 } catch (InterruptedException e) {
                     throw new IllegalStateException(e);
                 }
                 painter.draw(new Canvas(on), w, h, state, now);
-            }
+            } while (painter.waits());
         }
     }
 

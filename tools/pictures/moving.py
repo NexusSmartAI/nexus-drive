@@ -17,6 +17,10 @@ RATE = 15                                       # Pictures a second in the folde
 ROUNDS = 2                                      # Then a moving picture stands still, in calm traffic: a README has no button to stop it.
 MOST = 3_000_000                                # Bytes of one moving picture: a README must open fast, also on a phone.
 BLOCK, SAME = 16, 2                              # Points that differ by no more than SAME steps of 255 count as the same.
+# A thing that looks different in one frame only is a fault, for example a figure that was not ready. Fields of FIELD points are compared, and
+# JUMP steps of 255 are more than what moves on the road ever makes. Only the view of Radar: the speed may show a number in one frame only.
+FIELD, JUMP = 16, 22
+ROAD = {"home": (164, 216, 884, 704), "radar": (0, 0, 780, 488)}
 # The raw frames of a kind: the shape of the picture, and the radius of its corners, both in points of the screen.
 FRAME = {"home": (1280, 720, 20), "radar": (780, 488, 16)}
 # Moving picture: project, width, quality.
@@ -135,12 +139,38 @@ def animation(frames, times, quality):
     return b"RIFF" + len(body).to_bytes(4, "little") + body
 
 
+def jumps(frames, kind):
+    """The frames in which something is different from the one before and the one after, while these two are alike: number, steps, place."""
+    from PIL import ImageChops, ImageFilter
+    k = frames[0].width / FRAME[kind][0]
+    left, top, right, bottom = (round(v * k) for v in ROAD[kind])
+    small = [f.convert("RGB").crop((left, top, right, bottom)).reduce(2) for f in frames]
+    count = len(small)                                  # The film is a loop, so the first one follows the last.
+    apart = [ImageChops.difference(f, small[i - 1]) for i, f in enumerate(small)]
+    alone = []
+    for i in range(count):
+        both = ImageChops.darker(apart[i], apart[(i + 1) % count])
+        alone.append(ImageChops.subtract(both, ImageChops.difference(small[i - 1], small[(i + 1) % count])).convert("L").reduce(FIELD // 2))
+    # What moves does the same to the frames beside it, a field farther.
+    around = [f.filter(ImageFilter.MaxFilter(3)) for f in alone]
+    out = []
+    for i, f in enumerate(alone):
+        f = ImageChops.subtract(f, ImageChops.lighter(around[i - 1], around[(i + 1) % count]))
+        most = f.getextrema()[1]
+        if most > JUMP:
+            at = f.tobytes().index(most)
+            out.append((i, most, (left + at % f.width * FIELD, top + at // f.width * FIELD)))
+    return out
+
+
 def moving(folder, kind, target):
     _, width, quality = MOVING[kind]
     files = sorted(folder.glob("*.png"))
     if not files:
         sys.exit(f"No frames in {folder}")
     frames = [picture(f, kind, width) for f in files]
+    if found := jumps(frames, kind):
+        sys.exit("\n".join([f"{kind}: something is different in one frame only", *(f"{files[i].name}: {most} steps at {at}" for i, most, at in found)]))
     ends = [round(1000 * (i + 1) / RATE) for i in range(len(frames))]
     data = animation(frames, [b - a for a, b in zip([0, *ends], ends)], quality)
     if len(data) > MOST:
