@@ -13,13 +13,14 @@ import android.view.animation.DecelerateInterpolator;
 
 import com.hadesvault.nexusdrive.core.Ui;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
  * Cards as pages in one field, of which one is seen. A swipe to the side with one finger turns the page; the place around it
  * hands its touches to follow(). While a page moves no card counts as seen, so the widgets rest and the slide only moves
- * pictures that are there already.
+ * what is there already.
  */
 @SuppressLint("ViewConstructor")
 final class Pages extends ViewGroup {
@@ -43,12 +44,7 @@ final class Pages extends ViewGroup {
     private List<WidgetCard> cards = Collections.emptyList();
     /** What moves for each card: itself, or a view around it. */
     private List<? extends View> pages = Collections.emptyList();
-    private int current;
-    private boolean sliding;
-    private float downX;
-    private float downY;
-    /** The present touch cannot become a swipe any more: it was one already, or there are two fingers. */
-    private boolean decided = true;
+    private final PageState state = new PageState();
 
     Pages(Context c, boolean together, Listener listener) {
         super(c);
@@ -59,7 +55,6 @@ final class Pages extends ViewGroup {
 
     /** The present page stays when it is still there. @param pages one view for each card, in the same order */
     void set(List<WidgetCard> cards, List<? extends View> pages) {
-        String before = id();
         endSlide();
         for (View v : this.pages) {
             if (!pages.contains(v)) removeView(v);
@@ -69,63 +64,51 @@ final class Pages extends ViewGroup {
         for (View v : pages) {
             if (v.getParent() == null) addView(v);
         }
-        current = Math.max(0, find(before));
+        List<String> ids = new ArrayList<>();
+        for (WidgetCard c : cards) ids.add(c.spec.id);
+        state.set(ids);
         arrange();
     }
 
-    int count() {
-        return cards.size();
+    int current() {
+        return state.current();
     }
 
-    int current() {
-        return current;
+    /** See PageState. */
+    int next() {
+        return state.next();
     }
 
     /** The widget ID of the present page, "" without one. */
     String id() {
-        return current < cards.size() ? cards.get(current).spec.id : "";
+        return state.id();
     }
 
     /** Whether this is the page that is seen, and it does not move. */
     boolean rests(WidgetCard c) {
-        return !sliding && current < cards.size() && cards.get(current) == c;
+        return state.rests(cards.indexOf(c));
     }
 
-    private int find(String id) {
-        for (int i = 0; i < cards.size(); i++) {
-            if (cards.get(i).spec.id.equals(id)) return i;
-        }
-        return -1;
-    }
-
-    /** Without a slide, and without a word to turned(). @param ids widget IDs with spaces between them; none of these pages: the first */
+    /** Without a slide, and without a word to turned(). @param ids  see PageState */
     void page(String ids) {
-        int wanted = 0;
-        for (String id : ids.split(" ")) wanted = Math.max(wanted, find(id));
-        if (wanted == current && !sliding) return;
+        if (!state.page(ids)) return;
         endSlide();
-        current = wanted;
         arrange();
         listener.seenChanged();
     }
 
     /** To a page that the user has tapped. */
     void turn(int to) {
-        if (to != current) turn(to, to > current ? 1 : -1);
+        turn(to, to > state.current() ? 1 : -1);
     }
 
     /** @param side 1 when the new page comes from the right, -1 from the left */
     private void turn(int to, int side) {
-        if (to >= cards.size()) return;
+        int before = state.current();
+        if (!state.turn(to)) return;
         endSlide();
-        if (to == current) {
-            listener.seenChanged();
-            return;
-        }
-        View old = pages.get(current);
+        View old = pages.get(before);
         View next = pages.get(to);
-        current = to;
-        sliding = true;
         listener.turned(id());
         listener.seenChanged();
         arrange();
@@ -137,24 +120,21 @@ final class Pages extends ViewGroup {
         next.setTranslationX(side * getWidth());
         next.animate().translationX(0).setDuration(SLIDE_MS).setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {
-                    sliding = false;
+                    state.arrived();
                     listener.seenChanged();
                 });
     }
 
     private void endSlide() {
-        for (int i = 0; i < pages.size(); i++) {
-            View v = pages.get(i);
+        for (View v : pages) {
             // Without its end action.
             v.animate().cancel();
             v.setTranslationX(0);
-            if (i != current) v.setVisibility(INVISIBLE);
         }
-        sliding = false;
     }
 
     private void arrange() {
-        for (int i = 0; i < pages.size(); i++) pages.get(i).setVisibility(i == current ? VISIBLE : INVISIBLE);
+        for (int i = 0; i < pages.size(); i++) pages.get(i).setVisibility(i == state.current() ? VISIBLE : INVISIBLE);
         listener.pageChanged();
         // Android looks for the hole of a surface only during a layout.
         requestLayout();
@@ -164,22 +144,17 @@ final class Pages extends ViewGroup {
     boolean follow(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                downX = e.getX();
-                downY = e.getY();
-                decided = cards.size() < 2;
+                state.down(e.getX(), e.getY());
                 return false;
             case MotionEvent.ACTION_POINTER_DOWN:
-                decided = true;
+                state.secondFinger();
                 return false;
             case MotionEvent.ACTION_MOVE:
-                int direction = decided ? 0 : Swipe.direction(e.getX() - downX, e.getY() - downY, least);
+                int direction = state.moved(e.getX(), e.getY(), least);
                 if (direction == 0) return false;
-                decided = true;
                 getParent().requestDisallowInterceptTouchEvent(true);
                 // There are two pages, so a swipe to either side leads to the other one. Not in the middle of a touch event.
-                post(() -> {
-                    if (cards.size() > 1) turn((current + 1) % cards.size(), -direction);
-                });
+                post(() -> turn(state.next(), -direction));
                 return true;
             default:
                 return false;

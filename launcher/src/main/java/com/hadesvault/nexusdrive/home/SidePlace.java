@@ -49,7 +49,7 @@ final class SidePlace extends ViewGroup implements Pages.Listener {
         this.seenChanged = seenChanged;
         this.turned = turned;
         pages = new Pages(c, true, this);
-        dots = new PageDots(c, p, () -> pages.turn((pages.current() + 1) % pages.count()));
+        dots = new PageDots(c, p, () -> pages.turn(pages.next()));
         addView(pages);
         addView(dots);
     }
@@ -78,6 +78,10 @@ final class SidePlace extends ViewGroup implements Pages.Listener {
     /** The cards are in the pages or stand here themselves. */
     private void place() {
         boolean both = both();
+        // Out of here first: Pages only takes a view that stands nowhere, and only its own children tell it when they change.
+        for (Page v : views) {
+            if (!both) removeView(v);
+        }
         pages.set(both ? Collections.emptyList() : cards, both ? Collections.emptyList() : views);
         for (Page v : views) {
             if (!both) continue;
@@ -138,6 +142,11 @@ final class SidePlace extends ViewGroup implements Pages.Listener {
         for (Page v : views) v.art.trim(level);
     }
 
+    /** Home is seen again. */
+    void wake() {
+        for (Page v : views) v.art.wake();
+    }
+
     @Override
     public void seenChanged() {
         seenChanged.run();
@@ -146,7 +155,7 @@ final class SidePlace extends ViewGroup implements Pages.Listener {
     @Override
     public void pageChanged() {
         if (!paged()) return;
-        CharSequence other = getContext().getString(cards.get((pages.current() + 1) % cards.size()).spec.titleRes);
+        CharSequence other = getContext().getString(cards.get(pages.next()).spec.titleRes);
         dots.show(cards.size(), pages.current(), other);
     }
 
