@@ -1,0 +1,103 @@
+# NexusDrive: details
+
+The [README](../README.md) shows it in pictures. Here are the words: what it does, what it does not do, what it needs, and how to install and build it.
+
+## State
+
+**Experimental.**
+
+- It was tried in **one car**, on one player with Android 9 and a screen of 1280x720, on several days, with version 0.5.1. What is new since
+  then was tested on a PC only.
+- **Worked there:** home screen, speed, weather, the online map, the map of the country that comes by itself, internet from the Wi-Fi hotspot
+  of a phone, and Radar with the video of the player's recorder.
+- **Not tried in a car yet:** the new home screen, the new picture of Radar, an OBD adapter, internet over Bluetooth, and a direct camera picture on the card.
+- **Radar misses a lot:** in recordings of that car about half of the near things had a mark at a given moment by day, and a third at night. [All numbers](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/DETAILS.md#state).
+- Nobody knows yet how it works on other players.
+
+## What it does
+
+- **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
+- **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**. It shows your car on the road from behind and above, in 3D, with one figure for each person, vehicle or animal that it noticed,
+  a light around your car for the sides it looks at, and its hints in words and sound. [What you see in it](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/DETAILS.md#what-you-see).
+  The lanes need a 360 recorder that Radar knows and cameras that sit as in the one car that was measured: say it in the settings of Radar, **Lanes and places in metres**. Else it shows things only at their side.
+  It is only an aid, not a collision warning. If you have the separate app, remove it: only one of the two can run.
+- **Map.** Swipe Radar to the side, or tap **Map**. An alert of Radar shows there too. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
+  comes by itself in the background and then works without internet. A button opens Google Maps or the navigation app that you choose.
+- **Weather.** Now and, where there is room, the next hours. It always says how old the report is.
+- **Trip and car data.** Time, distance, average and direction from GPS. With an ELM327 adapter also values such as engine speed, coolant and battery, and a full page with a graph, fault
+  codes, self-tests and the vehicle number.
+- **Phone.** One big tile opens the app of your player for CarPlay or Android Auto. It does not show its picture.
+- **360 view.** One tap opens the camera app of your player. For one common 360 app the tile has the size of its floating window, so that you can
+  [park the window there](360-WINDOW.md).
+- **Three themes:** Graphite, Dusk and Teal.
+- **Now playing**, if you want it: title, artist, cover and buttons of your music. It is off at first.
+- **All your apps**, with search, a dock for your favourites, and apps you can hide.
+
+If one card fails, the others stay, and it comes back by itself. After three crashes within two minutes NexusDrive starts in a safe mode with your apps and settings but
+without cards.
+
+## What it does not do
+
+- **It does not replace the operating system.** It is one app. Your factory home screen stays, and you can go back to it at any time.
+- **It does not guide you.** The map shows where you are. The way is the work of your navigation app.
+- **It changes nothing in your car.** Every request to the adapter passes one gate with a fixed list of reading requests. It cannot clear fault codes.
+- **It opens no camera beside a 360 app that it knows.** Radar reads the video that the recorder writes instead. A player that it does not know counts as one with a 360 app: a camera is used there only after
+  you have read a warning and allowed it. If your player has a 360 app, do not allow it: opening a camera can stop the 360 picture, also while you drive backwards.
+- **It does not show CarPlay, Android Auto or a 360 app inside a card.** Android does not let one app show another in its own screen.
+- **It does not always know that you drive backwards.** Only some players tell apps. Test your reversing view while parked.
+- **It does not say that the way is clear.** When Radar shows nothing, something can still be there.
+- **It is not an instrument.** Speed from GPS may be late or wrong. The instruments of the car are what counts.
+
+## What you need
+
+- A car player or other device with Android 8.0 or newer, an ARM processor and a touch screen from 800x480. No root and no Google services.
+- GPS, for speed, trip, map and weather.
+- Internet only for weather and map, for example from your phone. You can also bring a map file on a USB stick: a `.map` file for mapsforge, version 3 to 5.
+- For Radar: a recorder with one to four views in one video, or one video for each camera; or a camera that the player gives to apps. Only one recorder was tried, with Android 9.
+  [More about that](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/DETAILS.md#what-you-need).
+- For car data: an ELM327 adapter with Bluetooth or Wi-Fi. Unplug it when you leave, because it may drain the battery.
+
+## Install
+
+Only while parked.
+
+1. Look on the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) for the newest version (about 30 MB). If it is older than what is described here, you can [build it yourself](#build).
+   Copy the APK to a USB stick.
+2. Open it with the file manager of the player, and allow that app to install others if Android asks.
+3. Play Protect may warn, because the app does not come from the Play Store. Go on only if the file is from the page above and you trust it.
+4. Open **NexusDrive**, read the welcome page and tap **Agree and set up**. Android asks for the position, and for files (videos on Android 13 and newer) if your player has a 360 app.
+5. Android's choice of the home app opens: tap **NexusDrive**. Keep the factory home app installed.
+6. For weather and map share the internet of your phone, best by Wi-Fi hotspot.
+7. **Before you drive,** go through the [test in the car](TEST_ON_CAR.md), above all the reversing view.
+
+The map of your country, the 360 app, the app for the phone, a paired adapter and the side of the driver are found by themselves. What you want different is in **Settings**, most
+of it under **More**. Has your player a recorder that Radar does not know? Then Radar asks how its picture is divided and which side each part shows:
+[the steps](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/GUIDE.md#set-up).
+
+## Build
+
+You need JDK 17 or newer and the Android SDK 35 with build-tools 34.0.0. Clone [nexus-radar](https://github.com/NexusSmartAI/nexus-radar) into the same parent folder, because Radar is
+built in:
+
+```sh
+./gradlew :launcher:testDebugUnitTest
+./gradlew :launcher:assembleDebug
+```
+
+The debug APK is in `launcher/build/outputs/apk/debug`. More: [build and sign](ARCHITECTURE.md#1-build). The pictures of the README come from [the picture tools](../tools/pictures/README.md).
+
+## Privacy
+
+- **No account, no advertising, no usage statistics.** Nothing is sent to us, and no camera picture leaves the player.
+- **Weather** sends your position, rounded to about one kilometre, to Open-Meteo.
+- **The online map** loads the pieces that you see from OpenStreetMap, so its server sees which area is shown. The map file of your country tells its server only
+  which country, or which part of it, is asked for.
+- You can switch off all three.
+
+Every permission, and what leaves the player: [privacy](PRIVACY.md). When you report a fault, do not post your location or pictures with licence plates.
+
+## Licences of data and parts
+
+Map and weather data have [their own licences](NOTICES.md): maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, map files from
+[mapsforge](https://github.com/mapsforge/mapsforge), weather from [Open-Meteo](https://open-meteo.com). The free weather service is for non-commercial use only: if you use this code
+commercially, for example in a player that you sell, read the note there first. Radar contains ONNX Runtime (MIT, Microsoft) and the model YOLOX-Nano (Apache 2.0, Megvii).
