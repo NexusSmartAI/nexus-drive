@@ -87,6 +87,11 @@ public final class StillView extends View {
         invalidate();
     }
 
+    /** For a view that is hidden itself and must have its picture before it is drawn the next time. */
+    public void wake() {
+        if (trimmed) bake(null);
+    }
+
     /** The screen has ended: no picture is made for it any more. */
     void close() {
         closed = true;

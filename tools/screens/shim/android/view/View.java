@@ -17,6 +17,9 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.util.AttributeSet;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Only what is needed to measure, place and draw. */
 public class View implements Drawable.Callback, KeyEvent.Callback {
     public static final int VISIBLE = 0;
@@ -88,7 +91,15 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
     private OnClickListener click;
     private OnLongClickListener longClick;
     private ViewTreeObserver observer;
+    /** Who asks for a layout while one is going on, else null. */
+    private static List<View> late;
+    /** Waits for a layout. */
     private boolean first = true;
+    private boolean measured;
+    /** Measured, but the children have not been placed since then. */
+    private boolean unplaced;
+    private int lastWide;
+    private int lastHigh;
     ViewParent parent;
 
     public View(Context c) {
@@ -194,7 +205,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
     }
 
     public void setVisibility(int v) {
+        boolean room = v != visibility && (v == GONE || visibility == GONE);
         visibility = v;
+        if (room) requestLayout();
     }
 
     public boolean isShown() {
@@ -451,10 +464,45 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
 
     public void setLayoutParams(ViewGroup.LayoutParams p) {
         params = p;
+        requestLayout();
     }
 
     public void requestLayout() {
-        for (View v = this; v != null; v = v.parent instanceof View ? (View) v.parent : null) v.first = true;
+        if (late != null) late.add(this);
+        first = true;
+        // As Android does, it ends at a parent that waits already.
+        for (View v = above(); v != null && !v.first; v = v.above()) v.first = true;
+    }
+
+    private View above() {
+        return parent instanceof View ? (View) parent : null;
+    }
+
+    private boolean gone() {
+        for (View v = this; v != null; v = v.above()) if (v.visibility == GONE) return true;
+        return false;
+    }
+
+    /** Measures and places a whole window as ViewRootImpl of Android 9: who asks while views are placed gets a second round. */
+    public static void place(View root, int w, int h) {
+        List<View> again = round(root, w, h);
+        if (again.isEmpty()) return;
+        for (View v : again) v.requestLayout();
+        // Who asks in the second round has to wait for the next picture.
+        for (View v : round(root, w, h)) v.requestLayout();
+    }
+
+    /** @return who still waits */
+    private static List<View> round(View root, int w, int h) {
+        root.measure(w, h);
+        late = new ArrayList<>();
+        root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+        List<View> asked = late;
+        late = null;
+        List<View> waiting = new ArrayList<>();
+        for (View v : asked) if (v.first && !v.gone()) waiting.add(v);
+        for (View asker : asked) for (View v = asker; v != null && v.first; v = v.above()) v.first = false;
+        return waiting;
     }
 
     public void forceLayout() {
@@ -470,6 +518,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
         mPaddingTop = t;
         mPaddingRight = r;
         mPaddingBottom = b;
+        requestLayout();
     }
 
     public void setPaddingRelative(int l, int t, int r, int b) {
@@ -502,10 +551,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
 
     public void setMinimumWidth(int w) {
         leastWidth = w;
+        requestLayout();
     }
 
     public void setMinimumHeight(int h) {
         leastHeight = h;
+        requestLayout();
     }
 
     public int getMinimumHeight() {
@@ -520,8 +571,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
         return Math.max(leastHeight, background == null ? 0 : background.getMinimumHeight());
     }
 
+    /** As Android 9: a view that waits for nothing and keeps its size is skipped with all its children. */
     public final void measure(int w, int h) {
-        onMeasure(w, h);
+        boolean exactly = MeasureSpec.getMode(w) == MeasureSpec.EXACTLY && MeasureSpec.getMode(h) == MeasureSpec.EXACTLY;
+        boolean sameSize = wide == MeasureSpec.getSize(w) && high == MeasureSpec.getSize(h);
+        boolean sameSpecs = measured && w == lastWide && h == lastHigh;
+        if (first || !sameSpecs && !(measured && exactly && sameSize)) {
+            onMeasure(w, h);
+            unplaced = true;
+        }
+        measured = true;
+        lastWide = w;
+        lastHigh = h;
     }
 
     protected void onMeasure(int w, int h) {
@@ -568,8 +629,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback {
         right = r;
         bottom = b;
         if (w != getWidth() || h != getHeight()) onSizeChanged(getWidth(), getHeight(), w, h);
+        if (changed || unplaced) onLayout(changed, l, t, r, b);
+        unplaced = false;
         first = false;
-        onLayout(changed, l, t, r, b);
     }
 
     protected void onLayout(boolean changed, int l, int t, int r, int b) {

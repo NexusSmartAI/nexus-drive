@@ -22,8 +22,8 @@ final class DialRow {
         count = Math.min(Math.min(MOST, wanted), fit);
         column = count == 0 ? w : w / count;
         y = h / 2;
-        radius = Math.min(0.395f * h, column / 2 - 6 * dp);
-        k = h / 147;
+        radius = Math.min(0.4219f * h, column / 2 - 6 * dp);
+        k = h / 128;
     }
 
     float x(int i) {

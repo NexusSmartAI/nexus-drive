@@ -18,12 +18,14 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Ui;
 
-/** One of the names above the big place: a sign and its word. The chosen one is a raised key in the sunken field. */
+/** One of the names beside the big place: a sign with its word below. The chosen one is a raised key in the sunken field. */
 @SuppressLint("ViewConstructor")
 final class PageName extends LinearLayout {
     /** From the edge of the field to the key, in dp. The finger may touch there too. */
     private static final int INSET = 4;
-    private static final int KEY_RADIUS = 10;
+    private static final int KEY_RADIUS = 11;
+    private static final int SIGN = 36;
+    private static final int WORD = 18;
 
     private final Palette palette;
     private final int icon;
@@ -35,24 +37,25 @@ final class PageName extends LinearLayout {
     /** Radar is not watching: its sign is crossed out, and the voice says so. */
     private boolean off;
 
-    /** @param first at the left end of the field; between two names there is no room */
+    /** @param first at the upper end of the field */
     PageName(Context c, Palette p, int iconRes, int titleRes, boolean first, boolean last, Runnable onTap) {
         super(c);
         this.first = first;
         this.last = last;
         palette = p;
         icon = iconRes;
+        setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
-        sign = Ui.sign(c, iconRes, p.textDim, 28, null);
+        sign = Ui.sign(c, iconRes, p.textDim, SIGN, null);
         addView(sign);
-        word = Ui.text(c, p.textDim, 21);
+        word = Ui.text(c, p.textDim, WORD);
         word.setText(titleRes);
         word.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         word.setIncludeFontPadding(false);
         word.setSingleLine(true);
         word.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = Ui.dp(c, 9);
+        lp.topMargin = Ui.dp(c, 8);
         addView(word, lp);
         setFocusable(true);
         setOnClickListener(v -> onTap.run());
@@ -69,17 +72,16 @@ final class PageName extends LinearLayout {
 
     private void show() {
         Context c = getContext();
-        word.setTextColor(chosen ? palette.text : palette.textDim);
+        int quiet = Palette.mix(palette.textDim, palette.text, 0.25f);
+        word.setTextColor(chosen ? palette.text : quiet);
         sign.setImageResource(off ? R.drawable.info_radar_off : icon);
-        sign.setImageTintList(ColorStateList.valueOf(chosen && !off ? palette.accentText : palette.textDim));
+        sign.setImageTintList(ColorStateList.valueOf(chosen ? palette.text : quiet));
         int inset = Ui.dp(c, INSET);
         setBackground(new InsetDrawable(chosen ? Ui.key(c, palette, palette.key0, palette.key1, KEY_RADIUS)
                 // Half of it below: a key keeps the rest for its shadow.
-                : Ui.touchArea(c, 0, palette.text, KEY_RADIUS), first ? inset : 0, inset, last ? inset : 0, inset / 2));
+                : Ui.touchArea(c, 0, palette.text, KEY_RADIUS), inset, first ? inset : inset / 2, inset, last ? inset : inset / 2));
         // An inset drawable brings its own padding.
-        // The sign weighs less than the word, so the middle of the two looks right a little further left. The key of the last name
-        // ends before the view does, so there is more of it.
-        setPadding(0, Ui.dp(c, 2), Ui.dp(c, last && !first ? 18 : 14), 0);
+        setPadding(0, 0, 0, 0);
         setSelected(chosen);
         setContentDescription(off ? c.getString(R.string.info_radar_off) : word.getText());
     }

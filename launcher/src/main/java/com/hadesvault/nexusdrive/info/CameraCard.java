@@ -15,9 +15,9 @@ import com.hadesvault.nexusdrive.R;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Still;
 import com.hadesvault.nexusdrive.core.Ui;
-import com.hadesvault.nexusdrive.core.View360;
 import com.hadesvault.nexusdrive.core.Views;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -26,20 +26,22 @@ import java.util.function.Consumer;
  */
 @SuppressLint("ViewConstructor")
 final class CameraCard extends ArtTile {
+    private static final int MOVE = 56;
+
     private final Consumer<Still> art;
     private final TextView word;
     private final TextView note;
     private final ImageView move;
-    private final boolean moves;
+    private final BooleanSupplier moves;
     /** Null until the first layout. */
     private CameraFit fit;
     private Views views = Views.UNKNOWN;
 
     /**
      * @param art   gets the drawing for the picture behind the screen
-     * @param moves show the small key, if the window of the 360 app has room here
+     * @param moves whether to show the small key: the window of the 360 app has room over the tile
      */
-    CameraCard(Context c, Palette p, boolean moves, Consumer<Still> art, Runnable onTap) {
+    CameraCard(Context c, Palette p, BooleanSupplier moves, Consumer<Still> art, Runnable onTap) {
         super(c, p, onTap);
         this.art = art;
         this.moves = moves;
@@ -47,8 +49,8 @@ final class CameraCard extends ArtTile {
         note = words(p.textDim, Ui.TEXT_MIN, false);
         move = Ui.iconButton(c, p, R.drawable.info_move, c.getString(R.string.info_camera_place),
                 () -> Toast.makeText(c, R.string.info_camera_place_how, Toast.LENGTH_LONG).show());
-        // Seldom needed, so it stays in the background.
-        move.setImageTintList(ColorStateList.valueOf(Palette.part(p.faint, 0.6f)));
+        move.setImageTintList(ColorStateList.valueOf(p.text));
+        move.setBackground(Ui.key(c, p, p.mapKey0, p.mapKey1, Ui.KEY_RADIUS));
         move.setVisibility(GONE);
         addView(move);
     }
@@ -76,8 +78,8 @@ final class CameraCard extends ArtTile {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        see(move, moves && MeasureSpec.getSize(widthSpec) >= View360.WINDOW_WIDTH
-                && MeasureSpec.getSize(heightSpec) >= View360.WINDOW_HEIGHT);
+        // The dots below the card belong to the place of the window too, so the card alone cannot tell.
+        see(move, moves.getAsBoolean());
         super.onMeasure(widthSpec, heightSpec);
     }
 
@@ -90,7 +92,8 @@ final class CameraCard extends ArtTile {
         if (changed || first) art.accept(CameraArt.still(fit, views));
         on(word, dp(fit.word), dp(8));
         on(note, dp(fit.note), dp(8));
-        int size = dp(Ui.TOUCH);
-        square(move, r - l - dp(6) - size, b - t - dp(6) - size, size);
+        int size = dp(MOVE);
+        // In one line with the word.
+        square(move, r - l - dp(ArtTile.SIDE) - size, dp(fit.word - 11) - size / 2, size);
     }
 }

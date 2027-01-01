@@ -7,8 +7,8 @@ package com.hadesvault.nexusdrive.info;
 /** The place of sign, number and credit in the card of the weather, in pixels. Free of Android types. */
 final class WeatherPlan {
     /** The size of the card in the drawing. */
-    private static final float WIDTH = 170;
-    private static final float HEIGHT = 147;
+    private static final float WIDTH = 171;
+    private static final float HEIGHT = 128;
 
     final float k;
     /** Upper left corner of the drawing: it stands in the middle of a larger card. */

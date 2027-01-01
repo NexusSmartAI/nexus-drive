@@ -18,8 +18,9 @@ import com.hadesvault.nexusdrive.core.Shapes;
 
 /**
  * The own place on the map: a round key with an arrow in the direction of travel, or with a dot while that is unknown. When
- * the position is old, the key is grey and has no light around it. The key is a small picture made in the background, with the
- * shadow always below it; only the arrow turns. Each picture has 112 x 112 dp, so 50 KB at 1280x720.
+ * the position is old, the key lies flat and the sign is grey. It has no colour, because blue belongs to what Radar sees. The
+ * key is a small picture made in the background, with the shadow always below it; only the arrow turns. Each picture has
+ * 112 x 112 dp, so 50 KB at 1280x720.
  */
 final class PlaceMark {
     /** Half of the picture, in dp. */
@@ -32,6 +33,8 @@ final class PlaceMark {
     private final Path arrow;
     private Bitmap fresh;
     private Bitmap old;
+    /** Of the sign while the position is old. */
+    private int quiet = 0xFFFFFFFF;
     private Cancel job = Cancel.NONE;
 
     /** @param ready after the pictures are there */
@@ -52,6 +55,7 @@ final class PlaceMark {
         job.cancel();
         fresh = null;
         old = null;
+        quiet = p.textDim;
         float scale = dp;
         job = exec.load(() -> new Bitmap[]{draw(p, scale, true), draw(p, scale, false)}, both -> {
             fresh = both[0];
@@ -67,10 +71,14 @@ final class PlaceMark {
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Material m = new Material(new Canvas(b), p, dp, size, size);
         float c = size / 2f;
-        if (fresh) m.circle(c, c, 44 * dp, Palette.part(p.accent, 0.16f));
-        m.shadow(c - 28 * dp, c - 28 * dp, 56 * dp, 56 * dp, 28 * dp, 3, 5, 0.5f);
-        m.circle(c, c, 28 * dp, fresh ? 0xFFFFFFFF : p.textDim);
-        m.circle(c, c, 24 * dp, Material.down(c - 24 * dp, c + 24 * dp, fresh ? p.button0 : p.key0, fresh ? p.button1 : p.key1));
+        float r = 30 * dp;
+        if (!fresh) {
+            m.circle(c, c, r, p.ring1);
+            return b;
+        }
+        m.shadow(c - r, c - r, 2 * r, 2 * r, r, 7, 7, 0.55f);
+        m.circle(c, c, r, Material.down(c - r, c + r, p.ring0, p.ring1));
+        m.ring(c, c, r - 0.6f * dp, 1.2f * dp, Material.down(c - r, c + r, 0x66FFFFFF, 0x14FFFFFF));
         return b;
     }
 
@@ -78,6 +86,7 @@ final class PlaceMark {
     void draw(Canvas canvas, float turn, boolean stale) {
         Bitmap b = stale ? old : fresh;
         paint.setStyle(Paint.Style.FILL);
+        paint.setColor(stale ? quiet : 0xFFFFFFFF);
         if (b != null) canvas.drawBitmap(b, -b.getWidth() / 2f, -b.getHeight() / 2f, null);
         if (Float.isNaN(turn)) {
             canvas.drawCircle(0, 0, 9 * dp, paint);

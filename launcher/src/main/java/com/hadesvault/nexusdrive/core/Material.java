@@ -133,10 +133,19 @@ public final class Material {
 
     /** A raised ring or knob. */
     public void disc(float cx, float cy, float r) {
-        shadow(cx - r, cy - r, 2 * r, 2 * r, r, 10, 12, SHADOW * 1.1f);
-        shadow(cx - r, cy - r, 2 * r, 2 * r, r, 1.5f, 2, CONTACT);
-        circle(cx, cy, r, down(cy - r, cy + r, p.ring0, p.ring1));
-        edge(cx - r, cy - r, 2 * r, 2 * r, r, 1.3f);
+        raised(cx - r, cy - r, 2 * r, 2 * r, r, 10, 12);
+    }
+
+    /** The same with straight sides, and low over its tile. */
+    public void raised(float x, float y, float w, float h, float radius) {
+        raised(x, y, w, h, radius, 7, 8);
+    }
+
+    private void raised(float x, float y, float w, float h, float radius, float down, float sigma) {
+        shadow(x, y, w, h, radius, down, sigma, SHADOW * 1.1f);
+        shadow(x, y, w, h, radius, 1.5f, 2, CONTACT);
+        rect(x, y, w, h, radius, down(y, y + h, p.ring0, p.ring1));
+        edge(x, y, w, h, radius, 1.3f);
     }
 
     /** Behind a sign that is no key by its look: all apps, back. */

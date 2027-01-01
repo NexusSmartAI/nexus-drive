@@ -36,7 +36,7 @@ final class CameraFit {
         } else {
             line = room;
             artY = room / 2f + 2;
-            radius = Math.min(0.45f * width, room / 2f - (high ? 20 : 10));
+            radius = Math.min(0.45f * width, room / 2f - (high ? 16 : 10));
             word = room + (high ? note ? 44 : 59 : note ? 32 : 46);
         }
         this.note = word + (high ? 26 : 23);

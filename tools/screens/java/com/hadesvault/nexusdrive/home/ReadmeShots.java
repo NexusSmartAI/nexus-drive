@@ -8,12 +8,12 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import com.hadesvault.nexusdrive.core.RadarNews;
 import com.hadesvault.nexusdrive.core.Theme;
 import com.hadesvault.nexusdrive.core.View360;
-import com.hadesvault.nexusdrive.core.WidgetSpec;
 
 import screens.Shots;
 
@@ -26,8 +26,11 @@ final class ReadmeShots {
                 .warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
         s.add("home-360-window", () -> {
             HomeShots.Home home = HomeShots.evening(Theme.TEAL);
-            View card = home.card(WidgetSpec.CAMERA);
-            ((FrameLayout) card).addView(new Window(home.activity), new FrameLayout.LayoutParams(View360.WINDOW_WIDTH, View360.WINDOW_HEIGHT));
+            FrameLayout.LayoutParams parked = new FrameLayout.LayoutParams(View360.WINDOW_WIDTH, View360.WINDOW_HEIGHT);
+            // Where its app leaves it, in pixels: it knows nothing of the tile below.
+            parked.leftMargin = 904;
+            parked.topMargin = 221;
+            ((ViewGroup) home.decor).addView(new Window(home.activity), parked);
             return home.picture();
         });
     }

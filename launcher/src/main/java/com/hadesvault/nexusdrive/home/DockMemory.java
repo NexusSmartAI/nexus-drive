@@ -4,9 +4,11 @@
  */
 package com.hadesvault.nexusdrive.home;
 
+import com.hadesvault.nexusdrive.core.Key;
 import com.hadesvault.nexusdrive.core.Settings;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -20,17 +22,33 @@ final class DockMemory {
     private DockMemory() {
     }
 
-    static void keep(Settings settings, List<AppEntry> dock) {
+    /** @param phone may be null */
+    static void keep(Settings settings, List<AppEntry> dock, AppEntry phone) {
+        keep(settings, HomeKeys.DOCK_SEEN, dock);
+        keep(settings, HomeKeys.PHONE_SEEN, phone == null ? Collections.emptyList() : Collections.singletonList(phone));
+    }
+
+    private static void keep(Settings settings, Key<List<String>> key, List<AppEntry> dock) {
         List<String> out = new ArrayList<>();
         for (AppEntry a : dock) {
             out.add((a.system ? "1" : "0") + BETWEEN + a.component + BETWEEN + a.label);
         }
-        settings.set(HomeKeys.DOCK_SEEN, out);
+        settings.set(key, out);
     }
 
     static List<AppEntry> read(Settings settings) {
+        return read(settings, HomeKeys.DOCK_SEEN);
+    }
+
+    /** The app behind the key for the phone; null for none. */
+    static AppEntry phone(Settings settings) {
+        List<AppEntry> one = read(settings, HomeKeys.PHONE_SEEN);
+        return one.isEmpty() ? null : one.get(0);
+    }
+
+    private static List<AppEntry> read(Settings settings, Key<List<String>> key) {
         List<AppEntry> out = new ArrayList<>();
-        for (String s : settings.get(HomeKeys.DOCK_SEEN)) {
+        for (String s : settings.get(key)) {
             int first = s.indexOf(BETWEEN);
             int second = s.indexOf(BETWEEN, first + 1);
             if (first != 1 || second < 0) continue;

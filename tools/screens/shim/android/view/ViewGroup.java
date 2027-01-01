@@ -182,6 +182,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     public void bringChildToFront(View v) {
         if (children.remove(v)) children.add(v);
+        requestLayout();
     }
 
     public void setClipChildren(boolean on) {

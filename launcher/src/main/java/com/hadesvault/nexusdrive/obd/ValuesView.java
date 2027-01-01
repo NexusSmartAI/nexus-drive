@@ -113,7 +113,7 @@ final class ValuesView extends View {
         public void draw(Material m, int w, int h) {
             DialRow row = new DialRow(words.length, w, h, m.dp);
             for (int i = 0; i < row.count; i++) {
-                if (i > 0) m.upright(row.column * i, row.y - 52 * row.k, 104 * row.k);
+                if (i > 0) m.upright(row.column * i, row.y - 46 * row.k, 92 * row.k);
                 Dial.bake(m, row.x(i), row.y, row.radius, Dial.OPEN);
                 Dial.bakeSign(m, row.x(i), row.y, row.radius, signs[i], words[i]);
             }

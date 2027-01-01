@@ -15,8 +15,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Which widgets stand at which place of the home screen: one, and in the big place Radar and the map as its pages.
- * Radar is always there; the others can be switched off.
+ * Which widgets stand at which place of the home screen: one, and in the big place and in the side tile two as pages.
+ * The switches belong to the widgets and not to the places, so they outlive a new layout. Radar is always there; the
+ * others can be switched off.
  */
 final class WidgetChoice {
     private WidgetChoice() {
@@ -53,10 +54,8 @@ final class WidgetChoice {
             case BIG:
                 // The first page comes first after each start of the player.
                 return new String[]{WidgetSpec.RADAR, WidgetSpec.MAP};
-            case PHONE:
-                return new String[]{WidgetSpec.PHONE};
             default:
-                return new String[]{WidgetSpec.CAMERA};
+                return new String[]{WidgetSpec.CAMERA, WidgetSpec.PHONE};
         }
     }
 }

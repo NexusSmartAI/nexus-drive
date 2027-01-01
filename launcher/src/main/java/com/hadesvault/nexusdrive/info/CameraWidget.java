@@ -181,7 +181,7 @@ final class CameraWidget extends Panel {
             }
             return direct;
         }
-        card = new CameraCard(c, palette, placeHint(), this::art, this::tapped);
+        card = new CameraCard(c, palette, placeHint() ? host::keepsPlace : () -> false, this::art, this::tapped);
         card.views(hold.shown());
         fillCard();
         return card;

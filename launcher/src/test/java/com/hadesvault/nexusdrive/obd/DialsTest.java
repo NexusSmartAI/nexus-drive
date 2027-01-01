@@ -33,20 +33,21 @@ public class DialsTest {
 
     @Test
     public void lessDialsInANarrowCard() {
-        assertEquals(4, new DialRow(6, 632, 147, 1).count);
+        assertEquals(4, new DialRow(6, 587, 128, 1).count);
         assertEquals(4, new DialRow(4, 460, 122, 1).count);
         assertEquals(3, new DialRow(4, 356, 100, 1).count);
         assertEquals(1, new DialRow(4, 90, 98, 1).count);
-        DialRow row = new DialRow(4, 632, 147, 1);
+        DialRow row = new DialRow(4, 587, 128, 1);
         for (int i = 1; i < row.count; i++) assertTrue(row.x(i) - row.x(i - 1) > 2 * row.radius);
     }
 
     @Test
     public void averageGoesFirstWhenTheTripHasLittleRoom() {
-        TripPlan wide = new TripPlan(632, 147, 1);
-        assertEquals("as in the drawing", 74, wide.left, 0.5);
-        assertEquals(632 - 74, wide.right, 0.5);
-        assertEquals(316, wide.middle, 0.5);
+        TripPlan wide = new TripPlan(587, 128, 1);
+        assertEquals("as in the drawing", 66, wide.left, 0.5);
+        assertEquals(587 - 66, wide.right, 0.5);
+        assertEquals(293.5, wide.middle, 0.5);
+        assertEquals(277, wide.barWidth, 0.5);
         TripPlan narrow = new TripPlan(356, 100, 1);
         assertTrue(Float.isNaN(narrow.right));
         assertTrue(narrow.barLeft > narrow.leftLine);

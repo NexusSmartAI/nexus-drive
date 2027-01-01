@@ -23,7 +23,7 @@ import com.hadesvault.radar.client.RadarContract;
 
 /**
  * Speed and direction from GPS, and the side of a warning of Radar. A dash whenever the last fix is not fresh. What is
- * missing stands inside the ring, so that the ring and a warning on it are always there.
+ * missing stands inside the dial, so that the dial and a warning on it are always there.
  */
 final class SpeedWidget extends Panel implements PositionSource.Listener {
     /** Where the light has gone all the way: 160 km/h or 100 mph. */

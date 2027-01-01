@@ -28,6 +28,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> {
     @Override
     public void setAdapter(ListAdapter a) {
         adapter = a;
+        if (a instanceof BaseAdapter) ((BaseAdapter) a).list = this;
+        requestLayout();
     }
 
     int columns(int width) {

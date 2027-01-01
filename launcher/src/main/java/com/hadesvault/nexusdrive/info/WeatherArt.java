@@ -21,7 +21,7 @@ final class WeatherArt implements Still {
     /** So far a cloud goes up when something falls out of it. */
     private static final float UP = 10;
 
-    /** From the beginning of the credit to the ring, in the units of the drawing. */
+    /** From the beginning of the credit to the dial, in the units of the drawing. */
     private static final float CREDIT = 150;
 
     private final WeatherKind kind;
@@ -56,8 +56,8 @@ final class WeatherArt implements Still {
     public void draw(Material m, int w, int h) {
         WeatherPlan at = new WeatherPlan(w, h);
         m.canvas.save();
-        m.canvas.translate(at.x + 49 * at.k, at.y + 62 * at.k);
-        m.canvas.scale(0.88f * at.k, 0.88f * at.k);
+        m.canvas.translate(at.x + 50 * at.k, at.y + 52 * at.k);
+        m.canvas.scale(0.82f * at.k, 0.82f * at.k);
         sky(m);
         m.canvas.restore();
 
@@ -66,15 +66,15 @@ final class WeatherArt implements Still {
         p.setTextAlign(Paint.Align.LEFT);
         p.setTextSize(Math.max(16 * at.k, leastText));
         p.setTextScaleX(1);
-        // The ring of the speed lies over the right end of the tile, and the credit has to stay readable.
+        // The dial of the speed begins at the right end, and the credit has to stay readable.
         float room = CREDIT * at.k;
         float wide = p.measureText(credit);
-        float start = at.x + 18 * at.k;
+        float start = at.x + 19 * at.k;
         if (wide > room) {
             start -= 4 * at.k;
             p.setTextScaleX(Math.max(0.8f, (room + 4 * at.k) / wide));
         }
-        m.canvas.drawText(credit, start, at.y + 130 * at.k, p);
+        m.canvas.drawText(credit, start, at.y + 109 * at.k, p);
         p.setTextScaleX(1);
     }
 

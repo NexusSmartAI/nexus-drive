@@ -161,7 +161,7 @@ final class WidgetDeck {
         update();
     }
 
-    /** The next card without a widget: first speed and the big place, then the others. A hidden page waits until it is seen. */
+    /** The next card without a widget: first speed and the big place, then the others, and last the phone. Any other hidden page waits until it is seen. */
     private WidgetCard waiting() {
         for (Place p : new Place[]{Place.SPEED, Place.BIG}) {
             for (WidgetCard c : cards.getOrDefault(p, Collections.emptyList())) {
@@ -171,7 +171,18 @@ final class WidgetDeck {
         for (WidgetCard c : all()) {
             if (needsWidget(c)) return c;
         }
-        return null;
+        return phoneBehind();
+    }
+
+    /** The phone while the other page of its tile is seen, so that the first swipe brings a finished card. It rests until then. */
+    private WidgetCard phoneBehind() {
+        WidgetCard phone = null;
+        boolean seen = false;
+        for (WidgetCard c : cards.getOrDefault(Place.SIDE, Collections.emptyList())) {
+            if (c.spec.id.equals(WidgetSpec.PHONE)) phone = c;
+            seen |= c.onScreen;
+        }
+        return seen && phone != null && phone.runner == null && !phone.broken ? phone : null;
     }
 
     private static boolean needsWidget(WidgetCard c) {

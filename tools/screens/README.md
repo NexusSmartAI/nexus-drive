@@ -22,5 +22,6 @@ To see a pressed key, call `setPressed(true)`.
 a method that a shim lacks does nothing and says nothing.
 - There are no services: no GPS, no internet, no Bluetooth. Give a view its values by hand.
 - Radar runs in another process. `RadarScene` lets its real painter draw one of the made-up streets of `tools/pictures` (`Examples.java`) into the place of the surface; without it the card says that Radar does not answer.
+- Views are measured and placed by the rules of Android 9: one that waits for nothing and keeps its size is skipped with all its children. `home-turned` and `home-first-swipe` also check the home screen and fail when a card is not ready.
 - Lists show their beginning, movements are at their end at once, spans of a text are not drawn, and the edges of a clip are not smooth.
 - Time stands still while something is drawn, and work in the background is waited for. It says nothing about speed or memory of the real player.

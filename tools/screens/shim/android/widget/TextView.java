@@ -64,6 +64,7 @@ public class TextView extends View {
     public void setText(CharSequence s) {
         text = s == null ? "" : s;
         linesFor = -1;
+        requestLayout();
     }
 
     public final void setText(int id) {
@@ -80,6 +81,7 @@ public class TextView extends View {
 
     public final void setHint(CharSequence s) {
         hint = s;
+        requestLayout();
     }
 
     public final void setHint(int id) {
@@ -97,6 +99,7 @@ public class TextView extends View {
     public void setTextSize(int unit, float v) {
         paint.setTextSize(TypedValue.applyDimension(unit, v, getResources().getDisplayMetrics()));
         linesFor = -1;
+        requestLayout();
     }
 
     public float getTextSize() {
@@ -118,6 +121,7 @@ public class TextView extends View {
     public void setTypeface(Typeface t) {
         paint.setTypeface(t);
         linesFor = -1;
+        requestLayout();
     }
 
     public void setTypeface(Typeface t, int style) {
@@ -130,6 +134,7 @@ public class TextView extends View {
 
     public void setLetterSpacing(float s) {
         paint.setLetterSpacing(s);
+        requestLayout();
     }
 
     public void setGravity(int g) {
@@ -151,6 +156,7 @@ public class TextView extends View {
     public void setMaxLines(int n) {
         maxLines = n;
         linesFor = -1;
+        requestLayout();
     }
 
     public int getMaxLines() {
@@ -159,31 +165,38 @@ public class TextView extends View {
 
     public void setMinLines(int n) {
         minLines = n;
+        requestLayout();
     }
 
     public void setLines(int n) {
         minLines = maxLines = n;
+        requestLayout();
     }
 
     public void setMaxWidth(int w) {
         maxWidth = w;
+        requestLayout();
     }
 
     public void setMinWidth(int w) {
         minWidth = w;
+        requestLayout();
     }
 
     public void setMinHeight(int h) {
         minHeight = h;
+        requestLayout();
     }
 
     public void setIncludeFontPadding(boolean on) {
         pad = on;
+        requestLayout();
     }
 
     public void setLineSpacing(float add, float times) {
         this.add = add;
         this.times = times;
+        requestLayout();
     }
 
     public void setEllipsize(TextUtils.TruncateAt t) {
@@ -193,6 +206,7 @@ public class TextView extends View {
     public void setAutoSizeTextTypeUniformWithConfiguration(int least, int most, int step, int unit) {
         autoLeast = Math.round(TypedValue.applyDimension(unit, least, getResources().getDisplayMetrics()));
         autoMost = Math.round(TypedValue.applyDimension(unit, most, getResources().getDisplayMetrics()));
+        requestLayout();
     }
 
     public void setCompoundDrawables(Drawable l, Drawable t, Drawable r, Drawable b) {
@@ -200,6 +214,7 @@ public class TextView extends View {
         around[1] = t;
         around[2] = r;
         around[3] = b;
+        requestLayout();
     }
 
     public void setCompoundDrawablesRelative(Drawable l, Drawable t, Drawable r, Drawable b) {
@@ -221,6 +236,7 @@ public class TextView extends View {
 
     public void setCompoundDrawablePadding(int p) {
         aroundGap = p;
+        requestLayout();
     }
 
     public void setCompoundDrawableTintList(ColorStateList c) {

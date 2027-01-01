@@ -46,6 +46,7 @@ public class LinearLayout extends ViewGroup {
 
     public void setOrientation(int o) {
         orientation = o;
+        requestLayout();
     }
 
     public int getOrientation() {
@@ -54,6 +55,7 @@ public class LinearLayout extends ViewGroup {
 
     public void setGravity(int g) {
         gravity = g;
+        requestLayout();
     }
 
     public int getGravity() {

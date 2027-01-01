@@ -11,25 +11,25 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class PhoneFitTest {
-    /** Beside the window of the 360 app on 1280x720, as in the samples. */
+    /** The page in the side tile on 1280x720, above the dots. */
     @Test
     public void theUsualCard() {
-        PhoneFit f = new PhoneFit(256, 487, false);
-        assertEquals(1.1f, f.scale, 0);
-        assertEquals(128, f.artX, 0);
-        assertEquals(197, f.artY, 0);
-        assertEquals(390, f.line);
+        PhoneFit f = new PhoneFit(364, 452, false);
+        assertEquals(1.1f, f.scale, 0.02f);
+        assertEquals(182, f.artX, 0);
+        assertEquals(179.5f, f.artY, 0);
+        assertEquals(355, f.line);
         assertEquals(0, f.keys);
-        assertEquals(432, f.first);
-        assertEquals(460, f.second);
+        assertEquals(397, f.first);
+        assertEquals(425, f.second);
     }
 
     @Test
     public void withMusicTheDrawingMakesRoom() {
-        PhoneFit f = new PhoneFit(256, 487, true);
+        PhoneFit f = new PhoneFit(364, 452, true);
         assertTrue(f.keys > f.line && f.previous);
-        assertTrue(f.scale > 0.9f && f.scale < 1.1f);
-        assertEquals(432, f.first);
+        assertTrue(f.scale > 0.8f && f.scale < 1.05f);
+        assertEquals(397, f.first);
     }
 
     @Test

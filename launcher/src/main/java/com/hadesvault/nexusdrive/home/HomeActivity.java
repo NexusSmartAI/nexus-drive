@@ -26,6 +26,7 @@ import com.hadesvault.nexusdrive.core.NexusActivity;
 import com.hadesvault.nexusdrive.core.Palette;
 import com.hadesvault.nexusdrive.core.Reversing;
 import com.hadesvault.nexusdrive.core.View360;
+import com.hadesvault.nexusdrive.info.PhoneApps;
 
 import java.util.List;
 
@@ -345,12 +346,13 @@ public final class HomeActivity extends NexusActivity {
     /** Until the apps have been read, the dock is as it was the last time. */
     private void fillDock() {
         if (repo.state() != AppRepo.State.READY) {
-            dock.apps(DockMemory.read(core().settings()), true);
+            dock.apps(DockMemory.read(core().settings()), DockMemory.phone(core().settings()), true);
             return;
         }
         List<AppEntry> now = Favourites.current(core().settings(), repo.apps());
-        DockMemory.keep(core().settings(), now);
-        dock.apps(now, false);
+        AppEntry phone = PhoneKey.app(repo.apps(), now, PhoneApps.chosen(core().settings()), PhoneApps.known());
+        DockMemory.keep(core().settings(), now, phone);
+        dock.apps(now, phone, false);
     }
 
     private void showStatus() {

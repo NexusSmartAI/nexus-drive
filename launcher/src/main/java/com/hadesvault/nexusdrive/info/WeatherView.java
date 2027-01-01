@@ -55,10 +55,10 @@ final class WeatherView extends View {
     private void arrange() {
         if (getWidth() == 0 || getHeight() == 0) return;
         WeatherPlan at = new WeatherPlan(getWidth(), getHeight());
-        x = at.x + 92 * at.k;
-        numberY = at.y + 75 * at.k;
-        number.setTextSize(Math.max(37 * at.k, Ui.sp(getContext(), Ui.TEXT_MIN)));
-        // Four characters, such as -12 or 104 with the degree sign, come close to the ring.
+        x = at.x + 93 * at.k;
+        numberY = at.y + 63 * at.k;
+        number.setTextSize(Math.max(36 * at.k, Ui.sp(getContext(), Ui.TEXT_MIN)));
+        // Four characters, such as -12 or 104 with the degree sign, come close to the dial.
         number.setTextScaleX(1);
         float room = getWidth() - x;
         float wide = number.measureText(temperature);

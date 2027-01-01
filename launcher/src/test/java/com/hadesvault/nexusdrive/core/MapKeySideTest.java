@@ -12,8 +12,8 @@ import org.junit.Test;
 public class MapKeySideTest {
     @Test
     public void nearTheMiddleOfTheScreenOrAtTheRight() {
-        assertFalse("menu at the left: the map is the left tile", MapKeySide.left(94, 520, 1280));
-        assertTrue("mirrored: it is the right one", MapKeySide.left(666, 520, 1280));
+        assertFalse("menu at the left: the map is the left tile", MapKeySide.left(164, 720, 1280));
+        assertTrue("mirrored: it is the right one", MapKeySide.left(396, 720, 1280));
         // With 360 and phone switched off the map has the whole row, and in a mirrored home it begins at the left edge.
         assertFalse(MapKeySide.left(10, 1164, 1280));
         assertFalse(MapKeySide.left(94, 1164, 1280));

@@ -28,6 +28,13 @@ public class PageMemoryTest {
         assertEquals("a new start", "", PageMemory.now(settings, 6, 0));
     }
 
+    /** One page for each place; the longest pair must fit into the setting. */
+    @Test
+    public void bothPlacesAreKept() {
+        PageMemory.chosen(settings, "radar camera", 5, 0);
+        assertEquals("radar camera", PageMemory.now(settings, 5, 0));
+    }
+
     @Test
     public void aLongSleepIsANewStart() {
         PageMemory.chosen(settings, "map", 5, 1000);

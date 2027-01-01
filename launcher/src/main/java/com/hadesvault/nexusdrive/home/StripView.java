@@ -19,19 +19,22 @@ import com.hadesvault.nexusdrive.core.Ui;
 import java.util.TimeZone;
 
 /**
- * The top bar of the home screen, on the ground without a tile: the time left of the ring of the speed, the date right of it,
- * and the signs of the connections at the end. It is drawn again only for a new minute or another state.
+ * The top bar of the home screen, on the ground without a tile: the time at the left, the date
+ * and the signs of the connections at the right. It is drawn again only for a new minute or another state.
  */
 final class StripView extends View {
-    private static final float CLOCK_SP = 34;
-    private static final float DATE_SP = 20;
+    private static final float CLOCK_SP = 35;
+    private static final float DATE_SP = 21;
     private static final float ICON_DP = 26;
     /** From the middle of one sign to the next. */
     private static final float PITCH_DP = 40;
     /** The height in the drawing, and the line on which clock and date stand. */
     private static final float HEIGHT = 62;
     private static final float BASE = 45;
-    private static final float ICON_MIDDLE = 34;
+    private static final float ICON_MIDDLE = 38;
+    /** From the ends of the bar to clock and signs, and from the signs to the date, in dp. */
+    private static final int EDGE = 2;
+    private static final int APART = 24;
     private static final int GPS = 2;
     private static final int OBD = 1;
     private static final int NET = 3;
@@ -53,12 +56,10 @@ final class StripView extends View {
     /** The picture that each icon was made from, 0 for none. */
     private final int[] made = new int[ICONS];
     private Palette palette;
-    private int clockX;
-    private int dateX = -1;
-    private int end;
     private float baseline;
     private float dateLeft;
-    private boolean dateFits;
+    /** What is left of the date when the room is small; null for nothing. */
+    private String date;
 
     StripView(Context c, Palette p) {
         super(c);
@@ -77,22 +78,6 @@ final class StripView extends View {
         for (Drawable d : icons) {
             if (d != null) d.setTint(p.strip);
         }
-        invalidate();
-    }
-
-    /**
-     * Where the parts begin, seen from the left end of the bar. With the driver on the right the tiles change sides, so clock
-     * and date do too.
-     *
-     * @param dateX -1 for right after the clock
-     * @param end   where the last sign ends
-     */
-    void place(int clockX, int dateX, int end) {
-        if (clockX == this.clockX && dateX == this.dateX && end == this.end) return;
-        this.clockX = clockX;
-        this.dateX = dateX;
-        this.end = end;
-        arrange();
         invalidate();
     }
 
@@ -167,17 +152,20 @@ final class StripView extends View {
         clockPaint.setLetterSpacing(-0.5f / CLOCK_SP);
         datePaint.setTextSize(Math.max(Ui.sp(getContext(), DATE_SP) * k, Ui.sp(getContext(), Ui.TEXT_MIN)));
         baseline = h * BASE / HEIGHT;
-        int left = end;
+        float edge = Ui.dp(getContext(), EDGE);
+        int left = getWidth() - Math.round(edge);
         int y = Math.round(h * ICON_MIDDLE / HEIGHT - iconSize / 2f);
         for (int i = icons.length - 1; i >= 0; i--) {
             if (icons[i] == null) continue;
             icons[i].setBounds(left - iconSize, y, left, y + iconSize);
             left -= pitch;
         }
-        dateLeft = dateX >= 0 ? dateX
-                : clockX + clockPaint.measureText(clock.text, 0, ClockText.LENGTH) + Ui.dp(getContext(), 20);
-        // The signs come first. The date is the only thing here that can also be found elsewhere.
-        dateFits = dateLeft + datePaint.measureText(clock.date) <= left + pitch - iconSize - Ui.dp(getContext(), Ui.GAP);
+        // Clock and signs come first; the name of the day is what can be missed most easily.
+        float right = (left == getWidth() - Math.round(edge) ? left : left + pitch - iconSize - Ui.dp(getContext(), APART));
+        float room = right - edge - clockPaint.measureText(clock.text, 0, ClockText.LENGTH) - Ui.dp(getContext(), APART);
+        date = datePaint.measureText(clock.date) <= room ? clock.date
+                : datePaint.measureText(clock.shortDate) <= room ? clock.shortDate : null;
+        if (date != null) dateLeft = right - datePaint.measureText(date);
     }
 
     private void speak() {
@@ -190,8 +178,8 @@ final class StripView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawText(clock.text, 0, ClockText.LENGTH, clockX, baseline, clockPaint);
-        if (dateFits) canvas.drawText(clock.date, dateLeft, baseline, datePaint);
+        canvas.drawText(clock.text, 0, ClockText.LENGTH, Ui.dp(getContext(), EDGE), baseline, clockPaint);
+        if (date != null) canvas.drawText(date, dateLeft, baseline, datePaint);
         for (int i = 0; i < icons.length; i++) {
             Drawable d = icons[i];
             if (d == null) continue;

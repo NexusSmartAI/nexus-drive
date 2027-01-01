@@ -6,6 +6,7 @@ package com.hadesvault.nexusdrive.home;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.hadesvault.nexusdrive.core.MemoryStore;
@@ -28,10 +29,11 @@ public class DockMemoryTest {
     @Test
     public void comesBackAsItWas() {
         List<AppEntry> dock = Arrays.asList(app("a.phone", "Phone", true), app("b.music", "Songs | more", false));
-        DockMemory.keep(settings, dock);
+        DockMemory.keep(settings, dock, app("c.link", "Link", false));
         List<AppEntry> back = DockMemory.read(settings);
         assertTrue(DockMemory.same(dock, back));
         assertEquals("b.music", back.get(1).packageName);
+        assertEquals("c.link", DockMemory.phone(settings).packageName);
         assertFalse("the user has not edited the dock", settings.get(HomeKeys.DOCK_EDITED));
         assertTrue(settings.get(HomeKeys.DOCK).isEmpty());
     }
@@ -39,8 +41,10 @@ public class DockMemoryTest {
     @Test
     public void nothingAtFirst() {
         assertTrue(DockMemory.read(settings).isEmpty());
-        DockMemory.keep(settings, new ArrayList<>());
+        assertNull(DockMemory.phone(settings));
+        DockMemory.keep(settings, new ArrayList<>(), null);
         assertTrue(DockMemory.read(settings).isEmpty());
+        assertNull(DockMemory.phone(settings));
     }
 
     @Test
