@@ -71,7 +71,7 @@ final class PlaceShots {
         HomeActivity a = Stage.start(HomeActivity.class, null);
         Stage.picture(a);
         View all = a.getWindow().getDecorView();
-        ((ViewGroup) Stage.find(all, BigPlace.class).getChildAt(0)).getChildAt(1).performClick();
+        ((ViewGroup) Stage.find(all, PageName.class).getParent()).getChildAt(1).performClick();
         Stage.picture(a);
         town.drive(all, course, stale);
         return a;

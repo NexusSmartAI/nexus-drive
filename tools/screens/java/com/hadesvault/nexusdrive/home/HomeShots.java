@@ -42,6 +42,7 @@ final class HomeShots {
                 s.add(Players.number(t) + "-warning-" + side.name().toLowerCase(), () -> warning(t, side).picture());
             }
             s.add(Players.number(t) + "-map-warning", () -> warning(t).page(WidgetSpec.MAP).picture());
+            s.add(Players.number(t) + "-phone", () -> car(t).page(WidgetSpec.PHONE).picture());
             s.add(Players.number(t) + "-reversing", () -> reversing(t).picture());
             s.add(Players.number(t) + "-danger", () -> night(t, 12).radar("danger").warn(RadarNews.Side.FRONT, 3, "Danger: Person, front").picture());
             s.add(Players.number(t) + "-jam", () -> night(t, 6).radar("jam").picture());
@@ -55,6 +56,7 @@ final class HomeShots {
             int h = size[1];
             s.add("home-" + w, w, h, 1, () -> evening(Theme.DUSK).picture());
             s.add("home-" + w + "-car", w, h, 1, () -> car(Theme.DUSK).picture());
+            s.add("home-" + w + "-phone", w, h, 1, () -> evening(Theme.GRAPHITE).page(WidgetSpec.PHONE).picture());
             s.add("home-" + w + "-warning", w, h, 1, () -> warning(Theme.DUSK).page(WidgetSpec.MAP).picture());
             s.add("radar-" + w + "-jam", w, h, 1, () -> night(Theme.GRAPHITE, 6).radar("jam").picture());
             s.add("radar-" + w + "-warning", w, h, 1, () -> warning(Theme.GRAPHITE).picture());
@@ -68,6 +70,12 @@ final class HomeShots {
         s.add("home-right-800", 800, 480, 1, () -> right(true));
         s.add("home-scrolls", 800, 480, 1.5f, () -> evening(Theme.TEAL).picture());
         s.add("home-upright", 600, 1024, 1, () -> evening(Theme.GRAPHITE).picture());
+        s.add("home-upright-wide", 800, 1280, 1, () -> evening(Theme.GRAPHITE).picture());
+        s.add("home-upright-narrow", 480, 800, 1.5f, () -> evening(Theme.GRAPHITE).picture());
+        s.add("home-only-radar", () -> few(WidgetSpec.WEATHER, WidgetSpec.SPEED, WidgetSpec.OBD, WidgetSpec.MAP, WidgetSpec.PHONE, WidgetSpec.CAMERA));
+        s.add("home-no-side", () -> few(WidgetSpec.PHONE, WidgetSpec.CAMERA));
+        s.add("home-no-weather", () -> few(WidgetSpec.WEATHER, WidgetSpec.CAMERA));
+        s.add("home-no-car-data", () -> few(WidgetSpec.OBD, WidgetSpec.MAP));
         s.add("home-nothing", () -> new Home(Theme.GRAPHITE, null).picture());
         s.add("home-nothing-800", 800, 480, 1, () -> new Home(Theme.GRAPHITE, null).picture());
         s.add("home-front", () -> evening(Theme.GRAPHITE).page(WidgetSpec.MAP).warn(RadarNews.Side.FRONT, 2, "Careful: Person, front").picture());
@@ -129,6 +137,15 @@ final class HomeShots {
     static Home car(Theme t) throws Exception {
         return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("92", 92 / 160f, 6).car().clock(9, 41)
                 .radar("around").page(WidgetSpec.MAP);
+    }
+
+    /** The owner has switched some widgets off. */
+    private static BufferedImage few(String... off) throws Exception {
+        Core core = Players.with(Theme.GRAPHITE);
+        for (String id : off) core.settings().set(HomeKeys.shown(id), false);
+        Home home = new Home(core, null).connected().clock(18, 12);
+        if (home.card(WidgetSpec.SPEED) != null) home.front("48", 48 / 160f, 6);
+        return home.radar("around").picture();
     }
 
     private static BufferedImage right(boolean warning) throws Exception {
