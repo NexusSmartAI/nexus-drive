@@ -1,7 +1,7 @@
 # NexusDrive: functional specification
 
 By Hades Vault - Sri Lanka. NexusDrive is a home screen app (launcher) for Android car players. It does not replace the operating system.
-This document says what the app does. It describes version 0.6.1.
+This document says what the app does. It describes version 0.6.2.
 
 ## Target
 - Any car, any Android car player. Left-hand and right-hand drive, km/h or mph, Celsius or Fahrenheit.

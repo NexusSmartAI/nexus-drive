@@ -28,7 +28,7 @@ camera, your phone app and Radar on one screen, in large figures.
 
 ## State
 
-**Experimental.** This page describes version 0.6.1.
+**Experimental.** This page describes version 0.6.2.
 
 - It was tried in **one car**, on one player with Android 9 and a screen of 1280x720, on several days, with version 0.5.1. What is new from
   0.6.0 on was tested on a PC only.
@@ -42,7 +42,7 @@ camera, your phone app and Radar on one screen, in large figures.
 
 - **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
 - **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**: the road from above, with the people, vehicles and
-  animals it noticed, and hints about them. What is in your lane is bright and what is in other lanes is paler; a "?" says that it is not sure. This needs a 360 recorder that Radar knows and cameras that sit as in the one car that was measured:
+  animals it noticed, and hints about them. It shows your lane and one strip on each side of it, and farther away only what has an alert; a "?" says that it is not sure. This needs a 360 recorder that Radar knows and cameras that sit as in the one car that was measured:
   say it in the settings of Radar, **Lanes and places in metres**. Else it shows only the side.
   It is only an aid, not a collision warning. If you have the separate app, remove it: only one of the two can run.
 - **Map.** Swipe Radar to the side, or tap **Map**. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
@@ -105,7 +105,7 @@ without cards.
 
 Only while parked.
 
-1. Look on the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) for version 0.6.1 (about 30 MB). If only older ones are there, [build it yourself](#build): this page does not describe them.
+1. Look on the [releases page](https://github.com/NexusSmartAI/nexus-drive/releases) for version 0.6.2 (about 30 MB). If only older ones are there, [build it yourself](#build): this page does not describe them.
    Copy the APK to a USB stick.
 2. Open it with the file manager of the player, and allow that app to install others if Android asks.
 3. Play Protect may warn, because the app does not come from the Play Store. Go on only if the file is from the page above and you trust it.
