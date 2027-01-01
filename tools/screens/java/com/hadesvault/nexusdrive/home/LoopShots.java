@@ -27,6 +27,8 @@ final class LoopShots {
     /** The loop begins and ends in calm traffic. */
     private static final double START = 2.5;
     private static final double NORMAL = 2.5, CAREFUL = 8.5, DANGER = 11.5, NOT_WATCHED = 17;
+    /** The same place as in the alert, before the person comes. */
+    private static final double CALM = 2.6;
     /** Radar alone. */
     private static final int WIDE = 780, HIGH = 488;
     /** Radar on the home screen. */
@@ -58,6 +60,8 @@ final class LoopShots {
         still(s, "home-car", () -> HomeShots.drive(Theme.GRAPHITE, NORMAL).car().picture());
         still(s, "home-map", () -> HomeShots.drive(Theme.GRAPHITE, NORMAL).page(WidgetSpec.MAP).picture());
         still(s, "home-map-danger", () -> HomeShots.drive(Theme.GRAPHITE, DANGER).page(WidgetSpec.MAP).picture());
+        still(s, "home-map-careful", () -> HomeShots.drive(Theme.GRAPHITE, CAREFUL).page(WidgetSpec.MAP).picture());
+        still(s, "home-not-watched", () -> HomeShots.drive(Theme.GRAPHITE, NOT_WATCHED).picture());
         still(s, "home-phone", () -> HomeShots.drive(Theme.GRAPHITE, NORMAL).page(WidgetSpec.PHONE).picture());
         for (Theme t : Theme.values()) {
             // The website draws the speed itself, because it changes there.
@@ -68,7 +72,9 @@ final class LoopShots {
         radar(s, "radar-danger", WIDE, DANGER);
         radar(s, "radar-not-watched", WIDE, NOT_WATCHED);
         radar(s, "road", HOME_WIDE, 2);
+        radar(s, "road-calm", HOME_WIDE, CALM);
         radar(s, "road-danger", HOME_WIDE, 12);
+        radar(s, "road-not-watched", HOME_WIDE, NOT_WATCHED);
         for (String scene : new String[]{"one", "riders"}) {
             s.add("still/road-" + scene, 2 * HOME_WIDE, 2 * HIGH, 2, () -> {
                 Bitmap b = Bitmap.createBitmap(2 * HOME_WIDE, 2 * HIGH, Bitmap.Config.ARGB_8888);
