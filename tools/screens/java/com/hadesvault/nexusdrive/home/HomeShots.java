@@ -239,7 +239,7 @@ final class HomeShots {
             Field second = HomeActivity.class.getDeclaredField("second");
             second.setAccessible(true);
             ((Cancel) second.get(activity)).cancel();
-            Stage.find(decor, StripView.class).tick(LocalDateTime.of(2027, 1, 1, hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            Stage.find(decor, StripView.class).tick(LocalDateTime.of(2030, 1, 1, hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
             return this;
         }
 

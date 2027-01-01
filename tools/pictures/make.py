@@ -1,6 +1,6 @@
 # Copyright 2026 Prasad Madusanka <prasadmupwork@gmail.com>
 # SPDX-License-Identifier: Apache-2.0
-"""Makes all pictures of the two README files again, from the present code. One command, after a debug build of :launcher:
+"""Makes the pictures of the documents that come from the present code. One command, after a debug build of :launcher:
 
     python tools/pictures/make.py
 
@@ -24,6 +24,8 @@ EDGE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Prog
 WIDE, HIGH = 1280, 720
 # Drawn by ReadmeShots in tools/screens, under the same names.
 HOME = ("home-dark", "home-map", "home-reversing", "home-360-window")
+# What the documents show. The others come only with --svg; the large pictures of the README files are made by moving.py.
+IN_DOCS = ("home-360-window", "live-boxes", "set-up")
 
 
 def run(*command, **more):
@@ -73,15 +75,15 @@ def compile_and_run(radar, work, java, javac, android):
     run(java, "-Djava.awt.headless=true", "-cp", classes, "com.hadesvault.radar.ui.LiveParts", host / "res/values", parts, 920, 518, 162, 91, 78, 41)
 
 
-def screens(o, android, work):
+def screens(o, android, work, names):
     """The home screens with the real classes of the last debug build."""
     from PIL import Image
     out = work / "screens"
-    command = [sys.executable, DRIVE / "tools/screens/screens.py", out, "--only", "|".join(HOME), "--radar", o.radar, "--android", android]
+    command = [sys.executable, DRIVE / "tools/screens/screens.py", out, "--only", "|".join(names), "--radar", o.radar, "--android", android]
     for name, value in (("--jdk", o.jdk), ("--fonts", o.fonts)):
         command += [name, value] if value else []
     run(*command)
-    return {n: Image.open(out / f"{n}.png").convert("RGB") for n in HOME}
+    return {n: Image.open(out / f"{n}.png").convert("RGB") for n in names}
 
 
 def photograph(folder, names, program):
@@ -133,11 +135,13 @@ def main():
         else:
             import scenes
             drawings = scenes.all(o.radar.resolve(), work / "parts")
+            if not o.svg:
+                drawings = {n: d for n, d in drawings.items() if n in IN_DOCS}
         to = o.svg or work
         to.mkdir(parents=True, exist_ok=True)
         for name, (_, svg) in drawings.items():
             (to / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
-        homes = {} if o.recorder else screens(o, android.resolve(), work)
+        homes = {} if o.recorder else screens(o, android.resolve(), work, [n for n in HOME if o.svg or n in IN_DOCS])
         for name, picture in homes.items():
             # In all their colours: with fewer of them the soft areas get stripes.
             folder = o.svg or targets["drive"]
