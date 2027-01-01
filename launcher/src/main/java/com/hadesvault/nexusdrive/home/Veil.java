@@ -16,13 +16,12 @@ import com.hadesvault.nexusdrive.core.Ui;
 /** Makes the tiles that have nothing to do with a warning a little darker while it lasts. It takes no touch. */
 @SuppressLint("ViewConstructor")
 final class Veil extends View {
-    private static final int STRENGTH = 64;
+    private static final int STRENGTH = 87;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float radius;
     /** Null for a tile that is not there. */
     private HomePlan.Box[] tiles = {};
-    private int above;
 
     Veil(Context c, Palette p) {
         super(c);
@@ -37,9 +36,7 @@ final class Veil extends View {
         invalidate();
     }
 
-    /** @param above from the upper end of this view to the cards */
-    void over(int above, HomePlan.Box... tiles) {
-        this.above = above;
+    void over(HomePlan.Box... tiles) {
         this.tiles = tiles;
         invalidate();
     }
@@ -52,7 +49,7 @@ final class Veil extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         for (HomePlan.Box b : tiles) {
-            if (b != null) canvas.drawRoundRect(b.left, b.top + above, b.right(), b.bottom() + above, radius, radius, paint);
+            if (b != null) canvas.drawRoundRect(b.left, b.top, b.right(), b.bottom(), radius, radius, paint);
         }
     }
 }

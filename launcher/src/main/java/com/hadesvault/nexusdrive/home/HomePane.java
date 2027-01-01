@@ -39,13 +39,15 @@ import java.util.function.Consumer;
 final class HomePane extends ViewGroup {
     /** How far a shadow reaches, in dp. */
     private static final int SHADOW = 44;
-    /** Room that the plate of a warning leaves free in the big place, in dp: at the side with the keys of the map, at the other, below. */
-    private static final int MAP_KEYS = 92;
-    private static final int MAP_EDGE = 18;
-    private static final int PLATE_ABOVE = 52;
+    /** Room that the plate of a warning leaves free on the map, in dp: at the side with its keys, at the other, below. */
+    private static final int MAP_KEYS = 84;
+    private static final int MAP_EDGE = 10;
+    private static final int PLATE_ABOVE = 44;
+    /** Above the wide key at the lower edge. */
+    private static final int PLATE_ABOVE_KEY = 84;
     /** In a low map every bit of room counts; the credit stays free. */
-    private static final int PLATE_ABOVE_LOW = 44;
-    private static final int LOW_BIG = 330;
+    private static final int PLATE_ABOVE_LOW = 36;
+    private static final int LOW_MAP = 314;
 
     private final StripView strip;
     private final DockView dock;
@@ -53,6 +55,7 @@ final class HomePane extends ViewGroup {
     private final Grid grid;
     private final WidgetDeck deck;
     private final BigPlace big;
+    private final SidePlace side;
     private final Consumer<String> turned;
     private final Veil veil;
     private final WarnPlate plate;
@@ -78,7 +81,7 @@ final class HomePane extends ViewGroup {
     private boolean railOpen;
     private final int[] corner = new int[2];
 
-    /** @param turned gets the widget ID of a page that the user has chosen */
+    /** @param turned gets the widget IDs of the present pages after the user has chosen one; see PageMemory */
     HomePane(Context c, Palette p, StripView strip, DockView dock, WidgetDeck deck, Consumer<String> turned) {
         super(c);
         this.strip = strip;
@@ -86,7 +89,8 @@ final class HomePane extends ViewGroup {
         this.deck = deck;
         moving = new StillView(c, Core.get(c).exec(), p, true);
         this.turned = turned;
-        big = new BigPlace(c, p, this::findVisible, turned);
+        big = new BigPlace(c, p, this::findVisible, id -> tell());
+        side = new SidePlace(c, p, this::findVisible, id -> tell());
         veil = new Veil(c, p);
         plate = new WarnPlate(c, p, this::toRadar);
         grid = new Grid(c);
@@ -96,7 +100,6 @@ final class HomePane extends ViewGroup {
         scroll.addView(grid);
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> findVisible());
         addView(scroll);
-        // Above the cards, because the ring of the speed reaches up into it.
         addView(strip);
         addView(dock);
     }
@@ -108,7 +111,7 @@ final class HomePane extends ViewGroup {
         if (on) warn();
     }
 
-    /** The ring of the speed follows by itself; here are the plate and the other tiles. */
+    /** The dial of the speed follows by itself; here are the plate and the other tiles. */
     private void warn() {
         RadarNews n = Core.get(getContext()).radarNews();
         boolean lit = n.level() >= RadarContract.LEVEL_WARNING && notice == null;
@@ -125,8 +128,12 @@ final class HomePane extends ViewGroup {
     }
 
     private void toRadar() {
-        turned.accept(WidgetSpec.RADAR);
         big.page(WidgetSpec.RADAR);
+        tell();
+    }
+
+    private void tell() {
+        turned.accept((big.id() + " " + side.id()).trim());
     }
 
     /** Everything but the menu makes room for the list of all apps. */
@@ -179,6 +186,10 @@ final class HomePane extends ViewGroup {
         for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
             // The big place draws for its pages.
             if (e.getKey() == Place.BIG || !e.getValue().contains(card)) continue;
+            if (e.getKey() == Place.SIDE) {
+                side.stillChanged(card);
+                continue;
+            }
             HomePlan.Box b = plan.box(e.getKey());
             int around = Ui.dp(getContext(), SHADOW);
             Rect part = new Rect(b.left - around, b.top - around, b.right() + around, b.bottom() + around);
@@ -216,7 +227,7 @@ final class HomePane extends ViewGroup {
         if (plan.front != null) out.tile(plan.front, radius, null);
         for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
             Place place = e.getKey();
-            Still art = place == Place.BIG ? big.still() : e.getValue().get(0).still;
+            Still art = place == Place.BIG ? big.still() : place == Place.SIDE ? side.still() : e.getValue().get(0).still;
             if (plan.ownTile(place)) out.tile(plan.box(place), radius, art);
             else out.art(plan.box(place), art);
         }
@@ -237,7 +248,7 @@ final class HomePane extends ViewGroup {
      * Takes over the cards of the deck. Cards that are already here are not touched, and without a change there is no
      * new layout.
      *
-     * @param window whether the camera card should have room for the window of the 360 app
+     * @param window whether the side tile should have room for the window of the 360 app
      */
     void arrange(boolean dockRight, boolean window, View newNotice) {
         Map<Place, List<WidgetCard>> now = deck.cards();
@@ -247,9 +258,10 @@ final class HomePane extends ViewGroup {
         this.window = window;
         cards = now;
         views.clear();
-        big.cards(cards.getOrDefault(Place.BIG, Collections.emptyList()));
+        big.cards(cards.getOrDefault(Place.BIG, Collections.emptyList()), dockRight);
+        side.cards(cards.getOrDefault(Place.SIDE, Collections.emptyList()));
         for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
-            views.put(e.getKey(), e.getKey() == Place.BIG ? big : e.getValue().get(0));
+            views.put(e.getKey(), e.getKey() == Place.BIG ? big : e.getKey() == Place.SIDE ? side : e.getValue().get(0));
         }
         for (int i = grid.getChildCount() - 1; i >= 0; i--) {
             View v = grid.getChildAt(i);
@@ -270,24 +282,27 @@ final class HomePane extends ViewGroup {
 
     void palette(Palette p) {
         big.palette(p);
+        side.palette(p);
         moving.palette(p);
         veil.palette(p);
         plate.palette(p);
         bake(null);
     }
 
-    /** Shows a page of the big place at once, by its widget ID; an unknown one means the first. */
-    void page(String id) {
-        big.page(id);
+    /** Shows one page of each place at once. @param ids  as turned() got them; the first page where none of them stands */
+    void page(String ids) {
+        big.page(ids);
+        side.page(ids);
     }
 
-    /** The camera card has room for the window of the 360 app now. */
+    /** The side tile has room for the window of the 360 app now. */
     boolean windowFits() {
         return plan != null && plan.windowFits;
     }
 
     void trim(int level) {
         moving.trim(level);
+        side.trim(level);
     }
 
     void toTop() {
@@ -307,69 +322,57 @@ final class HomePane extends ViewGroup {
             planWidth = w;
             planHeight = h;
             dock.place(plan.landscape, plan.rail, plan.dock);
-            placeStrip();
+            // The picture is drawn after this layout, so it has the line between two cards.
+            side.beside(plan.sideBySide);
             placeWarnings();
             grid.forceLayout();
             scroll.forceLayout();
         }
         size(strip, plan.strip);
         size(dock, plan.dock);
-        size(notice == null ? scroll : notice, notice == null ? window() : plan.content);
+        size(notice == null ? scroll : notice, plan.content);
     }
 
-    /** The clock stands above the front and the date above the car data, on both sides of the ring. */
-    private void placeStrip() {
-        StripPlan bar = new StripPlan(plan, getResources().getDisplayMetrics().density);
-        strip.place(bar.clock, bar.date, bar.end);
-        HomePlan.Box ring = plan.box(Place.SPEED);
-        if (ring == null || cards.get(Place.SPEED) == null) return;
-        // The card of the speed is higher than its tile; it has to know where the tile lies in it.
-        int top = plan.front.top - ring.top;
-        cards.get(Place.SPEED).get(0).setTag(new Rect(0, top, ring.width, top + plan.front.height));
-    }
-
-    /** The keys of the map are at the left edge of the big place. */
-    private boolean keysLeft() {
+    /** Where the page of the big place lies, measured like the cards. */
+    private HomePlan.Box page() {
         HomePlan.Box b = plan.box(Place.BIG);
-        int in = Ui.dp(getContext(), BigPlace.INSET);
-        return MapKeySide.left(plan.content.left + b.left + in, b.width - 2 * in, planWidth);
+        HomePlan.Box p = big.plan(b.width, b.height).page;
+        return new HomePlan.Box(b.left + p.left, b.top + p.top, p.width, p.height);
+    }
+
+    /** The keys of the map are at the left edge of the page. */
+    private boolean keysLeft(HomePlan.Box page) {
+        return MapKeySide.left(plan.content.left + page.left, page.width, planWidth);
     }
 
     private void placeWarnings() {
-        veil.over(above(), plan.box(Place.PHONE), plan.box(Place.CAMERA));
-        int edge = Ui.dp(getContext(), MAP_EDGE);
-        int keys = Ui.dp(getContext(), MAP_KEYS);
-        plate.middle(plan.box(Place.BIG).width / 2f - (keysLeft() ? keys : edge) + Ui.dp(getContext(), WarnPlate.AROUND));
+        veil.over(plan.box(Place.OBD), plan.box(Place.SIDE));
+        HomePlan.Box page = page();
+        int free = Ui.dp(getContext(), keysLeft(page) ? MAP_KEYS : MAP_EDGE);
+        plate.middle(page.width / 2f - free + Ui.dp(getContext(), WarnPlate.AROUND));
     }
 
     /** Over the lower end of the map, clear of its keys and of its credit. */
     private HomePlan.Box plateBox() {
-        HomePlan.Box b = plan.box(Place.BIG);
-        int around = Ui.dp(getContext(), WarnPlate.AROUND);
-        boolean keysLeft = keysLeft();
-        int left = b.left + Ui.dp(getContext(), keysLeft ? MAP_KEYS : MAP_EDGE) - around;
-        int right = b.right() - Ui.dp(getContext(), keysLeft ? MAP_EDGE : MAP_KEYS) + around;
-        int bottom = b.bottom() - Ui.dp(getContext(), b.height < Ui.dp(getContext(), LOW_BIG) ? PLATE_ABOVE_LOW : PLATE_ABOVE) + around;
-        int height = Ui.dp(getContext(), WarnPlate.HIGH) + 2 * around;
+        HomePlan.Box b = page();
+        Context c = getContext();
+        float dp = getResources().getDisplayMetrics().density;
+        int around = Ui.dp(c, WarnPlate.AROUND);
+        boolean keysLeft = keysLeft(b);
+        int left = b.left + Ui.dp(c, keysLeft ? MAP_KEYS : MAP_EDGE) - around;
+        int right = b.right() - Ui.dp(c, keysLeft ? MAP_EDGE : MAP_KEYS) + around;
+        int above = MapKeySide.wideKey(b.width / dp, b.height / dp) ? PLATE_ABOVE_KEY
+                : b.height < LOW_MAP * dp ? PLATE_ABOVE_LOW : PLATE_ABOVE;
+        int bottom = b.bottom() - Ui.dp(c, above) + around;
+        int height = Ui.dp(c, WarnPlate.HIGH) + 2 * around;
         return new HomePlan.Box(left, bottom - height, right - left, height);
-    }
-
-    /** The view with the cards. When nothing scrolls it begins at the upper edge, to have room for the ring of the speed. */
-    private HomePlan.Box window() {
-        HomePlan.Box b = plan.content;
-        return plan.scrolls() ? b : new HomePlan.Box(b.left, 0, b.width, b.bottom());
-    }
-
-    /** From the upper edge of the grid to the cards. */
-    private int above() {
-        return plan.scrolls() ? 0 : plan.content.top;
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         put(strip, plan.strip);
         put(dock, plan.dock);
-        put(notice == null ? scroll : notice, notice == null ? window() : plan.content);
+        put(notice == null ? scroll : notice, plan.content);
         if (plan != baked || changed) {
             baked = plan;
             bake(null);
@@ -387,7 +390,10 @@ final class HomePane extends ViewGroup {
         if (plan == null) return;
         for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
             boolean seen = plan.onScreen(e.getKey(), scroll.getScrollY());
-            for (WidgetCard c : e.getValue()) deck.onScreen(c, seen && (e.getKey() != Place.BIG || big.rests(c)));
+            for (WidgetCard c : e.getValue()) {
+                boolean rests = e.getKey() == Place.BIG ? big.rests(c) : e.getKey() != Place.SIDE || side.rests(c);
+                deck.onScreen(c, seen && rests);
+            }
         }
         // The other page may be on the screen now.
         if (news != Cancel.NONE) warn();
@@ -413,7 +419,7 @@ final class HomePane extends ViewGroup {
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
-            setMeasuredDimension(MeasureSpec.getSize(widthSpec), above() + plan.gridHeight);
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec), plan.gridHeight);
             // Without a height it holds no picture. Then the tiles are in the one behind the window.
             moving.measure(widthSpec, MeasureSpec.makeMeasureSpec(plan.scrolls() ? plan.gridHeight : 0, MeasureSpec.EXACTLY));
             for (Map.Entry<Place, View> e : views.entrySet()) {
@@ -429,11 +435,11 @@ final class HomePane extends ViewGroup {
             moving.layout(0, 0, r - l, moving.getMeasuredHeight());
             for (Map.Entry<Place, View> e : views.entrySet()) {
                 HomePlan.Box box = plan.box(e.getKey());
-                if (box != null) e.getValue().layout(box.left, box.top + above(), box.right(), box.bottom() + above());
+                if (box != null) e.getValue().layout(box.left, box.top, box.right(), box.bottom());
             }
             veil.layout(0, 0, r - l, b - t);
             HomePlan.Box over = plateBox();
-            plate.layout(over.left, over.top + above(), over.right(), over.bottom() + above());
+            plate.layout(over.left, over.top, over.right(), over.bottom());
         }
 
         @Override

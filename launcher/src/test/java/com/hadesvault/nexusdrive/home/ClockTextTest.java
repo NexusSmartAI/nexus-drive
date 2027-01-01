@@ -28,11 +28,17 @@ public class ClockTextTest {
 
     @Test
     public void looksAsWanted() {
-        assertEquals("10:08 Thu 1 Jan", text("2026-01-01T04:38:05Z", COLOMBO));
-        assertEquals("10:08, Thu 1 Jan", clock.spoken());
-        assertEquals("the day of the place, and 24 hours", "00:00 Fri 1 Jan", text("2026-12-31T18:30:00.999Z", COLOMBO));
-        assertEquals("another time zone counts at once", "18:30 Thu 31 Dec",
+        assertEquals("10:08 2026-01-01, Thursday", text("2026-01-01T04:38:05Z", COLOMBO));
+        assertEquals("10:08, 2026-01-01, Thursday", clock.spoken());
+        assertEquals("the day of the place, and 24 hours", "00:00 2027-01-01, Friday", text("2026-12-31T18:30:00.999Z", COLOMBO));
+        assertEquals("another time zone counts at once", "18:30 2026-12-31, Thursday",
                 text("2026-12-31T18:30:00Z", TimeZone.getTimeZone("UTC")));
+    }
+
+    @Test
+    public void withoutTheNameOfTheDayForASmallScreen() {
+        text("2026-01-01T04:38:05Z", COLOMBO);
+        assertEquals("2026-01-01", clock.shortDate);
     }
 
     @Test

@@ -9,7 +9,6 @@ import android.content.Context;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 
 import com.hadesvault.nexusdrive.core.Cancel;
@@ -27,27 +26,23 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The big place of the home screen: one card after the other as pages, with their names above. A swipe to the side or a tap
- * on a name turns the page. With one card there are no names.
+ * The big place of the home screen: Radar and the map as pages, with their names one above the other at the side of the menu. A
+ * swipe to the side or a tap on a name turns the page. With one card there are no names.
  * Radar draws on a surface that lies below our window and is seen through a hole in it. Such a hole does not slide well: Android
  * moves it later than the rest, and the map would be missing there. So before a page moves, both widgets are hidden, which
  * gives the surface back; the new one is shown when its page has arrived.
  */
 @SuppressLint("ViewConstructor")
-final class BigPlace extends ViewGroup {
-    private static final long SLIDE_MS = 180;
-    /** Between the names and the card, in dp. It belongs to the names as a place for the finger. */
-    private static final int BELOW_NAMES = 10;
-    /** From the edge of the tile to the sunken fields, in dp. */
-    static final int INSET = 10;
+final class BigPlace extends ViewGroup implements Pages.Listener {
     /** Corners of the field with the page, in dp. */
     static final int CARD_RADIUS = 12;
-    private static final int NAMES_RADIUS = 13;
+    private static final int NAMES_RADIUS = 14;
 
     /** How high the strips are that lie over the upper and the lower edge of the page, in dp. */
     private static final int STRIP = 14;
 
     private final LinearLayout names;
+    private final Pages pages;
     /**
      * The shadow of the edge of the sunken field, which must lie over the page. Only two strips: where a view lies above it,
      * Android has to mix the picture of Radar with our window, and these strips also give that picture its round corners.
@@ -58,17 +53,12 @@ final class BigPlace extends ViewGroup {
     private Cancel listening = Cancel.NONE;
     private final Runnable seenChanged;
     private final Consumer<String> turned;
-    private final int least;
     private Palette palette;
     private List<WidgetCard> cards = Collections.emptyList();
-    private int current;
-    private boolean sliding;
+    /** The menu is at the right, so the names are too. */
+    private boolean right;
     /** Of the page, for which the strips are drawn. */
     private int edgeHeight;
-    private float downX;
-    private float downY;
-    /** The present touch cannot become a swipe any more: it was one already, or there are two fingers. */
-    private boolean decided = true;
 
     /**
      * @param seenChanged after this rests() has other answers
@@ -79,8 +69,10 @@ final class BigPlace extends ViewGroup {
         palette = p;
         this.seenChanged = seenChanged;
         this.turned = turned;
-        least = Ui.dp(c, Swipe.LEAST_DP);
         names = new LinearLayout(c);
+        names.setOrientation(LinearLayout.VERTICAL);
+        pages = new Pages(c, false, this);
+        addView(pages);
         addView(names);
         Core core = Core.get(c);
         news = core.radarNews();
@@ -109,45 +101,45 @@ final class BigPlace extends ViewGroup {
         return id.equals(WidgetSpec.RADAR) || id.equals(WidgetSpec.MAP);
     }
 
+    /** Where names and page go in a tile of this size. */
+    BigPlan plan(int width, int height) {
+        return new BigPlan(width, height, getResources().getDisplayMetrics().density, cards.size() > 1, right);
+    }
+
     /** The two sunken fields, for the picture behind the screen. */
     Still still() {
-        boolean names = cards.size() > 1;
+        boolean two = cards.size() > 1;
+        boolean mirrored = right;
         return (m, w, h) -> {
-            float in = INSET * m.dp;
-            float high = HomePlan.NAMES_HEIGHT * m.dp;
-            if (names) m.well(in, in, w - 2 * in, high, NAMES_RADIUS * m.dp);
-            float top = names ? in + high + BELOW_NAMES * m.dp : in;
+            BigPlan at = new BigPlan(w, h, m.dp, two, mirrored);
+            HomePlan.Box n = at.names;
+            if (n != null) m.well(n.left, n.top, n.width, n.height, NAMES_RADIUS * m.dp);
+            HomePlan.Box p = at.page;
             float radius = CARD_RADIUS * m.dp;
-            m.rect(in, top, w - 2 * in, h - top - in, radius, Material.down(top, h - in, m.p.screen0, m.p.screen1));
-            m.wellEdge(in, top, w - 2 * in, h - top - in, radius, Material.INNER);
+            m.rect(p.left, p.top, p.width, p.height, radius, Material.down(p.top, p.bottom(), m.p.screen0, m.p.screen1));
+            m.wellEdge(p.left, p.top, p.width, p.height, radius, Material.INNER);
         };
     }
 
     /** Takes over the pages. The present one stays when it is still there. */
-    void cards(List<WidgetCard> now) {
+    void cards(List<WidgetCard> now, boolean right) {
+        if (right != this.right) {
+            this.right = right;
+            requestLayout();
+        }
         if (now.equals(cards)) return;
-        String before = cards.isEmpty() ? "" : cards.get(current).spec.id;
-        endSlide();
-        for (WidgetCard c : cards) {
-            if (!now.contains(c)) removeView(c);
-        }
         cards = now;
-        for (WidgetCard c : cards) {
-            if (c.getParent() == null) addView(c, 1); // Below the strips.
-        }
-        current = find(before);
+        pages.set(now, now);
         drawNames();
-        arrange();
     }
 
-    /** Without a slide. The caller knows the page already, so turned is not called. */
-    void page(String id) {
-        int wanted = find(id);
-        if (wanted == current && !sliding) return;
-        endSlide();
-        current = wanted;
-        arrange();
-        seenChanged.run();
+    /** See Pages. */
+    void page(String ids) {
+        pages.page(ids);
+    }
+
+    String id() {
+        return pages.id();
     }
 
     void palette(Palette p) {
@@ -159,52 +151,22 @@ final class BigPlace extends ViewGroup {
 
     /** Whether this is the page that is seen, and it does not move. */
     boolean rests(WidgetCard c) {
-        return !sliding && current < cards.size() && cards.get(current) == c;
+        return pages.rests(c);
     }
 
-    private int find(String id) {
-        for (int i = 0; i < cards.size(); i++) {
-            if (cards.get(i).spec.id.equals(id)) return i;
-        }
-        return 0;
-    }
-
-    private void arrange() {
-        for (int i = 0; i < cards.size(); i++) cards.get(i).setVisibility(i == current ? VISIBLE : INVISIBLE);
-        markName();
-        // Android looks for the hole of a surface only during a layout.
-        requestLayout();
-    }
-
-    /** @param side 1 when the new page comes from the right, -1 from the left */
-    private void turn(int to, int side) {
-        if (to >= cards.size()) return;
-        endSlide();
-        if (to == current) {
-            seenChanged.run();
-            return;
-        }
-        current = to;
-        sliding = true;
-        turned.accept(cards.get(to).spec.id);
+    @Override
+    public void seenChanged() {
         seenChanged.run();
-        arrange();
-        WidgetCard next = cards.get(to);
-        next.setTranslationX(side * getWidth());
-        next.animate().translationX(0).setDuration(SLIDE_MS).setInterpolator(new DecelerateInterpolator())
-                .withEndAction(() -> {
-                    sliding = false;
-                    seenChanged.run();
-                });
     }
 
-    private void endSlide() {
-        for (WidgetCard c : cards) {
-            // Without its end action.
-            c.animate().cancel();
-            c.setTranslationX(0);
-        }
-        sliding = false;
+    @Override
+    public void pageChanged() {
+        markName();
+    }
+
+    @Override
+    public void turned(String id) {
+        turned.accept(id);
     }
 
     private void drawNames() {
@@ -215,57 +177,31 @@ final class BigPlace extends ViewGroup {
         for (int i = 0; i < cards.size(); i++) {
             int page = i;
             WidgetSpec spec = cards.get(i).spec;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1);
-            names.addView(new PageName(c, palette, spec.iconRes, spec.titleRes, i == 0, i == cards.size() - 1, () -> {
-                if (page != current) turn(page, page > current ? 1 : -1);
-            }), lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1);
+            names.addView(new PageName(c, palette, spec.iconRes, spec.titleRes, i == 0, i == cards.size() - 1,
+                    () -> pages.turn(page)), lp);
         }
         markName();
     }
 
     private void markName() {
-        for (int i = 0; i < names.getChildCount(); i++) {
+        // While the pages change, the names may still be the old ones.
+        for (int i = 0; i < Math.min(names.getChildCount(), cards.size()); i++) {
             boolean off = cards.get(i).spec.id.equals(WidgetSpec.RADAR) && !news.watching();
-            ((PageName) names.getChildAt(i)).state(i == current, off);
+            ((PageName) names.getChildAt(i)).state(i == pages.current(), off);
         }
     }
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
-        return follow(e);
+        return pages.follow(e);
     }
 
     @Override
     @SuppressLint("ClickableViewAccessibility") // The names do the same with a click.
     public boolean onTouchEvent(MotionEvent e) {
-        follow(e);
+        pages.follow(e);
         return cards.size() > 1;
-    }
-
-    /** @return true when this touch has just become a swipe, so that the card gets no tap */
-    private boolean follow(MotionEvent e) {
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                downX = e.getX();
-                downY = e.getY();
-                decided = cards.size() < 2;
-                return false;
-            case MotionEvent.ACTION_POINTER_DOWN:
-                decided = true;
-                return false;
-            case MotionEvent.ACTION_MOVE:
-                int direction = decided ? 0 : Swipe.direction(e.getX() - downX, e.getY() - downY, least);
-                if (direction == 0) return false;
-                decided = true;
-                getParent().requestDisallowInterceptTouchEvent(true);
-                // There are two pages, so a swipe to either side leads to the other one. Not in the middle of a touch event.
-                post(() -> {
-                    if (cards.size() > 1) turn((current + 1) % cards.size(), -direction);
-                });
-                return true;
-            default:
-                return false;
-        }
     }
 
     @Override
@@ -273,31 +209,31 @@ final class BigPlace extends ViewGroup {
         int w = MeasureSpec.getSize(widthSpec);
         int h = MeasureSpec.getSize(heightSpec);
         setMeasuredDimension(w, h);
-        int in = Ui.dp(getContext(), INSET);
-        int wide = MeasureSpec.makeMeasureSpec(Math.max(0, w - 2 * in), MeasureSpec.EXACTLY);
-        names.measure(wide, MeasureSpec.makeMeasureSpec(Ui.dp(getContext(), HomePlan.NAMES_HEIGHT), MeasureSpec.EXACTLY));
-        int high = MeasureSpec.makeMeasureSpec(Math.max(0, h - above() - in), MeasureSpec.EXACTLY);
-        for (WidgetCard c : cards) c.measure(wide, high);
-        int strip = MeasureSpec.makeMeasureSpec(Ui.dp(getContext(), STRIP), MeasureSpec.EXACTLY);
-        upper.measure(wide, strip);
-        lower.measure(wide, strip);
+        BigPlan at = plan(w, h);
+        if (at.names != null) size(names, at.names.width, at.names.height);
+        size(pages, at.page.width, at.page.height);
+        int strip = Ui.dp(getContext(), STRIP);
+        size(upper, at.page.width, strip);
+        size(lower, at.page.width, strip);
+    }
+
+    private static void size(View v, int width, int height) {
+        v.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        int above = above();
-        int in = Ui.dp(getContext(), INSET);
-        names.layout(in, in, r - l - in, in + names.getMeasuredHeight());
-        int right = r - l - in;
-        int bottom = b - t - in;
-        for (WidgetCard c : cards) c.layout(in, above, right, bottom);
-        if (edgeHeight != bottom - above) {
-            edgeHeight = bottom - above;
+        BigPlan at = plan(r - l, b - t);
+        if (at.names != null) names.layout(at.names.left, at.names.top, at.names.right(), at.names.bottom());
+        HomePlan.Box p = at.page;
+        pages.layout(p.left, p.top, p.right(), p.bottom());
+        if (edgeHeight != p.height) {
+            edgeHeight = p.height;
             upper.still(edge(edgeHeight, 0));
             lower.still(edge(edgeHeight, edgeHeight - lower.getMeasuredHeight()));
         }
-        upper.layout(in, above, right, above + upper.getMeasuredHeight());
-        lower.layout(in, bottom - lower.getMeasuredHeight(), right, bottom);
+        upper.layout(p.left, p.top, p.right(), p.top + upper.getMeasuredHeight());
+        lower.layout(p.left, p.bottom() - lower.getMeasuredHeight(), p.right(), p.bottom());
     }
 
     /** @param from the strip shows the field from here on, in pixels */
@@ -306,10 +242,6 @@ final class BigPlace extends ViewGroup {
             m.canvas.translate(0, -from);
             m.wellEdge(0, 0, w, height, CARD_RADIUS * m.dp, Material.INNER);
         };
-    }
-
-    private int above() {
-        return Ui.dp(getContext(), cards.size() > 1 ? INSET + HomePlan.NAMES_HEIGHT + BELOW_NAMES : INSET);
     }
 
     @Override

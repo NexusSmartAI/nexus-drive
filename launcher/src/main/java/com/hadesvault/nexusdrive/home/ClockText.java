@@ -11,7 +11,7 @@ import java.util.GregorianCalendar;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** Time and date of the top bar, always as 18:12 and Fri 1 Jan. Uses the same memory until a new day. Free of Android types. */
+/** Time and date of the top bar, always as 18:12 and 2027-01-01, Friday. Uses the same memory until a new day. Free of Android types. */
 final class ClockText {
     static final int LENGTH = 5;
     /** A little after the change of the second, because the timer of Android may be a moment early. */
@@ -20,6 +20,8 @@ final class ClockText {
     final char[] text = "00:00".toCharArray();
     /** In English, as all words of the app. */
     String date = "";
+    /** The date without the name of the day. */
+    String shortDate = "";
     private final Calendar calendar = new GregorianCalendar();
     private long minute = Long.MIN_VALUE;
     private long day = Long.MIN_VALUE;
@@ -36,9 +38,10 @@ final class ClockText {
         long today = Math.floorDiv(now, 24 * 60L);
         if (today != day) {
             day = today;
-            SimpleDateFormat format = new SimpleDateFormat("EEE d MMM", Locale.ENGLISH);
+            SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd, EEEE", Locale.ENGLISH);
             format.setTimeZone(zone);
             date = format.format(new Date(utcMillis));
+            shortDate = date.substring(0, date.indexOf(','));
         }
         return true;
     }
