@@ -13,12 +13,15 @@ It needs Python 3 with Pillow. `FRAMES` is a folder with PNG files, best in twic
 | In FRAMES | Shape | Becomes |
 |---|---|---|
 | `home/0000.png`, `0001.png` ... | the whole screen, 1280x720 | `nexus-drive/docs/pictures/home.webp` |
-| `radar/0000.png`, `0001.png` ... | only the view of Radar, 720x488 | `nexus-radar/docs/pictures/radar.webp` |
-| `still/home-still.png`, `-map-danger`, `-phone`, `-dusk`, `-teal` | 1280x720 | the same names as `.webp`, NexusDrive |
-| `still/radar-normal.png` | 720x488 | the same name, NexusRadar |
-| `still/radar-careful.png`, `-danger`, `-not-watched` | 720x488 | the same names, both projects |
+| `radar/0000.png`, `0001.png` ... | only the view of Radar, 780x488 | `nexus-radar/docs/pictures/radar.webp` |
+| `still/home-still.png`, `-map-danger`, `-phone` | 1280x720 | the same names as `.webp`, NexusDrive |
+| `still/home-still.png`, `home-dusk.png`, `home-teal.png` | 1280x720 | one picture in three colours, `home-themes.webp`, NexusDrive |
+| `still/radar-normal.png` | 780x488 | the same name, NexusRadar |
+| `still/radar-careful.png`, `-danger`, `-not-watched` | 780x488 | the part with the sign and its words, under the same names, both projects |
 
 - The frames are 12 a second and make one loop: the picture after the last one is the first one again. Begin and end in calm traffic.
+- A moving picture runs twice and then stands still, because a README has no button to stop it.
+- Show only what the app would do: people near the car bring an alert only in slow traffic.
 - Sizes and quality stand at the top of `moving.py`. A moving picture may have 3 MB at most; the command stops above that.
 - In the README a moving picture stands in `<picture>` with a still one for people who ask their device for less motion.
 - A picture keeps its name when it is made again, so no text has to change.
@@ -32,7 +35,7 @@ python tools/pictures/make.py
 ```
 
 It needs Python 3 with Pillow, a JDK from 17 to 23, `android.jar` of the SDK 35 (`ANDROID_HOME` or `--android`), Edge or Chrome, Arial or Liberation
-Sans, and NexusRadar in the folder beside this one (or `--radar`). The pictures go to `docs/pictures` of both projects; the README files and the guide use `live-boxes`, `set-up` and `home-360-window` of them, so leave the others out of a commit. All options: `--help`. With `--fonts`, a folder with `Roboto-Regular.ttf` and
+Sans, and NexusRadar in the folder beside this one (or `--radar`). The pictures go to `docs/pictures` of both projects; these are `live-boxes`, `set-up` and `home-360-window`. The other drawings come only with `--svg`. All options: `--help`. With `--fonts`, a folder with `Roboto-Regular.ttf` and
 `Roboto-Medium.ttf`, the home screens have the letters of Android.
 
 The pictures of NexusDrive are its **real screens**, drawn by the real classes: `ReadmeShots` in `tools/screens`. The pages of Radar are drawings.

@@ -4,7 +4,7 @@
 
     python tools/pictures/moving.py FRAMES
 
-FRAMES holds home/0000.png, 0001.png ... and radar/0000.png ... (one loop each, in order) and still/NAME.png for each name in STILL.
+FRAMES holds home/0000.png, 0001.png ... and radar/0000.png ... (one loop each, in order) and still/NAME.png for each name in STILL and THEMES.
 Whoever draws them, they have the names and shapes of FRAME. See README.md in this folder.
 """
 import argparse
@@ -14,34 +14,70 @@ from pathlib import Path
 
 DRIVE = Path(__file__).resolve().parent.parent.parent
 RATE = 12                                       # Pictures a second in the folders of frames.
+ROUNDS = 2                                      # Then a moving picture stands still, in calm traffic: a README has no button to stop it.
 MOST = 3_000_000                                # Bytes of one moving picture: a README must open fast, also on a phone.
 BLOCK, SAME = 16, 2                              # Points that differ by no more than SAME steps of 255 count as the same.
 # The raw frames of a kind: the shape of the picture, and the radius of its corners, both in points of the screen.
-FRAME = {"home": (1280, 720, 20), "radar": (720, 488, 12)}
+FRAME = {"home": (1280, 720, 20), "radar": (780, 488, 16)}
 # Moving picture: project, width, quality.
-MOVING = {"home": ("drive", 1280, 70), "radar": ("radar", 960, 68)}
+MOVING = {"home": ("drive", 1280, 70), "radar": ("radar", 1040, 66)}
 # Still picture: projects, width.
 STILL = {
-    "home-still": ("drive", 1280), "home-map-danger": ("drive", 1280), "home-phone": ("drive", 1280),
-    "home-dusk": ("drive", 1280), "home-teal": ("drive", 1280),
-    "radar-careful": ("drive radar", 960), "radar-danger": ("drive radar", 960), "radar-not-watched": ("drive radar", 960),
-    "radar-normal": ("radar", 960),
+    "home-still": ("drive", 1280), "home-map-danger": ("drive", 1280), "home-phone": ("drive", 1280), "radar-normal": ("radar", 1040),
+    "radar-careful": ("drive radar", 720), "radar-danger": ("drive radar", 720), "radar-not-watched": ("drive radar", 720),
 }
+# Small pictures show only a part, so that their words can be read: left, top, right, bottom in points of the screen.
+PART = {"radar-careful": (236, 0, 780, 408), "radar-danger": (236, 0, 780, 408), "radar-not-watched": (0, 0, 496, 372)}
+# One screen in three colours, side by side in home-themes: where each of them begins. The cuts miss the speed, the own car and the words.
+THEMES = {"home-still": 0, "home-dusk": 530, "home-teal": 909}
 
 
-def picture(path, kind, width):
-    """One raw frame in its size for the README, with round corners that are really empty: it stands on a light and on a dark page."""
-    from PIL import Image, ImageDraw
-    w, h, radius = FRAME[kind]
-    raw = Image.open(path).convert("RGB")
-    if abs(raw.width / raw.height - w / h) > .01:
-        sys.exit(f"{path.name} has the wrong shape: {raw.width}x{raw.height}, not like {w}x{h}")
-    size = width, round(width * h / w)
-    mask = Image.new("L", (size[0] * 4, size[1] * 4))
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] * 4 - 1, size[1] * 4 - 1), radius * size[0] * 4 // w, fill=255)
-    out = raw.resize(size, Image.LANCZOS)
+def raw(path, kind):
+    from PIL import Image
+    w, h, _ = FRAME[kind]
+    image = Image.open(path).convert("RGB")
+    if abs(image.width / image.height - w / h) > .01:
+        sys.exit(f"{path.name} has the wrong shape: {image.width}x{image.height}, not like {w}x{h}")
+    return image
+
+
+def finish(image, width, radius):
+    """A picture in its size for the README. Its round corners are really empty and its edge is a little lighter: it stands on a light and on a dark page."""
+    from PIL import Image, ImageChops, ImageDraw
+    size = width, round(width * image.height / image.width)
+    big = size[0] * 4, size[1] * 4
+    mask, inner = Image.new("L", big), Image.new("L", big)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), radius * 4, fill=255)
+    line = max(4, width * 4 // 800)                     # One point at the width in which GitHub shows a whole picture.
+    ImageDraw.Draw(inner).rounded_rectangle((line, line, big[0] - 1 - line, big[1] - 1 - line), radius * 4 - line, fill=255)
+    edge = ImageChops.subtract(mask, inner).resize(size, Image.LANCZOS).point(lambda v: round(v * .16))
+    out = image.resize(size, Image.LANCZOS)
+    out.paste((255, 255, 255), (0, 0), edge)
     out.putalpha(mask.resize(size, Image.LANCZOS))
     return out
+
+
+def picture(path, kind, width, part=None):
+    """One raw frame, or a part of it."""
+    image, (w, _, radius) = raw(path, kind), FRAME[kind]
+    if part:
+        k = image.width / w
+        image = image.crop(tuple(round(v * k) for v in part))
+        w = part[2] - part[0]
+    return finish(image, width, round(radius * width / w))
+
+
+def themes(folder, width):
+    from PIL import Image
+    out = None
+    for name, start in THEMES.items():
+        image = raw(folder / f"{name}.png", "home")
+        w, h = image.size
+        out, x = out or image.copy(), round(start * w / FRAME["home"][0])
+        if x:
+            out.paste(image.crop((x, 0, w, h)), (x, 0))
+            out.paste(Image.new("RGB", (w // 320, h), (235, 237, 240)), (x - w // 640, 0))
+    return finish(out, width, round(FRAME["home"][2] * width / FRAME["home"][0]))
 
 
 def chunk(name, data):
@@ -94,7 +130,7 @@ def animation(frames, times, quality):
             sent = frame.copy()
         place = number(x // 2) + number(y // 2) + number(piece.width - 1) + number(piece.height - 1)
         out += chunk(b"ANMF", place + number(time) + bytes([keep]) + parts(piece, quality))
-    head = chunk(b"VP8X", bytes([0x12, 0, 0, 0]) + number(w - 1) + number(h - 1)) + chunk(b"ANIM", bytes(6))
+    head = chunk(b"VP8X", bytes([0x12, 0, 0, 0]) + number(w - 1) + number(h - 1)) + chunk(b"ANIM", bytes(4) + ROUNDS.to_bytes(2, "little"))
     body = b"WEBP" + head + out
     return b"RIFF" + len(body).to_bytes(4, "little") + body
 
@@ -132,9 +168,13 @@ def main():
         if wished(name):
             for project in projects.split():
                 target = to[project] / f"{name}.webp"
-                out = picture(o.frames / "still" / f"{name}.png", name.split("-")[0], width)
+                out = picture(o.frames / "still" / f"{name}.png", name.split("-")[0], width, PART.get(name))
                 out.save(target, quality=86, method=4)
                 tell(target, out.size)
+    if wished("home-themes"):
+        target, out = to["drive"] / "home-themes.webp", themes(o.frames / "still", 1280)
+        out.save(target, quality=86, method=4)
+        tell(target, out.size)
 
 
 if __name__ == "__main__":
