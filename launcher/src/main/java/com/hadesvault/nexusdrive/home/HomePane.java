@@ -108,7 +108,9 @@ final class HomePane extends ViewGroup {
     void started(boolean on) {
         news.cancel();
         news = on ? Core.get(getContext()).radarNews().listen(this::warn) : Cancel.NONE;
-        if (on) warn();
+        if (!on) return;
+        side.wake();
+        warn();
     }
 
     /** The dial of the speed follows by itself; here are the plate and the other tiles. */
@@ -182,14 +184,12 @@ final class HomePane extends ViewGroup {
 
     /** The widget of this card has drawn something new into the picture. */
     void stillChanged(WidgetCard card) {
+        // It has pictures of its own, which do not wait for the plan.
+        side.stillChanged(card);
         if (plan == null) return;
         for (Map.Entry<Place, List<WidgetCard>> e : cards.entrySet()) {
             // The big place draws for its pages.
-            if (e.getKey() == Place.BIG || !e.getValue().contains(card)) continue;
-            if (e.getKey() == Place.SIDE) {
-                side.stillChanged(card);
-                continue;
-            }
+            if (e.getKey() == Place.BIG || e.getKey() == Place.SIDE || !e.getValue().contains(card)) continue;
             HomePlan.Box b = plan.box(e.getKey());
             int around = Ui.dp(getContext(), SHADOW);
             Rect part = new Rect(b.left - around, b.top - around, b.right() + around, b.bottom() + around);
