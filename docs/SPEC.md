@@ -1,7 +1,7 @@
 # NexusDrive: functional specification
 
 By Hades Vault - Sri Lanka. NexusDrive is a home screen app (launcher) for Android car players. It does not replace the operating system.
-This document says what the app does. It describes version 0.6.2.
+This document says what the app does. It describes version 0.6.3.
 
 ## Target
 - Any car, any Android car player. Left-hand and right-hand drive, km/h or mph, Celsius or Fahrenheit.
@@ -17,7 +17,7 @@ This document says what the app does. It describes version 0.6.2.
 One screen made of live widgets. The driver must understand it in one glance.
 Every widget has its fixed place, so that the hand and the eye find it without searching. In landscape:
 - The menu rail (all apps, favourites, settings) over the full height at the left. With the driver on the right the whole screen can be mirrored.
-- The top bar over the whole width: at the left the time as `18:12`, 24 hours, digits of equal width; at the right the date as `2027-01-01, Friday` and the signs for OBD, GPS, network and Bluetooth. Where that is too wide, the name of the day goes first and then the date.
+- The top bar over the whole width: at the left the time as `18:12`, 24 hours, digits of equal width; at the right the date as `2030-01-01, Tuesday` and the signs for OBD, GPS, network and Bluetooth. Where that is too wide, the name of the day goes first and then the date.
 - The speed is a lying oval dial, as high as its tile, so that its number is large in a low tile. Its light runs around the number. A warning of Radar lights the part of the dial on the side of the car where the danger is, also while the map is seen; then a plate over the map shows the words of Radar, and a tap on it opens Radar.
 - The upper row has two tiles of the same width: Weather, Speed and compass in one, the trip or the car data in the other. The lower row, about four times as high: a big tile with Radar and Map, and the side tile with the 360 view and the phone (CarPlay / Android Auto).
 - **Blue in a tile belongs to what Radar sees.** The light of dials and bars, the 360 drawing and the keys of the map have no colour. Kept from before: the blue of water on the map and of rain in the weather, and words that can be tapped.
@@ -67,7 +67,7 @@ other app has started later. All tries have growing pauses and end while the car
    app has a media session, title, artist and previous, play/pause, next stand below. The card never asks for that access.
 8. Clock, date, connection icons and a dock of favourite apps.
 9. **Radar**, built in from our project NexusRadar; nothing else has to be installed. Its pages open from the card and from the settings: cameras or a part of the
-   screen, the check of the reversing camera, features, alerts, "Start with the car", the floating window. While Radar runs, the card shows the car from above with what Radar has found
+   screen, the check of the reversing camera, features, alerts, "Start with the car", the floating window. While Radar runs, the card shows the road around the car, from behind and above, with what Radar has found
    around it, and the alerts. With the four views of a 360 recorder, in the car whose cameras were measured (the owner says so in the settings of Radar), it shows the own lane and each thing in its lane; the side of the road comes from the country that NexusDrive knows. When Radar has started by itself the card simply shows it. The settings of Radar can bring the camera pictures back instead. A tap opens the live page. When nothing is set up it says so and leads to the cameras; when only the notice was not read yet, it leads to that; when Radar is
    stopped it offers to start it. These sentences stand over a dim car whose cameras are not lit, so that nobody takes it for a Radar that watches. It never leaves an old picture standing.
    *With a 360 app of the maker* Radar needs no set-up: it opens no camera, reads the video that the recorder writes, and starts with the car after its one notice was read, on the welcome page or on its own pages. Without the files the card says so and has a button for them; Radar starts after the answer.

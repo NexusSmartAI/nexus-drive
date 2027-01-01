@@ -4,10 +4,10 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/home-still.webp" />
-  <img src="docs/pictures/home.webp" width="100%" alt="Animation with made-up traffic: weather, speed and trip above, NexusRadar below. A person steps onto the road, NexusRadar says Careful, then Danger, and the road view gets calm again" />
+  <img src="docs/pictures/home.webp" width="100%" alt="Moving picture with made-up traffic: weather, speed and trip above, NexusRadar below. A person steps onto the road, NexusRadar says Careful, then Danger, and the road view gets calm again" />
 </picture>
 
-<p align="center"><sub>An animation with made-up traffic. <a href="docs/pictures/home-still.webp">Still picture</a>. Made-up traffic and example data in all pictures.</sub></p>
+<p align="center"><sub>Screens drawn on a PC by the app's own code, with made-up traffic and example data. The lanes of Radar are switched on. <a href="docs/pictures/home-still.webp">Still picture</a></sub></p>
 
 <p align="center">
   <b><a href="#install">Install</a></b> &nbsp;·&nbsp; <a href="https://nexus.hadesvault.com/nexus-drive/">Website</a> &nbsp;·&nbsp; <a href="docs/DETAILS.md">Details</a> &nbsp;·&nbsp; <a href="https://github.com/NexusSmartAI/nexus-drive/releases">Releases</a>

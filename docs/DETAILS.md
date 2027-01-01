@@ -4,7 +4,7 @@ The [README](../README.md) shows it in pictures. Here are the words: what it doe
 
 ## State
 
-**Experimental.**
+**Experimental.** This page describes version 0.6.3.
 
 - It was tried in **one car**, on one player with Android 9 and a screen of 1280x720, on several days, with version 0.5.1. What is new since
   then was tested on a PC only.
@@ -14,19 +14,30 @@ The [README](../README.md) shows it in pictures. Here are the words: what it doe
 - **Radar misses a lot:** in recordings of that car about half of the near things had a mark at a given moment by day, and a third at night. [All numbers](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/DETAILS.md#state).
 - Nobody knows yet how it works on other players.
 
+## The home screen
+
+- **Above:** time at the left, date and signs for GPS, network, Bluetooth and the adapter at the right.
+- **Two tiles below that:** weather, speed and compass in one, the trip or the values of the car in the other.
+- **The big tile:** Radar and the map are its two pages. Swipe with one finger, or tap one of the keys **Radar** and **Map** beside it. Radar comes first after each start.
+- **The side tile:** the 360 view and the phone are its two pages. Swipe, or tap the dots below. While the floating window of a 360 app is open over it, that window takes the finger:
+  then use the key with the steering wheel in the menu to get to the phone.
+- **The menu at the left:** all apps, your favourites, that key for the phone, and the settings.
+
+On a small screen or one that stands upright the same tiles stand in more rows.
+
 ## What it does
 
-- **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
+- **Speed.** One large number from GPS in a dial, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
 - **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**. It shows your car on the road from behind and above, in 3D, with one figure for each person, vehicle or animal that it noticed,
   a light around your car for the sides it looks at, and its hints in words and sound. [What you see in it](https://github.com/NexusSmartAI/nexus-radar/blob/main/docs/DETAILS.md#what-you-see).
-  The lanes need a 360 recorder that Radar knows and cameras that sit as in the one car that was measured: say it in the settings of Radar, **Lanes and places in metres**. Else it shows things only at their side.
+  The lanes are off at first. They need a 360 recorder that Radar knows and cameras that sit as in the one car that was measured: say it in the settings of Radar, **Lanes and places in metres**. Else it shows things only at their side.
   It is only an aid, not a collision warning. If you have the separate app, remove it: only one of the two can run.
-- **Map.** Swipe Radar to the side, or tap **Map**. An alert of Radar shows there too. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
+- **Map.** Swipe Radar to the side, or tap the key **Map** beside it. An alert of Radar shows there too. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
   comes by itself in the background and then works without internet. A button opens Google Maps or the navigation app that you choose.
 - **Weather.** Now and, where there is room, the next hours. It always says how old the report is.
 - **Trip and car data.** Time, distance, average and direction from GPS. With an ELM327 adapter also values such as engine speed, coolant and battery, and a full page with a graph, fault
   codes, self-tests and the vehicle number.
-- **Phone.** One big tile opens the app of your player for CarPlay or Android Auto. It does not show its picture.
+- **Phone.** One big card opens the app of your player for CarPlay or Android Auto. It does not show its picture. Swipe the 360 view to the side to get there, or use the key with the steering wheel in the menu.
 - **360 view.** One tap opens the camera app of your player. For one common 360 app the tile has the size of its floating window, so that you can
   [park the window there](360-WINDOW.md).
 - **Three themes:** Graphite, Dusk and Teal.
