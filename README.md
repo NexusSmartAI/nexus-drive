@@ -7,7 +7,7 @@
   <img src="docs/pictures/home.webp" width="100%" alt="Animation with made-up traffic: weather, speed and trip above, NexusRadar below. A person steps onto the road, NexusRadar says Careful, then Danger, and the road view gets calm again" />
 </picture>
 
-<p align="center"><sub>An animation with made-up traffic.</sub></p>
+<p align="center"><sub>An animation with made-up traffic. <a href="docs/pictures/home-still.webp">Still picture</a>. Made-up traffic and example data in all pictures.</sub></p>
 
 <p align="center">
   <b><a href="#install">Install</a></b> &nbsp;·&nbsp; <a href="https://nexus.hadesvault.com/nexus-drive/">Website</a> &nbsp;·&nbsp; <a href="docs/DETAILS.md">Details</a> &nbsp;·&nbsp; <a href="https://github.com/NexusSmartAI/nexus-drive/releases">Releases</a>
@@ -18,22 +18,24 @@
 
 ## NexusRadar, built in
 
-| Careful | Danger | Not watched |
-|:---:|:---:|:---:|
-| <img width="250" src="docs/pictures/radar-careful.webp" alt="An amber mark and the words Careful: Person, front" /> | <img width="250" src="docs/pictures/radar-danger.webp" alt="A red mark and the words Danger: Person, front" /> | <img width="250" src="docs/pictures/radar-not-watched.webp" alt="The left side is hatched, with the words Left: Not watched" /> |
+<p align="center">
+  <img width="270" src="docs/pictures/radar-careful.webp" alt="An amber plate beside the road: Careful, person, front. An amber arc at the front of the white car points to a person" />
+  <img width="270" src="docs/pictures/radar-danger.webp" alt="A red plate: Danger, person, front. The person is right in front of the white car" />
+  <img width="270" src="docs/pictures/radar-not-watched.webp" alt="The left side is hatched and dotted, with the words Left: Not watched" />
+</p>
 
-## Swipe
+## Map and phone
 
 | Map | CarPlay and Android Auto |
 |:---:|:---:|
 | <img width="400" src="docs/pictures/home-map-danger.webp" alt="The map in the large place, with a red plate of NexusRadar above it: Danger: Person, front" /> | <img width="400" src="docs/pictures/home-phone.webp" alt="The home screen with the tile for CarPlay and Android Auto at the right" /> |
-| A Radar alert shows here too | Opens the app of your player, like the 360° tile |
+| Swipe the big tile. Radar alerts show here too | Swipe the side tile. It opens your player's own app |
 
 ## Three themes
 
-| Graphite | Dusk | Teal |
-|:---:|:---:|:---:|
-| <img width="250" src="docs/pictures/home-still.webp" alt="The home screen in grey" /> | <img width="250" src="docs/pictures/home-dusk.webp" alt="The home screen in dark blue" /> | <img width="250" src="docs/pictures/home-teal.webp" alt="The home screen in dark green-blue" /> |
+<img src="docs/pictures/home-themes.webp" width="100%" alt="One home screen in three colours side by side: grey, dark blue and dark green-blue" />
+
+<p align="center">Graphite &nbsp;·&nbsp; Dusk &nbsp;·&nbsp; Teal</p>
 
 ## What it does
 
@@ -57,8 +59,8 @@ Only while parked. You need Android 8.0 or newer.
 ## Honest limits
 
 - Only earlier versions were tried, in **one car**.
-- In recordings of that car Radar marked only about half of the near things by day, and a third at night.
-- The lanes need cameras that sit as in that car.
+- In recordings of that car, earlier versions marked only about half of the near things by day, and a third at night.
+- The lanes are off at first. They need cameras that sit as in that car.
 - The map does not guide you. Your navigation app does.
 - Weather and map use the internet. [What leaves the player](docs/PRIVACY.md)
 
