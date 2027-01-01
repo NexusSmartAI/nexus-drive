@@ -21,13 +21,17 @@ Seen on one player with Android 9, in pictures of its screen, not by trying thin
 and after the next start of the player.
 
 ## What the home screen does now
-In landscape, when this app is installed and the screen has room, the camera card is at least 364x486 real pixels. On 1280x720 it stands at x 904 to 1268,
-y 221 to 708; the big place with Radar and the map gets 540 pixels and the app for the phone 256 beside it. The rows still line up. The window covers no other card then.
-This place stays the same when other cards are hidden.
-Behind the window stand the drawing that opens the 360 app and, on the first starts, a small sign with four arrows that says how to move the window. Settings, More, Camera and phone switches that sign off.
-On a screen without that room the cards keep their usual widths. The wide views of one camera (608x456) reach over most of the card for the phone beside it, but not over Radar or the map; no card can be that wide.
+In landscape, when this app is installed and the screen has room, the side tile is at least 364x486 real pixels. On 1280x720 it stands at x 904 to 1268,
+y 208 to 712. A window that was parked at x 904, y 221 for an earlier version lies inside it, 13 pixels below its upper edge, and can stay there. The big tile with Radar and the map is 808 pixels wide, x 84 to 892.
+The window covers no other tile then. This place stays the same when other cards are hidden.
 
-![Drawing: the 360 window on the camera card](pictures/home-360-window.png)
+**The open window takes the finger.** The side tile has two pages, the 360 view and the phone. The 360 app draws its window above everything and gets each touch there, so as long as the window is open the
+pages cannot be swiped and the dots below them cannot be tapped. No ordinary app can change that. Therefore the menu has a key for the phone too; it is outside the window and always works. After a start of the player the 360 view is the first page, and a page that was chosen behind the window stays until then.
+
+Behind the window stand the drawing that opens the 360 app and, on the first starts, a small sign with four arrows that says how to move the window. Settings, More, Camera and phone switches that sign off.
+On a screen without that room the cards keep their usual widths. The wide views of one camera (608x456, from x 672) are wider than the side tile: as long as one is open it also lies over the right part of the big tile, x 672 to 892, about 30 in 100 of the width of Radar or the map. The own car of Radar and its left side stay free. No tile for it could be that wide without making Radar small.
+
+![Drawing: the 360 window on the side tile](pictures/home-360-window.png)
 
 *A drawing from the numbers of the layout, not a screenshot. All values and what Radar shows are an example, and the 360 window is a grey stand-in.*
 
@@ -62,7 +66,7 @@ This is the only way that puts a live picture **into** the card. It is built in:
   Whether this player can have both open at the same time is not known. If it cannot, one of the two loses its picture and says so; then use only one.
 
 ## What we suggest
-1. Move the window onto the card and drive for some days. If it stays there after a restart and after reversing, everything is solved.
+1. Move the window onto the tile and drive for some days. If it stays there after a restart and after reversing, everything is solved.
 2. If it does not stay: look at the free cameras one after the other while parked, with "Show a camera directly". If one of the free cameras shows a useful view, use way 6.
 3. Way 3 only if both fail and the owner explicitly wants it, as a separate app or edition, so that the home screen itself never holds such a right. It is **not** built in.
 4. The best solution would be in the 360 app: a fixed place or a remembered one. Only its maker can add that.

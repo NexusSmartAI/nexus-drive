@@ -18,8 +18,8 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 *Way back:* All apps, house icon (other home app), or choose the factory home app again in Android settings.
 
 ## 2. Home screen
-1. Date, time with seconds, the menu at the side and six cards appear: weather, speed and car data above; the big place with Radar, the phone app and the camera below. The gaps between the cards line up.
-   Nothing is cut off or too small to read. All six should be visible without scrolling. Note it if you have to scroll.
+1. The time at the left and the date at the right above, the menu at the side and four tiles appear: weather with speed and compass, and the trip or the car data; below them the big tile with Radar and the tile with the 360 view. The gaps between the tiles line up.
+   Nothing is cut off or too small to read. All four should be visible without scrolling. Note it if you have to scroll.
    The colours are dark, also by day, and nothing flashes white when a page opens. The seconds go on evenly, and nothing else on the screen moves with them.
 2. Android's bars are hidden here. Swipe from the edge of the screen: they appear for a moment and go away again.
    With the camera set to a floating window the bars stay on purpose.
@@ -27,11 +27,11 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 4. Hold an app: add it to the dock, then remove it again.
 5. In landscape the menu stands on the left. Once the country is known the menu goes to the side of the driver by itself. Settings, More, Car, **Driver's side** can fix it.
 6. If the player can turn its screen, turn it: the layout changes and the widgets stay.
-7. The big place shows Radar first, with the names **Radar** and **Map** above it. Swipe to the side on the card, and tap the names: the page changes each time, without a black or white flash, and nothing of
+7. The big place shows Radar first, with the keys **Radar** and **Map** beside it. Swipe to the side on the card, and tap the keys: the page changes each time, without a black or white flash, and nothing of
    Radar stays above the map. Do it ten times, also quickly and while Radar shows its pictures. Swipe on a picture of Radar: its page must not open.
 8. Choose the map, open another app and come back: the map is still there. Restart the player: Radar comes first.
-9. Settings, More, Home screen: switch the map off. Radar stands alone, without names. Switch the phone card off: the camera card must not move. Switch both on again.
-10. The card **CarPlay / Android Auto** shows the icon and the name of the app of your player. Tap it: the app opens full screen. If it was not found, choose it with **Choose app**.
+9. Settings, More, Home screen: switch the map off. Radar stands alone, without keys. Switch the phone card off: the tile with the 360 view must not move, and its dots go away. Switch both on again.
+10. Swipe the 360 view to the side, and tap the dots below it: the card **CarPlay / Android Auto** comes, and goes again. This works only while no window of a 360 app lies over it. Tap the card: the app opens full screen. If it was not found, choose it with **Choose app**. The key with the steering wheel in the menu opens the same app, also while the 360 window is open.
     If you have allowed access to the music and play something from the phone, the card may show the title and buttons. Report whether it does.
 
 ## 3. Refusals
@@ -46,7 +46,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 ## 5. Internet and map
 1. Share the internet of your phone: switch on its Wi-Fi hotspot and join it in the Wi-Fi settings of the player. Settings, **Internet**
    must say **Connected: Wi-Fi**. If the player offers it, try Bluetooth too. With wireless CarPlay the Wi-Fi may be taken; then Bluetooth or cable.
-2. Tap **Map** above the big place. Within some seconds the map shows streets at the place of the car, without any download. The weather loads too.
+2. Tap the key **Map** in the big tile. Within some seconds the map shows streets at the place of the car, without any download. The weather loads too.
 3. Switch the hotspot off. Speed, car data, camera and Radar go on. The map keeps what it has shown before; at a new place it says that it loads later.
    Switch the hotspot on again and tap nothing: map and weather come back by themselves. Note how long it takes.
 4. In the dark colours: are the names on the online map readable?
@@ -66,8 +66,8 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 
 ## 6. Camera
 1. Settings, More, Camera and phone: choose the camera app. Tap the card: the app opens.
-   *With the 360 app that is known* it is chosen already, and the card is as big as its floating window. Move that window onto the card with your finger. Does it fit, without covering
-   another card? Then note whether it is still there after another view of the camera, after shifting to reverse with your foot on the brake, and after the next start of the player.
+   *With the 360 app that is known* it is chosen already, and its tile has room for its floating window. Move that window onto the tile with your finger; one that was parked there for an earlier version can stay. Does it fit, without covering
+   another tile? Then note whether it is still there after another view of the camera, after shifting to reverse with your foot on the brake, and after the next start of the player.
    This decides how it goes on, see [360-WINDOW.md](360-WINDOW.md). The small sign with four arrows can be switched off in Settings, More, Camera and phone.
 2. If "How to show it" offers the window: choose it and go home. Wait about 10 seconds with your hands off. The camera app should open once over the card.
    - If it covers the whole screen: press the home key. After the next start of the player it may do so once more. Then the card must say that the window

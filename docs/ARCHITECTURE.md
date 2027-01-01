@@ -167,11 +167,11 @@ WidgetState.ok()   WidgetState.of(Status status, String code)   // OK, WAITING, 
 | speed | info | upper row | nothing |
 | map | map | big place, second page | `MapActivity` |
 | weather | info | upper row | refresh when older than 30 min; on the credit at the bottom: the weather settings with the links |
-| camera | info | lower row | the chosen camera app |
+| camera | info | side tile, first page | the chosen camera app |
 | obd | obd | upper row | `ObdActivity` |
 | media | info | instead of weather | the playing app |
 | radar | info | big place, first page, always | the live page of the built-in Radar |
-| phone | info | lower row | the app for CarPlay or Android Auto |
+| phone | info | side tile, second page | the app for CarPlay or Android Auto |
 
 ### Widget runner, for home
 ```java
@@ -299,14 +299,14 @@ line again, and there are at most two to the map server in one network. The call
 ### Look
 - `Theme`: `GRAPHITE, DUSK, TEAL`, stored by name in `core.theme`. Every other stored text, such as "day" of older versions, reads as Graphite.
 - `Palette.of(theme)`: every colour of the app as one line with three columns. Text colours have 4.5:1 where they may stand (`ThemeTest`): `text`, `textDim`, `accentText` and
-  `warning` on the ground, tiles and fields; on a chosen key only `text`. `accent` is for shapes. Do not define other colours. `MapColors` makes those of the map from it.
+  `warning` on the ground, tiles and fields; on a chosen key only `text`. `accent` is for shapes. `lit0` and `lit1`, the light of dials and bars, have no colour: blue in a tile belongs to what Radar sees (`ThemeTest`). Do not define other colours. `MapColors` makes those of the map from it.
 - `ThemeControl`: `palette()`, `choose()`, `listen()`. The window of the manifest is dark too, and `NexusActivity` colours it before the first frame, so nothing flashes white.
 - `StillView` lies behind every activity: the ground and everything that never moves as **one opaque picture**, drawn by `Material` on an io thread once for each size, theme and content. It holds
   width x height x 4 bytes: 3,686,400 at 1280x720, for a moment twice while a new one is made, and the same once more as a texture. Only the present theme is kept, and the picture is given back
   when Android wants memory and the screen is not seen. `Still` draws into it; it runs in the background, so it holds only final values and never a view.
-- `Material`: `ground, tile, key, app, well, wellRound, disc, soft, across, upright, lit, shadow` and plain shapes. Blurred shadows work only there, on the canvas of a bitmap. `Landscape` is the ground of Dusk and Teal;
+- `Material`: `ground, tile, key, app, well, wellRound, disc, raised, soft, across, upright, lit, shadow` and plain shapes. Blurred shadows work only there, on the canvas of a bitmap. `Landscape` is the ground of Dusk and Teal;
   its blurred copy is made at a quarter of the size. `Shapes` turns SVG path texts into paths.
-- Home: `HomePane` puts the tiles of `HomePlan` into the picture; `WidgetHost.still()` adds the drawing of a card. Live values are drawn above by the views, with all objects made once. When the cards scroll, a second, clear `StillView` scrolls with them;
+- Home: `HomePane` puts the tiles of `HomePlan` into the picture; `WidgetHost.still()` adds the drawing of a card. Live values are drawn above by the views, with all objects made once. The two pages of the side tile have a clear `StillView` each, about 660 KB at 1280x720, so that a slide moves finished pictures. When the cards scroll, another clear `StillView` scrolls with them;
   otherwise it has no height and so holds no picture.
 - `BakeOrder` (tested) adds up the parts that have to be drawn again. After a lack of memory the old picture stays, everything is tried again once after 5 seconds, and then with the next change.
 - Lists that scroll take `Ui.tile`, `Ui.key` and `Ui.well`: the same material without a blur.
@@ -450,20 +450,23 @@ final class ObdGate {
 - `HomeActivity` hides the system bars (immersive, a swipe shows them); its sheets do too. Not in the floating
   camera window mode: Android shows the bars next to such a window anyway, and the cards would move away from under it.
 - `HomePlan` works out all places without Android classes (tested): screen, density, shown places, side of the dock, and the size of the 360 window or 0. Landscape with
-  enough room has two rows, else the pairs stand in rows of their own; it scrolls only when a card would get lower than 100 dp or narrower than 144 dp. `HomePane` puts the views there and asks for a new
+  enough room has two rows, else front, car data, big place and side tile stand below each other; it scrolls only when a card would get lower than 100 dp or narrower than 144 dp. `HomePane` puts the views there and asks for a new
   layout only when something has changed. `WidgetChoice` says which widgets stand in which `Place`; Radar is always there.
-  The camera place is worked out as if all cards were shown, because the window of the 360 app is parked on it by hand.
-- `Place.BIG` has two widgets as pages, Radar and map, in `BigPlace`, with 64 dp for their names above. `Swipe` tells a swipe from a tap and from scrolling. Only the page that is seen and rests is
+  The side tile is as wide whatever else is hidden, because the window of the 360 app is parked on it by hand.
+- `Place.BIG` has two widgets as pages, Radar and map, in `BigPlace`; `BigPlan` (tested) says where its keys and the page lie in the tile. `Place.SIDE` has camera and phone in `SidePlace`, with `PageDots`, or both beside each other when `HomePlan.sideBySide`.
+  The switches and their settings belong to the widgets, so they outlive a new layout.
+- `Pages` does the same for both places: swipe, slide and which page is seen. `Swipe` tells a swipe from a tap and from scrolling. Only the page that is seen and rests is
   "on screen" for `WidgetDeck`. So both widgets are hidden first, which gives Radar's surface back, then the page slides, then the new one is shown: a surface of Android 9 does not
-  move together with the views around it. A page gets its widget when it is seen for the first time.
-- `PageMemory` (tested) keeps the chosen page until the next start of the player (`Settings.Global.BOOT_COUNT`) or a sleep of a minute.
-- `StripPlan` (tested) says where clock and date stand: the date never runs through the ring of the speed.
-- `MapKeySide` (tested) says at which edge the keys of the map are, for the map and for the plate over it. `KeyPlan.carX/lowest` keep the car clear of both.
+  move together with the views around it. In the side tile the old page slides out as well, because both are only pictures then.
+  An open 360 window takes the finger over the side tile. Nothing here can see or change that. A page gets its widget when it is seen for the first time.
+- `PageMemory` (tested) keeps the chosen page of each place until the next start of the player (`Settings.Global.BOOT_COUNT`) or a sleep of a minute.
+- `PhoneKey` (tested) finds the app for the key of the rail in the list of apps that is read anyway, with the help of `info.PhoneApps`; `DockMemory` keeps it, so that the rail does not jump after a start.
+- `MapKeySide` (tested) says at which edge the keys of the map are and whether the key for Google Maps is wide, for the map and for the plate over it. `KeyPlan.carX` and `lowest` keep the car clear of both.
   Names of streets lie along the street (`Label.turn`).
 - `RadarNews.askSound` answers false when Radar cannot be reached. While the page with the switch is open, `RadarWatch` first binds again and then hands the last wish on.
-- `StripView` draws clock and icons. `HomeActivity` wakes it at each full second (`ClockText.pause`, so it does not drift), only while home is visible and the drawer is closed.
+- `StripView` draws the clock at the left, and date and icons at the right. `HomeActivity` wakes it at each full second (`ClockText.pause`, so it does not drift), only while home is visible and the drawer is closed.
   It is drawn again only at a new minute or another state.
-- `WarnPlate` (over the map) and `Veil` (darker tiles) follow `RadarNews`, as `SpeedView` does with its segment. They come and go at once.
+- `WarnPlate` (over the map) and `Veil` (darker tiles) follow `RadarNews`, as `SpeedView` does with the lit part of its dial. `SpeedPlan` (tested) holds the form of the dial and how far its light goes. They come and go at once.
 - The drawing of the camera card follows `RadarNews.views()`, which Radar sends as `onWatched` and repeats each second; after 3 seconds without it, and at the end of the connection, nothing is known.
   `ViewHold` (tested) decides when it is drawn again: a lost view at once, a view that is back after 4 quiet seconds, all else 2 seconds apart.
 - `Dial` and `LitArc` are shared by the trip and the car values: `Dial.bake()` for the picture behind the screen, the object itself for number and light.

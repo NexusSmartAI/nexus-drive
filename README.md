@@ -21,7 +21,7 @@ NexusDrive is a free, open source home screen app (launcher) for Android car pla
 camera, your phone app and Radar on one screen, in large figures.
 
 <p align="center">
-  <img src="docs/pictures/home-dark.png" alt="The home screen: menu at the left, date and time above, then weather, speed and trip, below them Radar with the road from above and the map as its second page, the app for the phone and the camera app" />
+  <img src="docs/pictures/home-dark.png" alt="The home screen: menu at the left, time and date above, then weather, speed and compass in one tile and the trip in another, below them a large tile with the keys Radar and Map and the road from above, and the 360 view with the phone as its second page" />
   <br /><sub><b>The home screen,</b> with the lanes of Radar switched on. All values and what Radar shows are an example. Drawn on a PC from the layout, words, colours
   and drawing code of the app.</sub>
 </p>
@@ -40,18 +40,18 @@ camera, your phone app and Radar on one screen, in large figures.
 
 ## What it does
 
-- **Speed.** One large number from GPS, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
+- **Speed.** One large number from GPS in a dial, in km/h or mph. Without a fresh position it shows a dash, never an old speed.
 - **Radar.** Our app [NexusRadar](https://github.com/NexusSmartAI/nexus-radar) is **built in**: the road from above, with the people, vehicles and
   animals it noticed, and hints about them. It shows your lane and one strip on each side of it, and farther away only what has an alert; a "?" says that it is not sure. This needs a 360 recorder that Radar knows and cameras that sit as in the one car that was measured:
   say it in the settings of Radar, **Lanes and places in metres**. Else it shows only the side.
   It is only an aid, not a collision warning. If you have the separate app, remove it: only one of the two can run.
-- **Map.** Swipe Radar to the side, or tap **Map**. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
+- **Map.** Swipe Radar to the side, or tap the key **Map** beside it. It turns with the car. It starts with the online map of OpenStreetMap; the map of your country
   comes by itself in the background and then works without internet. A button opens Google Maps or the navigation app that you choose.
 - **Weather.** Now and, where there is room, the next hours. It always says how old the report is.
 - **Trip and car data.** Time, distance, average and direction from GPS. With an ELM327 adapter also values such as engine speed, coolant and battery, and a full page with a graph, fault
   codes, self-tests and the vehicle number.
-- **Phone.** One big card opens the app of your player for CarPlay or Android Auto.
-- **Camera.** One tap opens the camera app of your player. For one common 360 app the card has the size of its floating window, so that you can
+- **Phone.** One big card opens the app of your player for CarPlay or Android Auto. Swipe the 360 view to the side to get there, or use the key with the steering wheel in the menu.
+- **Camera.** One tap opens the camera app of your player. For one common 360 app the tile has room for its floating window, so that you can
   [park the window there](docs/360-WINDOW.md).
 - **Now playing**, if you want it: title, artist, cover and buttons of your music. It is off at first.
 - **All your apps**, with search, a dock for your favourites, and apps you can hide.
@@ -72,8 +72,8 @@ without cards.
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <img width="50%" src="docs/pictures/home-360-window.png" alt="The home screen with the floating window of a 360 app standing on the camera card" />
-      <br /><sub>With the floating window of a 360 app on the camera card</sub>
+      <img width="50%" src="docs/pictures/home-360-window.png" alt="The home screen with the floating window of a 360 app standing on the tile of the 360 view" />
+      <br /><sub>With the floating window of a 360 app on its tile</sub>
     </td>
   </tr>
 </table>

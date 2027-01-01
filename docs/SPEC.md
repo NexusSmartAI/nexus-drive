@@ -17,15 +17,18 @@ This document says what the app does. It describes version 0.6.2.
 One screen made of live widgets. The driver must understand it in one glance.
 Every widget has its fixed place, so that the hand and the eye find it without searching. In landscape:
 - The menu rail (all apps, favourites, settings) over the full height at the left. With the driver on the right the whole screen can be mirrored.
-- The top bar: the time as `18:12` left of the ring of the speed, 24 hours, digits of equal width; the date as `Fri 1 Jan` over the car data; the signs for GPS, OBD, network and Bluetooth at the right.
-- The speed is a ring that stands out of its tile. A warning of Radar lights the part of the ring on the side of the car where the danger is, also while the map is seen; then a plate over the map shows the words of Radar, and a tap on it opens Radar.
-- The upper row: Weather, Speed, OBD. The lower row, about 3.3 times as high: a big place with Radar and Map, then the app for the phone (CarPlay / Android Auto), then the 360 view.
-- **Radar and Map are two pages of the big place.** A swipe to the side or a tap on the name above it ("Radar", "Map") changes the page. Radar comes first after each start of the player, also after it has slept for a minute or more; in between the chosen page stays. The page that is not seen does no work on the screen; Radar itself goes on watching with its own sounds and notices.
-- Weather and Speed together are exactly as wide as the big place, and OBD is exactly as wide as the phone app and the 360 view, so that all gaps line up.
+- The top bar over the whole width: at the left the time as `18:12`, 24 hours, digits of equal width; at the right the date as `2027-01-01, Friday` and the signs for OBD, GPS, network and Bluetooth. Where that is too wide, the name of the day goes first and then the date.
+- The speed is a lying oval dial, as high as its tile, so that its number is large in a low tile. Its light runs around the number. A warning of Radar lights the part of the dial on the side of the car where the danger is, also while the map is seen; then a plate over the map shows the words of Radar, and a tap on it opens Radar.
+- The upper row has two tiles of the same width: Weather, Speed and compass in one, the trip or the car data in the other. The lower row, about four times as high: a big tile with Radar and Map, and the side tile with the 360 view and the phone (CarPlay / Android Auto).
+- **Blue in a tile belongs to what Radar sees.** The light of dials and bars, the 360 drawing and the keys of the map have no colour. Kept from before: the blue of water on the map and of rain in the weather, and words that can be tapped.
+- **Radar and Map are two pages of the big place.** A swipe to the side with one finger or a tap on one of the two keys beside it ("Radar", "Map", one above the other, next to the menu) changes the page. Radar comes first after each start of the player, also after it has slept for a minute or more; in between the chosen page stays. The page that is not seen does no work on the screen; Radar itself goes on watching with its own sounds and notices.
+- **The 360 view and the phone are two pages of the side tile.** The 360 view comes first after each start. A swipe or a tap on the dots below changes the page. While the window of a 360 app is open over this tile, that app gets the finger: there is no swipe and no tap on the dots then.
+- So the menu has a key for the phone as well, with a steering wheel: it opens the same app full screen. It is not there when no such app is found or chosen, or when that app is a favourite already.
+- While Radar warns, the car data and the side tile get darker, but never while the car drives backwards.
 
-On 800x480 the letters and pictures in the low row get narrower or smaller before anything is left out.
-In portrait and on small or unusual screens the same widgets stand in the same order in more rows; nothing is cut off, and only a screen that is too small for all scrolls.
-**Radar cannot be switched off.** The others can be hidden; then a neighbour in the same row takes the room, but the place of the 360 window stays where it is. Without the map Radar stands alone, without names above it. "Now playing" is an option, off by default, and stands in the place of the weather.
+On 1024x600 and 800x480 the same two rows stand with smaller drawings; on 800x480 the average of the trip and the fourth car value are left out.
+In portrait and on small or unusual screens the same widgets stand in the same order in more rows, and a wide side tile shows the 360 view and the phone beside each other, without pages; nothing is cut off, and only a screen that is too small for all scrolls.
+**Radar cannot be switched off.** The others can be hidden; then a neighbour in the same row takes the room, but the place of the 360 window stays where it is. Without the map Radar stands alone, without keys beside it; without the phone or the 360 view the other one stands alone, without dots. What the owner has switched off in an earlier version stays off. "Now playing" is an option, off by default, and stands in the place of the weather.
 The clock ticks only while the home screen is visible, and it is drawn again only at a new minute.
 Live means: each card updates by itself while it is visible, and comes back by itself after a fault, a lost link, a permission given later, or when the
 other app has started later. All tries have growing pauses and end while the card is hidden. A card that fails again and again waits for a tap in the end.
@@ -51,14 +54,14 @@ other app has started later. All tries have growing pauses and end while the car
       that the car drives backwards; besides the properties of some players (below) a free camera is the only sign there is.
    c. *Shortcut*: a card that opens the chosen camera app full screen.
    The camera app is suggested by name but confirmed by the user; only the 360 app that we know is taken over by itself. Nothing opens by itself unless the user turns that on.
-   *Place for the 360 window:* that app draws a window of 364x486 pixels above everything. In landscape, when it is installed and the screen has room, the camera card is at
-   least that big and the owner moves the window onto it. That place does not move when other cards are hidden. A line in the card says so and can be switched off. See [360-WINDOW.md](360-WINDOW.md).
+   *Place for the 360 window:* that app draws a window of 364x486 pixels above everything. In landscape, when it is installed and the screen has room, the side tile is at
+   least that big and the owner moves the window onto it. That place does not move when other cards are hidden. A small key in the card says how, and can be switched off. See [360-WINDOW.md](360-WINDOW.md).
    *Reversing:* on players that tell it in their system properties, this card opens no camera and keeps none open while the car drives backwards. Any unknown value counts as reversing.
    Radar has its own rule, see 9.
    *Beside Radar:* the direct preview and Radar can show different cameras at the same time, if the player can open both; never the same one.
 5. **OBD.** Live values chosen by the user (default: engine speed, coolant temperature, battery voltage, engine load), side by side in one row and in one size. Shows connected, connecting, off. Connects again by itself. Tap opens the OBD app screen. Without a named adapter, and while none answers, the card asks for nothing: it shows the time of the trip, its distance and the average while driving, all from GPS, with a dash until GPS has told a place; the compass beside the speed shows the direction. Where the home screen was hidden, the distance is the straight line and is marked with "≥". A trip ends after 30 minutes without driving. No height: that of GPS can be wrong by up to 100 m.
 6. **Now playing**, off by default. Title, artist, cover, previous, play/pause, next, from the active media session (needs notification access; the card explains how to give it).
-7. **CarPlay / Android Auto.** The way into the app of the player that connects the phone: its icon, what it is for, its name; a tap anywhere opens it full screen. Android does not
+7. **CarPlay / Android Auto.** The way into the app of the player that connects the phone: a drawing and the two names; a tap anywhere opens it full screen, as the key in the menu does. Android does not
    let us show the picture of that app here. ZLINK, AutoKit and Headunit Reloaded are found by themselves; any other installed app can be chosen in the settings. Without one, a sentence and a button to choose.
    The card does not say whether a phone is connected, because no player tells that in a way that we know to be right. When notification access has been given anyway and this
    app has a media session, title, artist and previous, play/pause, next stand below. The card never asks for that access.
