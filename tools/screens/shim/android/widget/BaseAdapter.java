@@ -5,6 +5,13 @@
 package android.widget;
 
 public abstract class BaseAdapter implements ListAdapter, SpinnerAdapter {
+    /** The one that shows it. */
+    AbsListView list;
+
+    public void notifyDataSetChanged() {
+        if (list != null) list.requestLayout();
+    }
+
     @Override
     public boolean isEmpty() {
         return getCount() == 0;

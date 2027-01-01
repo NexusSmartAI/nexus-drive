@@ -220,8 +220,7 @@ public final class Stage {
     }
 
     private static void place(View v, int w, int h) {
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        v.layout(0, 0, w, h);
+        View.place(v, View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
     }
 
     private static Rect window(Dialog d) {
@@ -229,10 +228,9 @@ public final class Stage {
         WindowManager.LayoutParams p = d.getWindow().getAttributes();
         View content = ((ViewGroup) v).getChildAt(0);
         if (content != null && p.width < 0) content.getLayoutParams().width = p.width == -1 ? -1 : content.getLayoutParams().width;
-        v.measure(size(p.width, width), size(p.height, height));
+        View.place(v, size(p.width, width), size(p.height, height));
         Rect r = new Rect();
         Gravity.apply(p.gravity == 0 ? Gravity.CENTER : p.gravity, v.getMeasuredWidth(), v.getMeasuredHeight(), new Rect(0, 0, width, height), r);
-        v.layout(0, 0, r.width(), r.height());
         return r;
     }
 

@@ -15,6 +15,7 @@ public class ListView extends AbsListView {
 
     public void setDividerHeight(int h) {
         divider = h;
+        requestLayout();
     }
 
     @Override

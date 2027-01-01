@@ -40,6 +40,7 @@ public class ImageView extends View {
     public void setImageDrawable(Drawable d) {
         this.d = d;
         apply();
+        requestLayout();
     }
 
     public void setImageBitmap(Bitmap b) {

@@ -17,14 +17,17 @@ public class GridView extends AbsListView {
 
     public void setNumColumns(int n) {
         columns = n;
+        requestLayout();
     }
 
     public void setColumnWidth(int w) {
         width = w;
+        requestLayout();
     }
 
     public void setVerticalSpacing(int g) {
         gap = g;
+        requestLayout();
     }
 
     @Override
