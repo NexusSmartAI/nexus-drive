@@ -36,7 +36,12 @@ abstract class Panel implements Widget {
         this.host = host;
         palette = host.palette();
         box = new FrameLayout(host.context());
+        created();
         return box;
+    }
+
+    /** May build what is the same before every start, for a page that slides in before it is started. */
+    void created() {
     }
 
     @Override

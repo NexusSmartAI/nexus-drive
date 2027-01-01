@@ -44,6 +44,11 @@ final class PhoneWidget extends Panel implements PhoneCard.Buttons {
     private Retry again;
 
     @Override
+    void created() {
+        live(WidgetState.Status.WAITING, "looking");
+    }
+
+    @Override
     void start() {
         String now = core().settings().get(InfoKeys.PHONE_APP);
         if (!now.equals(chosen)) {

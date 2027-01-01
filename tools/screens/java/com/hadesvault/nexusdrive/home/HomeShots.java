@@ -72,6 +72,8 @@ final class HomeShots {
         s.add("home-upright", 600, 1024, 1, () -> evening(Theme.GRAPHITE).picture());
         s.add("home-upright-wide", 800, 1280, 1, () -> evening(Theme.GRAPHITE).picture());
         s.add("home-upright-narrow", 480, 800, 1.5f, () -> evening(Theme.GRAPHITE).picture());
+        s.add("home-turned", 600, 1024, 1, HomeShots::turned);
+        s.add("home-first-swipe", HomeShots::firstSwipe);
         s.add("home-only-radar", () -> few(WidgetSpec.WEATHER, WidgetSpec.SPEED, WidgetSpec.OBD, WidgetSpec.MAP, WidgetSpec.PHONE, WidgetSpec.CAMERA));
         s.add("home-no-side", () -> few(WidgetSpec.PHONE, WidgetSpec.CAMERA));
         s.add("home-no-weather", () -> few(WidgetSpec.WEATHER, WidgetSpec.CAMERA));
@@ -146,6 +148,38 @@ final class HomeShots {
         Home home = new Home(core, null).connected().clock(18, 12);
         if (home.card(WidgetSpec.SPEED) != null) home.front("48", 48 / 160f, 6);
         return home.radar("around").picture();
+    }
+
+    /** Turning the player must leave the same screen as a start that way round, also for what changes afterwards. */
+    private static BufferedImage turned() throws Exception {
+        Home home = evening(Theme.GRAPHITE);
+        home.picture();
+        for (int[] size : new int[][]{{1280, 720}, {600, 1024}, {1280, 720}}) {
+            Stage.width = size[0];
+            Stage.height = size[1];
+            home.picture();
+        }
+        home.core.theme().choose(Theme.DUSK);
+        BufferedImage after = home.page(WidgetSpec.PHONE).page("").picture();
+        for (String id : new String[]{WidgetSpec.CAMERA, WidgetSpec.PHONE}) {
+            WidgetCard c = home.card(id);
+            if (!(c.getParent().getParent() instanceof Pages)) throw new AssertionError(id + " is no page");
+            if (c.getChildAt(0).isLayoutRequested()) throw new AssertionError(id + " still waits for its layout");
+        }
+        return after;
+    }
+
+    /** The middle of the first swipe to the phone: its card must be there before it is seen for the first time. */
+    private static BufferedImage firstSwipe() throws Exception {
+        Home home = evening(Theme.GRAPHITE);
+        if (home.card(WidgetSpec.PHONE).still == null) throw new AssertionError("no card before the first swipe");
+        home.picture();
+        View camera = (View) home.card(WidgetSpec.CAMERA).getParent();
+        View phone = (View) home.card(WidgetSpec.PHONE).getParent();
+        phone.setVisibility(View.VISIBLE);
+        camera.setTranslationX(-camera.getWidth() / 2f);
+        phone.setTranslationX(phone.getWidth() / 2f);
+        return home.picture();
     }
 
     private static BufferedImage right(boolean warning) throws Exception {
