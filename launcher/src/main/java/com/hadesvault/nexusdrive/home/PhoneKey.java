@@ -26,7 +26,8 @@ final class PhoneKey {
 
     /**
      * @param favourites an app that is there already needs no second key
-     * @param chosen     component name from the settings, or ""
+     * @param chosen     component name from the settings, or "". Only this one counts then, as for the card: when it has been
+     *                   removed the card asks for another choice
      * @param known      package names, the best one first
      * @return null for no key
      */
@@ -35,7 +36,7 @@ final class PhoneKey {
         for (AppEntry a : apps) {
             if (a.component.equals(chosen)) found = a;
         }
-        for (int i = 0; i < known.size() && found == null; i++) {
+        for (int i = 0; i < known.size() && found == null && chosen.isEmpty(); i++) {
             for (AppEntry a : apps) {
                 if (found == null && a.packageName.equals(known.get(i))) found = a;
             }

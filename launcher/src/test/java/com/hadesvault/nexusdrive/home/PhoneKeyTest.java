@@ -48,6 +48,12 @@ public class PhoneKeyTest {
         assertEquals("also an app that we do not know", MUSIC, key(Arrays.asList(LINK, MUSIC), NONE, MUSIC.component));
     }
 
+    /** The card says then that an app has to be chosen, so the key must not open another one. */
+    @Test
+    public void aRemovedChoiceIsNotReplaced() {
+        assertNull(key(Arrays.asList(LINK, MUSIC), NONE, "gone/gone.Main"));
+    }
+
     @Test
     public void aFavouriteNeedsNoSecondKey() {
         assertNull(key(Arrays.asList(MUSIC, LINK), Arrays.asList(LINK, MUSIC), ""));
