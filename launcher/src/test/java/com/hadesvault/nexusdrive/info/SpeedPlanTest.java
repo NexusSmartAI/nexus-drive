@@ -11,7 +11,7 @@ import com.hadesvault.nexusdrive.core.RadarNews;
 
 import org.junit.Test;
 
-/** The ring of the speed: where it and the compass stand, and where a warning lights up. */
+/** The dial of the speed: where it and the compass stand, and where a warning lights up. */
 public class SpeedPlanTest {
     /** Sizes of the card on the screens that count, in pixels: width, height, density. */
     private static final float[][] CARDS = {{416, 128, 1}, {325, 104, 1}, {252, 100, 1}, {587, 128, 1}, {1013, 128, 1}, {400, 180, 1}};

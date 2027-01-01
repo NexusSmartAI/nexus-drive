@@ -23,7 +23,7 @@ Every widget has its fixed place, so that the hand and the eye find it without s
 - **Blue in a tile belongs to what Radar sees.** The light of dials and bars, the 360 drawing and the keys of the map have no colour. Kept from before: the blue of water on the map and of rain in the weather, and words that can be tapped.
 - **Radar and Map are two pages of the big place.** A swipe to the side with one finger or a tap on one of the two keys beside it ("Radar", "Map", one above the other, next to the menu) changes the page. Radar comes first after each start of the player, also after it has slept for a minute or more; in between the chosen page stays. The page that is not seen does no work on the screen; Radar itself goes on watching with its own sounds and notices.
 - **The 360 view and the phone are two pages of the side tile.** The 360 view comes first after each start. A swipe or a tap on the dots below changes the page. While the window of a 360 app is open over this tile, that app gets the finger: there is no swipe and no tap on the dots then.
-- So the menu has a key for the phone as well, with a steering wheel: it opens the same app full screen. It is not there when no such app is found or chosen, or when that app is a favourite already.
+- So the menu has a key for the phone as well, with a steering wheel: it opens the same app full screen. It is not there when no such app is found or chosen, when the chosen one has been removed, or when that app is a favourite already.
 - While Radar warns, the car data and the side tile get darker, but never while the car drives backwards.
 
 On 1024x600 and 800x480 the same two rows stand with smaller drawings; on 800x480 the average of the trip and the fourth car value are left out.
@@ -131,7 +131,7 @@ Its own icon in the app drawer, same APK, own activity.
 - Least permissions, each explained in docs/PRIVACY.md.
 
 ## Look
-Original design. Calm instrument-panel feeling: tiles with depth on a dark ground, keys that stand out, fields that lie lower, large tabular numerals for speed, touch targets of at least 64 dp, text at least 18 sp in the driving view, contrast at least 4.5:1. Light, shadows and landscapes are drawn once into one picture for each screen; nothing is blurred while something moves.
+Original design. Calm instrument-panel feeling: tiles with depth on a dark ground, keys that stand out, fields that lie lower, large tabular numerals for speed, touch targets of 64 dp where there is room and never below 48 dp, text at least 18 sp in the driving view (only the unit beside the speed, small names on the map and the credits may be smaller, down to 15 sp), contrast at least 4.5:1. Light, shadows and landscapes are drawn once into one picture for each screen; nothing is blurred while something moves.
 One design in **three themes**: Graphite (the first one), Dusk and Teal, chosen by one tap in the settings. All are dark, day and night, with a dark map and without a white flash at any start. Nothing else changes the colours. Amber and red are only for warnings of Radar and real faults. What a camera sees is drawn in blue in every theme: four green-blue arcs around the car would read as if all were well. Icons are drawn for this project as vector drawables.
 
 ## Not included

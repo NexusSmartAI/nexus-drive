@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- In the ring of the speed there is room for two short lines. -->
+    <!-- In the dial of the speed there is room for two short lines. -->
     <string-array name="frame_speed_permission">
         <item>Allow</item>
         <item>location</item>

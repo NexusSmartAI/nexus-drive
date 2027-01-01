@@ -60,7 +60,7 @@ public class HomePlanTest {
         assertFalse(p.windowFits);
     }
 
-    /** The owner has parked it at 904, 221. It has 364 x 486 pixels, and the new tiles must leave it where it is. */
+    /** A window of 364 x 486 pixels that was parked at 904, 221 for an earlier version must still lie on the tile. */
     @Test
     public void roomForTheWindowOfThe360App() {
         HomePlan p = plan(1280, 720, 1, ALL, false, true);

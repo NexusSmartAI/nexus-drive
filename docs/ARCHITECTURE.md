@@ -455,10 +455,10 @@ final class ObdGate {
   The side tile is as wide whatever else is hidden, because the window of the 360 app is parked on it by hand.
 - `Place.BIG` has two widgets as pages, Radar and map, in `BigPlace`; `BigPlan` (tested) says where its keys and the page lie in the tile. `Place.SIDE` has camera and phone in `SidePlace`, with `PageDots`, or both beside each other when `HomePlan.sideBySide`.
   The switches and their settings belong to the widgets, so they outlive a new layout.
-- `Pages` does the same for both places: swipe, slide and which page is seen. `Swipe` tells a swipe from a tap and from scrolling. Only the page that is seen and rests is
+- `Pages` does the same for both places: swipe, slide and which page is seen. `PageState` (tested) holds its rules without Android classes. `Swipe` tells a swipe from a tap and from scrolling. Only the page that is seen and rests is
   "on screen" for `WidgetDeck`. So both widgets are hidden first, which gives Radar's surface back, then the page slides, then the new one is shown: a surface of Android 9 does not
   move together with the views around it. In the side tile the old page slides out as well, because both are only pictures then.
-  An open 360 window takes the finger over the side tile. Nothing here can see or change that. A page gets its widget when it is seen for the first time.
+  An open 360 window takes the finger over the side tile. Nothing here can see or change that. A page gets its widget when it is seen for the first time; only the phone gets its own behind the 360 view, last of all and without being started, so that the first swipe brings a finished card.
 - `PageMemory` (tested) keeps the chosen page of each place until the next start of the player (`Settings.Global.BOOT_COUNT`) or a sleep of a minute.
 - `PhoneKey` (tested) finds the app for the key of the rail in the list of apps that is read anyway, with the help of `info.PhoneApps`; `DockMemory` keeps it, so that the rail does not jump after a start.
 - `MapKeySide` (tested) says at which edge the keys of the map are and whether the key for Google Maps is wide, for the map and for the plate over it. `KeyPlan.carX` and `lowest` keep the car clear of both.
