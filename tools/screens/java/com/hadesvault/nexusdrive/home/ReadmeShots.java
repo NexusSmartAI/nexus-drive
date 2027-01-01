@@ -25,7 +25,7 @@ final class ReadmeShots {
         s.add("home-reversing", () -> HomeShots.evening(Theme.GRAPHITE).radar("reversing").front("4", 4 / 160f, 6)
                 .warn(RadarNews.Side.REAR, 3, "Danger: Person, rear").picture());
         s.add("home-360-window", () -> {
-            HomeShots.Home home = HomeShots.evening(Theme.TEAL);
+            HomeShots.Home home = HomeShots.drive(Theme.TEAL, 2.5);
             FrameLayout.LayoutParams parked = new FrameLayout.LayoutParams(View360.WINDOW_WIDTH, View360.WINDOW_HEIGHT);
             // Where its app leaves it, in pixels: it knows nothing of the tile below.
             parked.leftMargin = 904;

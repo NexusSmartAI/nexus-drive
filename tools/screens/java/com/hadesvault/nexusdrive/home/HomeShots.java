@@ -4,6 +4,7 @@
  */
 package com.hadesvault.nexusdrive.home;
 
+import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -17,6 +18,7 @@ import com.hadesvault.nexusdrive.core.WidgetSpec;
 import com.hadesvault.nexusdrive.info.FrontParts;
 import com.hadesvault.nexusdrive.map.Town;
 import com.hadesvault.nexusdrive.obd.CarParts;
+import com.hadesvault.radar.car.Loop;
 import com.hadesvault.radar.car.RadarScene;
 import com.hadesvault.radar.client.RadarContract;
 
@@ -24,6 +26,7 @@ import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.function.BiConsumer;
 
 import screens.Packages;
 import screens.Shots;
@@ -116,6 +119,14 @@ final class HomeShots {
         return new Home(t, null).connected().weather("PARTLY", true, "24°", "").front("48", 48 / 160f, 6).trip().clock(18, 12).radar("around");
     }
 
+    /** A drive through made-up traffic. @param time second of the {@link Loop} */
+    static Home drive(Theme t, double time) throws Exception {
+        Home home = new Home(t, null).connected().weather("PARTLY", true, "24°", "").trip().clock(18, 12);
+        home.road = RadarScene.moving(home.activity, t.name(), time);
+        home.radar(home.road);
+        return home.moment(time);
+    }
+
     private static Home night(Theme t, int kmh) throws Exception {
         return new Home(t, null).connected().weather("RAIN", false, "24°", "").front("" + kmh, kmh / 160f, 6).trip().clock(22, 26);
     }
@@ -196,6 +207,8 @@ final class HomeShots {
         final HomeActivity activity;
         final View decor;
         final HomePane pane;
+        /** Only in {@link #drive}. */
+        private RadarScene.Moving road;
 
         Home(Theme t, HomeKeys.Side driver) throws Exception {
             this(Players.with(t), driver);
@@ -293,11 +306,26 @@ final class HomeShots {
             return this;
         }
 
+        /** Everything that changes with the time of the loop. */
+        Home moment(double time) {
+            long kmh = Math.round(Loop.speed(time));
+            front("" + kmh, (float) Loop.speed(time) / 160, 6);
+            road.to(time);
+            int level = Loop.level(time);
+            core.radarNews().warning(RadarNews.Side.FRONT, level == 2 ? RadarContract.LEVEL_DANGER : level == 1 ? RadarContract.LEVEL_WARNING
+                    : RadarContract.LEVEL_NONE, road.loop().text(time));
+            core.radarNews().views(Views.of(3, 3, Loop.leftWatched(time) ? 3 : 4, 3));
+            return this;
+        }
+
+        private void radar(BiConsumer<View, Canvas> draws) {
+            card(WidgetSpec.RADAR).content(FrontParts.radar(activity, core.theme().palette(), draws));
+            core.radarNews().watching(true);
+        }
+
         /** @param scene what Radar sees, see Examples */
         Home radar(String scene) throws Exception {
-            card(WidgetSpec.RADAR).content(FrontParts.radar(activity, core.theme().palette(), RadarScene.of(activity, scene,
-                    core.theme().palette().theme.name())));
-            core.radarNews().watching(true);
+            radar(RadarScene.of(activity, scene, core.theme().palette().theme.name()));
             // As in the scenes of Examples.
             core.radarNews().views(scene.equals("unsure") ? Views.of(2, 2, 4, 2) : scene.equals("warning") ? Views.of(3, 3, 3, 4)
                     : Views.of(3, 3, 3, 3));

@@ -32,7 +32,7 @@ final class Examples {
     }
 
     /** Made-up things around the car, in metres to the right and ahead, as the engine tells them for cameras that it has measured. */
-    private static final class Street implements Places {
+    static final class Street implements Places {
         private final List<AroundThing> all = new ArrayList<>();
         private final Scene[] scenes = {new Scene(), new Scene(), new Scene(), new Scene()};
         private final AlertLevel[] levels = {NONE, NONE, NONE, NONE};
@@ -42,6 +42,7 @@ final class Examples {
         private final float kmh;
         private final boolean back;
         private boolean lines;
+        private long now = NOW;
 
         Street(float kmh) {
             this(kmh, false);
@@ -94,6 +95,45 @@ final class Examples {
 
         private AroundThing last() {
             return all.get(all.size() - 1);
+        }
+
+        /** Another moment than that of the examples, for what moves. */
+        Street at(long ms) {
+            now = ms;
+            return this;
+        }
+
+        /** The last one keeps this number from moment to moment. Before {@link #alert}. */
+        Street as(int id) {
+            last().id = id;
+            return this;
+        }
+
+        /** The last one goes so fast against the own car, in metres a second to the right and ahead. */
+        Street goes(double aside, double ahead) {
+            last().vx = (float) aside;
+            last().vy = (float) ahead;
+            return this;
+        }
+
+        /** The form of the last one, in metres. Radar can find it out also when the name says only "vehicle". */
+        Street form(double wide, double along) {
+            last().wide = (float) wide;
+            last().along = (float) along;
+            return this;
+        }
+
+        /** Nobody has seen the front end of the last one yet. */
+        Street openFront() {
+            last().openFront = true;
+            return this;
+        }
+
+        /** No camera has seen the last one for so long. */
+        Street unseen(long ms) {
+            last().state = AroundThing.State.CARRIED;
+            last().ageMs = (int) ms;
+            return this;
         }
 
         /** The last one moves so fast, in metres a second. */
@@ -150,9 +190,9 @@ final class Examples {
             for (Place p : CarState.SIDES) {
                 int i = p.ordinal();
                 boolean on = watch[i].watched();
-                cameras.add(new CarState.Camera("rec:" + p, p, on, watch[i], on ? scenes[i] : null, false, levels[i], false, true, NOW - ages[i]));
+                cameras.add(new CarState.Camera("rec:" + p, p, on, watch[i], on ? scenes[i] : null, false, levels[i], false, true, now - ages[i]));
             }
-            return new CarState(cameras, say, null, this, NOW, new CarState.Drive(back, kmh, lines ? NOW : CarState.Drive.NO_LINES));
+            return new CarState(cameras, say, null, this, now, new CarState.Drive(back, kmh, lines ? now : CarState.Drive.NO_LINES));
         }
 
         CarState state() {
@@ -160,7 +200,7 @@ final class Examples {
         }
     }
 
-    private static CarState.Say say(PictureWords words, AlertLevel level, Kind kind, Place place) {
+    static CarState.Say say(PictureWords words, AlertLevel level, Kind kind, Place place) {
         String at = words.get("alert_at", words.kind(kind), words.get("place_" + place.name().toLowerCase(Locale.ROOT)));
         return new CarState.Say(level, words.get("alert_" + level.name().toLowerCase(Locale.ROOT), at), at, "", "");
     }
@@ -193,6 +233,16 @@ final class Examples {
         for (Place p : new Place[]{Place.LEFT, Place.RIGHT, Place.REAR}) {
             all.put(p.name().toLowerCase(Locale.ROOT), around(31, p).state(say(words, AlertLevel.WARNING, p == Place.REAR ? Kind.MOTORCYCLE : Kind.VEHICLE, p)));
         }
+        all.put("one", new Street(20)
+                .add(Kind.CAR, 3.35, -4.3, Lane.RIGHT, Way.SAME)
+                .add(Kind.CAR, 0, 8.6, Lane.OWN, Way.SAME).state());
+        all.put("riders", new Street(20)
+                .add(Kind.BUS, -3.5, 4.6, Lane.LEFT, Way.SAME).form(2.5, 11)
+                .add(Kind.MOTORCYCLE, -1.5, 5.4, Lane.OWN, Way.SAME)
+                .add(Kind.MOTORCYCLE, 1.9, 2.9, Lane.RIGHT, Way.SAME)
+                .add(Kind.CAR, .3, 9.6, Lane.OWN, Way.SAME)
+                .add(Kind.PERSON, 3.9, 5.2, Lane.RIGHT, Way.STANDING)
+                .add(Kind.DOG, 4.4, -1.4, Lane.RIGHT, Way.STANDING).state());
         all.put("unsure", new Street(24).noLines()
                 .add(Kind.VEHICLE, .3, 5.2, Lane.OWN, Way.SAME).rough(1.1, .7)
                 .add(Kind.OBJECT, 3.3, 3.6, Lane.RIGHT, Way.STANDING).rough(.9, .9)

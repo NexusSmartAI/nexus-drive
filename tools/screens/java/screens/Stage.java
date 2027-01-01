@@ -219,6 +219,20 @@ public final class Stage {
         return b.image();
     }
 
+    /** The next picture of a film: the clock goes on so far, and nothing else is waited for. */
+    public static BufferedImage next(Activity a, long ms) throws Exception {
+        View decor = a.getWindow().getDecorView();
+        place(decor, width, height);
+        listeners(decor);
+        run(ms);
+        place(decor, width, height);
+        Bitmap b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(0xFF000000);
+        decor.draw(c);
+        return b.image();
+    }
+
     private static void place(View v, int w, int h) {
         View.place(v, View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
     }

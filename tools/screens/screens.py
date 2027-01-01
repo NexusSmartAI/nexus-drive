@@ -105,7 +105,7 @@ def main():
     sources.append(DRIVE / "launcher/src/test/java/com/hadesvault/nexusdrive/map/MapEncoder.java")
     # What Radar sees, shared with the pictures of the README.
     radar = DRIVE / "tools/pictures/java/com/hadesvault/radar"
-    sources += [radar / "PictureWords.java", radar / "car/Examples.java"]
+    sources += [radar / "PictureWords.java", radar / "car/Examples.java", radar / "car/Loop.java"]
     run(javac, "-nowarn", "-proc:none", "-encoding", "UTF-8", "-d", shots, "-cp", path(pc, tool, *app), *sources)
     names = ";".join(str(f.relative_to(HERE / "java").with_suffix("")).replace(os.sep, ".") for f in sources if f.stem.endswith("Shots") and HERE in f.parents)
     o.out.mkdir(parents=True, exist_ok=True)

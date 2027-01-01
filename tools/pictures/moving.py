@@ -5,7 +5,7 @@
     python tools/pictures/moving.py FRAMES
 
 FRAMES holds home/0000.png, 0001.png ... and radar/0000.png ... (one loop each, in order) and still/NAME.png for each name in STILL and THEMES.
-Whoever draws them, they have the names and shapes of FRAME. See README.md in this folder.
+tools/screens draws them with the classes of the app, see README.md in this folder.
 """
 import argparse
 import io
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 DRIVE = Path(__file__).resolve().parent.parent.parent
-RATE = 12                                       # Pictures a second in the folders of frames.
+RATE = 15                                       # Pictures a second in the folders of frames.
 ROUNDS = 2                                      # Then a moving picture stands still, in calm traffic: a README has no button to stop it.
 MOST = 3_000_000                                # Bytes of one moving picture: a README must open fast, also on a phone.
 BLOCK, SAME = 16, 2                              # Points that differ by no more than SAME steps of 255 count as the same.
@@ -27,7 +27,7 @@ STILL = {
     "radar-careful": ("drive radar", 720), "radar-danger": ("drive radar", 720), "radar-not-watched": ("drive radar", 720),
 }
 # Small pictures show only a part, so that their words can be read: left, top, right, bottom in points of the screen.
-PART = {"radar-careful": (236, 0, 780, 408), "radar-danger": (236, 0, 780, 408), "radar-not-watched": (0, 0, 496, 372)}
+PART = {"radar-careful": (236, 0, 780, 396), "radar-danger": (236, 0, 780, 396), "radar-not-watched": (110, 0, 780, 488)}
 # One screen in three colours, side by side in home-themes: where each of them begins. The cuts miss the speed, the own car and the words.
 THEMES = {"home-still": 0, "home-dusk": 530, "home-teal": 909}
 
