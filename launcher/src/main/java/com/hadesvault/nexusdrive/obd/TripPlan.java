@@ -27,17 +27,17 @@ final class TripPlan {
     final float barWidth;
 
     TripPlan(float w, float h, float dp) {
-        k = h / 147;
+        k = h / 128;
         y = h / 2;
-        radius = 0.395f * h;
-        left = radius + 16 * k;
-        leftLine = 2 * left + 4 * k;
+        radius = 54 * k;
+        left = 66 * k;
+        leftLine = 134 * k;
         boolean both = w - 2 * leftLine >= LEAST_MIDDLE * dp;
         right = both ? w - left : Float.NaN;
         rightLine = both ? w - leftLine : Float.NaN;
         float end = both ? rightLine : w;
         middle = (leftLine + end) / 2;
-        barWidth = Math.min(end - leftLine - 40 * k, WIDEST_BAR * k);
+        barWidth = Math.min(end - leftLine - 42 * k, WIDEST_BAR * k);
         barLeft = middle - barWidth / 2;
     }
 }

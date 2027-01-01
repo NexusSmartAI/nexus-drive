@@ -81,19 +81,17 @@ public final class Palette {
     public final int groove;
     public final int face0;
     public final int face1;
-    /** The lit part of a ring or a bar. */
+    /** The lit part of a ring or a bar. Neutral, because blue in a tile belongs to what Radar sees. */
     public final int lit0;
     public final int lit1;
-    /** The part of the speed ring that stays while a warning is lit. */
+    /** The part of the light of the speed that stays while a warning is lit. */
     public final int unlit;
 
     // ---- Drawings
 
     /** What a camera sees, in the drawings of the own car. Alpha belongs to the caller. Blue also in Teal, as Radar draws it. */
     public final int beam;
-    /** The arc of a camera around the own car, and its lens. Four of them in the green-blue of Teal would read as if all were well. */
-    public final int view0;
-    public final int view1;
+    /** The lens of a camera around the own car. In the green-blue of Teal it would read as if all were well. */
     public final int lens;
     public final int camera0;
     public final int camera1;
@@ -199,13 +197,11 @@ public final class Palette {
         groove = of(0xFF0F0F11, 0xFF0B1015, 0xFF0A1010);
         face0 = of(0xFF121214, 0xFF0F1419, 0xFF0E1515);
         face1 = of(0xFF1D1D20, 0xFF19222A, 0xFF172223);
-        lit0 = of(0xFF6DB2FF, 0xFF6DB2FF, 0xFF6BDACF);
-        lit1 = of(0xFF3588F4, 0xFF3588F4, 0xFF25A89D);
+        lit0 = text;
+        lit1 = textDim;
         unlit = of(0xFF5B5B60, 0xFF5C6B76, 0xFF556D6A);
 
         beam = of(0xFF6AB0FF, 0xFF6AB0FF, 0xFF6FA9D8);
-        view0 = of(lit0, lit0, 0xFFA9D6F6);
-        view1 = of(lit1, lit1, 0xFF6FB4E8);
         lens = of(accent, accent, 0xFF6FB4E8);
         camera0 = of(0xFF3A3A3E, 0xFF34414C, 0xFF2F4143);
         camera1 = of(0xFF1C1C1F, 0xFF172028, 0xFF141F21);

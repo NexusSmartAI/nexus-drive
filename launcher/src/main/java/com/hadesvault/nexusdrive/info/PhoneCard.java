@@ -6,7 +6,6 @@ package com.hadesvault.nexusdrive.info;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -51,7 +50,6 @@ final class PhoneCard extends ArtTile {
         second = words(p.text, 21, true);
         before = key(R.drawable.info_previous, R.string.info_media_previous, buttons::previous);
         play = key(R.drawable.info_play, R.string.info_media_play, buttons::toggle);
-        play.setImageTintList(ColorStateList.valueOf(p.accentText));
         next = key(R.drawable.info_next, R.string.info_media_next, buttons::next);
     }
 

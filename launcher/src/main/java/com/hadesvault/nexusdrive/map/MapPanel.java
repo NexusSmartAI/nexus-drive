@@ -8,7 +8,7 @@ import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -96,6 +96,7 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
     /** What the action of the present message does. */
     private Ask asks = Ask.SET_UP;
     private View navigation;
+    private TextView name;
     private LinearLayout top;
     /** Lies over the line about the source, which is too low for a finger. */
     private View credit;
@@ -138,12 +139,7 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         addView(credit, new LayoutParams(0, 0));
         zoomIn = key(R.drawable.map_plus, R.string.map_zoom_in, () -> zoom(1));
         zoomOut = key(R.drawable.map_minus, R.string.map_zoom_out, () -> zoom(-1));
-        // The one key with a colour. Its picture is our own sign, and the voice says the name of the app.
-        ImageView go = key(googleMaps ? R.drawable.map_open : R.drawable.map_navigate,
-                googleMaps ? R.string.map_google_about : R.string.map_navigate, this::navigate);
-        go.setBackground(Ui.key(c, palette, palette.button0, palette.button1, Ui.KEY_RADIUS));
-        go.setImageTintList(ColorStateList.valueOf(palette.onAccent));
-        navigation = go;
+        navigation = navigationKey(c);
         centre = key(R.drawable.map_centre, R.string.map_centre, this::centre);
         for (View v : new View[]{zoomIn, zoomOut, navigation, centre}) addView(v, new LayoutParams(0, 0));
 
@@ -169,6 +165,24 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         update();
     }
 
+    /** Our own sign, and on a large map the name of the app beside it. The voice says the name in any case. */
+    private View navigationKey(Context c) {
+        LinearLayout v = new LinearLayout(c);
+        v.setGravity(Gravity.CENTER);
+        v.setBackground(Ui.key(c, palette, palette.mapKey0, palette.mapKey1, Ui.KEY_RADIUS));
+        v.setContentDescription(c.getString(googleMaps ? R.string.map_google_about : R.string.map_navigate));
+        v.setOnClickListener(x -> navigate());
+        v.addView(Ui.sign(c, googleMaps ? R.drawable.map_open : R.drawable.map_navigate, palette.text, googleMaps ? 30 : 34, null));
+        name = Ui.text(c, palette.text, 19);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        name.setText(R.string.map_google);
+        name.setMaxLines(1);
+        name.setPadding(Ui.dp(c, 8), 0, 0, 0);
+        name.setVisibility(GONE);
+        v.addView(name);
+        return v;
+    }
+
     private ImageView key(int icon, int label, Runnable tap) {
         ImageView v = Ui.iconButton(getContext(), palette, icon, getContext().getString(label), tap);
         v.setBackground(Ui.key(getContext(), palette, palette.mapKey0, palette.mapKey1, Ui.KEY_RADIUS));
@@ -188,10 +202,12 @@ final class MapPanel extends FrameLayout implements PositionSource.Listener {
         int other = left ? Gravity.RIGHT : Gravity.LEFT;
         place(zoomIn, side | Gravity.TOP, k.plusSide, KeyPlan.EDGE);
         place(zoomOut, side | Gravity.TOP, k.minusSide, k.minusTop);
-        place(navigation, side | Gravity.BOTTOM, KeyPlan.EDGE, KeyPlan.EDGE);
-        map.setButtons(Ui.dp(c, KeyPlan.COLUMN), left);
+        see(name, k.wide && googleMaps);
+        int across = k.wide && googleMaps ? KeyPlan.WIDE : KeyPlan.KEY;
+        place(navigation, side | Gravity.BOTTOM, KeyPlan.EDGE, KeyPlan.EDGE, Ui.dp(c, across), Ui.dp(c, KeyPlan.KEY));
+        map.setButtons(Ui.dp(c, across + 2 * KeyPlan.EDGE), left);
         // On the full screen a finger moves the map, and no plate lies over it.
-        if (owner.back() == null) map.setMiddle(k.carX(getWidth() / dp) * dp, KeyPlan.lowest(getHeight() / dp) * dp);
+        if (owner.back() == null) map.setMiddle(k.carX(getWidth() / dp) * dp, k.lowest * dp);
         int lines = Math.max(Ui.dp(c, Ui.TOUCH), (int) Math.ceil(map.creditHeight()));
         place(credit, other | Gravity.BOTTOM, 0, 0, (int) map.creditWidth() + Ui.dp(c, 2 * 6), lines);
         place(centre, other | Gravity.BOTTOM, KeyPlan.EDGE, Math.round(lines / dp));

@@ -78,7 +78,7 @@
     <string name="info_camera_reversing">The camera preview is off while the car drives backwards.</string>
     <string name="info_camera_place">Move the 360 window here</string>
     <string name="info_camera_place_row">Note about the 360 window</string>
-    <string name="info_camera_place_note">In landscape the camera card is as big as the floating window of the 360 app, if the screen has room for that. The app draws the window itself, so you move it there with your finger. This switch allows the small sign with the four arrows on the card. It comes only on the first starts.</string>
+    <string name="info_camera_place_note">In landscape the tile with the 360 view has room for the floating window of the 360 app, if the screen is large enough. The app draws the window itself, so you move it there with your finger. This switch allows the small sign with the four arrows on the card. It comes only on the first starts.</string>
     <string name="info_camera_gone">This camera is not available.</string>
     <string name="info_camera_app">Camera app</string>
     <string name="info_camera_app_note">The app for your 360, front or reversing camera, often part of the player.</string>
@@ -115,7 +115,7 @@
     <string name="info_phone_app_note">The app of your player for CarPlay or Android Auto. If you choose none, the card takes an app that it knows, such as ZLINK, when it is installed.</string>
     <string name="info_phone_found">Found by itself</string>
     <string name="info_phone_how">What the card can do</string>
-    <string name="info_phone_how_note">A tap opens the app full screen. Android does not let one app show another app inside its own screen, and it does not say whether a phone is connected. If you have allowed notification access under Now playing, and the app tells Android what it plays, the card also shows the title and buttons for it.</string>
+    <string name="info_phone_how_note">A tap opens the app full screen. The key with the steering wheel in the menu does the same, also while the window of a 360 app lies over the card. Android does not let one app show another app inside its own screen, and it does not say whether a phone is connected. If you have allowed notification access under Now playing, and the app tells Android what it plays, the card also shows the title and buttons for it.</string>
 
     <!-- The words on the pages of Radar are in strings_radar.xml and in NexusRadar. -->
     <string name="info_radar_title">Radar</string>

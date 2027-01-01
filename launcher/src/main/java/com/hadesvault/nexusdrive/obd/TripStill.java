@@ -30,12 +30,12 @@ final class TripStill implements Still {
         TripPlan t = new TripPlan(w, h, m.dp);
         float k = t.k;
         Dial.bake(m, t.left, t.y, t.radius, Dial.ROUND);
-        m.upright(t.leftLine, t.y - 52 * k, 104 * k);
+        m.upright(t.leftLine, t.y - 46 * k, 92 * k);
         if (!Float.isNaN(t.right)) {
             Dial.bake(m, t.right, t.y, t.radius, Dial.OPEN);
-            m.upright(t.rightLine, t.y - 52 * k, 104 * k);
+            m.upright(t.rightLine, t.y - 46 * k, 92 * k);
         }
-        float top = t.y + 21.5f * k;
+        float top = t.y + 21 * k;
         m.rect(t.barLeft, top, t.barWidth, 10 * k, 5 * k, Material.down(top, top + 10 * k, m.p.well0, m.p.well1));
         m.wellEdge(t.barLeft, top, t.barWidth, 10 * k, 5 * k, 0.25f);
         if (known) m.rect(t.barLeft + 2 * k, top + 2 * k, t.barWidth - 40 * k, 6 * k, 3 * k,

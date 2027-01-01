@@ -7,19 +7,17 @@ package com.hadesvault.nexusdrive.info;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import com.hadesvault.nexusdrive.core.View360;
-
 import org.junit.Test;
 
 public class CameraFitTest {
-    /** The place for the window of the 360 app on 1280x720, as in the samples. */
+    /** The page in the side tile on 1280x720, above the dots. */
     @Test
     public void theUsualCard() {
-        CameraFit f = new CameraFit(View360.WINDOW_WIDTH, View360.WINDOW_HEIGHT + 1, false);
-        assertEquals(163.8f, f.radius, 0.1f);
-        assertEquals(197, f.artY, 0);
-        assertEquals(390, f.line);
-        assertEquals(449, f.word);
+        CameraFit f = new CameraFit(364, 452, false);
+        assertEquals(161.5f, f.radius, 0.1f);
+        assertEquals(179.5f, f.artY, 0);
+        assertEquals(355, f.line);
+        assertEquals(414, f.word);
     }
 
     @Test

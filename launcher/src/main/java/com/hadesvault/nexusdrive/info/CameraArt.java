@@ -6,7 +6,6 @@ package com.hadesvault.nexusdrive.info;
 
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 
 import com.hadesvault.nexusdrive.core.CarArt;
 import com.hadesvault.nexusdrive.core.Material;
@@ -20,7 +19,8 @@ import com.hadesvault.nexusdrive.core.Views.View;
 /**
  * The view from above that a 360 app shows, as a drawing: the own car with its four cameras between two others, in a raised
  * ring. Nothing moves in it, so that nobody takes it for a live picture. It changes only with the views that Radar watches:
- * blue ring and light stand for a watched view, dashes for one that is not, and quiet grey when Radar says nothing.
+ * lit ring and light stand for a watched view, dashes for one that is not, and quiet grey when Radar says nothing. No blue:
+ * that belongs to the picture of Radar itself.
  */
 final class CameraArt {
     private static final int RADIUS = 164;
@@ -96,11 +96,9 @@ final class CameraArt {
     private static void arc(Material m, float x, float y, float k, int side, View v) {
         Path line = Shapes.arc(x, y, GROOVE * k, side - 29, side + 29);
         if (v == View.YES) {
-            m.lit(line, 5 * k, m.p.view0, m.p.view1);
+            m.line(line, 4.5f * k, Palette.part(m.p.textDim, 0.85f));
         } else if (v == View.PARTLY) {
-            RectF b = new RectF();
-            line.computeBounds(b, true);
-            Paint pen = m.pen(2.5f * k, Material.down(b.top, Math.max(b.top + 1, b.bottom), m.p.view0, m.p.view1));
+            Paint pen = m.pen(2.5f * k, Palette.part(m.p.textDim, 0.85f));
             m.canvas.drawPath(line, Material.dashed(pen, k, 7 * k, Paint.Cap.ROUND));
         } else if (v == View.UNKNOWN) {
             m.line(line, 5 * k, Palette.part(m.p.edge, 0.3f));
@@ -139,13 +137,13 @@ final class CameraArt {
         if (!v.watched()) return;
         float reach = v == View.PARTLY ? 0.8f * far : far;
         float light = v == View.PARTLY ? 0.6f : 1;
-        int c = m.p.beam;
+        int c = m.p.textDim;
         m.fill(Shapes.slice(x, y, reach, side - 42, side + 42), Material.around(x, y, reach,
-                new int[]{Palette.part(c, 0.55f * light), Palette.part(c, 0.2f * light), Palette.part(c, 0)}, new float[]{0, 0.55f, 1}));
+                new int[]{Palette.part(c, 0.4f * light), Palette.part(c, 0.15f * light), Palette.part(c, 0)}, new float[]{0, 0.55f, 1}));
     }
 
     private static void camera(Material m, float x, float y, float k, View v) {
         m.circle(x, y, 4.6f * k, CAMERA);
-        m.ring(x, y, 4.6f * k, 2.6f * k, v.watched() ? m.p.lens : m.p.edge);
+        m.ring(x, y, 4.6f * k, 2.6f * k, v.watched() ? m.p.textDim : m.p.edge);
     }
 }

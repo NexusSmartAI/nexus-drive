@@ -134,7 +134,7 @@ final class TripView extends View implements PositionSource.Listener {
         if (plan == null) return;
         float k = plan.k;
         unit.setTextSize(Math.max(20 * k, Ui.sp(getContext(), Ui.TEXT_MIN)));
-        number.setTextSize(52 * k);
+        number.setTextSize(48 * k);
         number.setLetterSpacing(-0.0096f);
         float space = 7 * k + unit.measureText(wayUnit);
         float wide = number.measureText(way);
@@ -145,7 +145,7 @@ final class TripView extends View implements PositionSource.Listener {
         }
         wayX = plan.middle - (wide + space) / 2;
         unitX = wayX + wide + 7 * k;
-        wayY = plan.y - 5 * k;
+        wayY = plan.y - 2 * k;
         dashY = wayY;
         if (!way.equals(Units.DASH)) return;
         // A dash of large letters hangs far above the unit. It belongs beside the middle of it.
