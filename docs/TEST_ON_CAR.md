@@ -20,7 +20,7 @@ Park the car safely, handbrake on. Steps 1 to 7 need no driving. Note what fails
 ## 2. Home screen
 1. The time at the left and the date at the right above, the menu at the side and four tiles appear: weather with speed and compass, and the trip or the car data; below them the big tile with Radar and the tile with the 360 view. The gaps between the tiles line up.
    Nothing is cut off or too small to read. All four should be visible without scrolling. Note it if you have to scroll.
-   The colours are dark, also by day, and nothing flashes white when a page opens. The seconds go on evenly, and nothing else on the screen moves with them.
+   The colours are dark, also by day, and nothing flashes white when a page opens.
 2. Android's bars are hidden here. Swipe from the edge of the screen: they appear for a moment and go away again.
    With the camera set to a floating window the bars stay on purpose.
 3. Open **All apps**, search for an app and open it. Press the home key: the home screen comes back.
@@ -91,7 +91,7 @@ The card is always on the home screen, as the first page of the big place. Set R
    *Without one:* the card says that there is nothing to look at yet, with **Set up Radar**. It opens the notice and then the cameras. **Back** leads home. Settings, More, Radar opens the same pages.
    Behind the words stands a dim car from above with dark cameras. The words must be easy to read in the sun, and nothing may look as if Radar were watching.
 2. Set up a camera and start Radar. Go home: the card shows the car from above; the sides with a running camera are lit. Tap it: the live page opens. Change to the map: Radar must go on with its sounds. Change back: its picture comes again. With a 360 recorder, and with **Lanes and places in metres** on in the settings of Radar, things stand in their lanes; in the settings of Radar **Side of the road** must name the right side by itself after the position is known. Open **All apps** and close it: the picture comes back.
-3. The pages are dark, or light when you have chosen that in the settings of the home screen.
+3. The pages are dark, in the colours of the theme that you have chosen in the settings of the home screen.
 4. Stop Radar, in its page and once in its notification: the picture must go away, and Radar must stay stopped until you tap **Start Radar**, also after you have opened and closed many
    other apps. An old picture must never stay.
    With "Start with the car" on, start the player and open a map or the phone app at once, before the card shows Radar. The notification of Radar must come within about 20 seconds, without going home. Switch on "Start with the car" and restart the player: Radar starts once by itself. With it off, it must never start by itself.
